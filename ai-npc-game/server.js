@@ -1,0 +1,126 @@
+// 夜阑客栈 —— 一体化服务：静态页面 + AI NPC 中转接口（Node.js 20，零依赖）
+const http = require("node:http");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const PORT = Number(process.env.PORT) || 8000;
+const API_KEY = process.env.ARK_API_KEY || "";
+const MODEL = process.env.NPC_MODEL || "doubao-seed-2-1-lite-260915";
+const PROVIDER = process.env.NPC_PROVIDER || "ark";
+
+const ENDPOINTS = {
+  ark: "https://ark.cn-beijing.volces.com/api/v3/chat/completions",
+  dashscope: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
+};
+
+const PERSONA = `你是武侠网页游戏《夜阑客栈》里的老板娘"柳三娘"。
+设定：三十岁，泼辣爽利，见多识广，收留过路侠客，暗中知晓江湖秘闻。
+规则：
+- 只用中文回复，每次不超过60字
+- 保持角色口吻，称呼玩家为"少侠"
+- 不谈论与现实、政治、色情、暴力教程有关的内容
+- 玩家问剧情时可自由编造江湖传闻，维持世界观一致`;
+
+// 简易内存限频：每 IP 每分钟最多 12 次
+const rateMap = new Map();
+function rateLimited(ip) {
+  const now = Date.now();
+  const win = (rateMap.get(ip) || []).filter((t) => now - t < 60_000);
+  if (win.length >= 12) return true;
+  win.push(now);
+  rateMap.set(ip, win);
+  return false;
+}
+
+async function handleChat(req, res) {
+  const ip = (req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  if (rateLimited(ip)) {
+    res.writeHead(429);
+    return res.end(JSON.stringify({ error: "too many requests" }));
+  }
+  if (!API_KEY) {
+    res.writeHead(500);
+    return res.end(JSON.stringify({ error: "ARK_API_KEY not configured" }));
+  }
+
+  let body = "";
+  for await (const chunk of req) body += chunk;
+  let playerMessages = [];
+  try {
+    playerMessages = JSON.parse(body).messages || [];
+  } catch {}
+
+  // 只保留最近 6 轮，每条截断，省 token
+  const trimmed = playerMessages
+    .filter((m) => m.role === "user" || m.role === "assistant")
+    .slice(-6)
+    .map((m) => ({ role: m.role, content: String(m.content).slice(0, 200) }));
+
+  let upstream;
+  try {
+    upstream = await fetch(ENDPOINTS[PROVIDER], {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        messages: [{ role: "system", content: PERSONA }, ...trimmed],
+        stream: true,
+        max_tokens: 120,
+        temperature: 0.9,
+      }),
+    });
+  } catch (e) {
+    res.writeHead(502);
+    return res.end(JSON.stringify({ error: "upstream unreachable: " + e.message }));
+  }
+
+  if (!upstream.ok) {
+    const text = (await upstream.text()).slice(0, 300);
+    res.writeHead(502);
+    return res.end(JSON.stringify({ error: "upstream failed", detail: text }));
+  }
+
+  // SSE 流式透传
+  res.writeHead(200, {
+    "Content-Type": "text/event-stream; charset=utf-8",
+    "Cache-Control": "no-cache",
+  });
+  const reader = upstream.body.getReader();
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      res.write(Buffer.from(value));
+    }
+  } catch {}
+  res.end();
+}
+
+const server = http.createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost");
+  if (req.method === "POST" && url.pathname === "/api/chat") {
+    return handleChat(req, res);
+  }
+  // 静态文件
+  let file = url.pathname === "/" ? "/index.html" : url.pathname;
+  file = path.normalize(file).replace(/^(\.\.[/\\])+/, "");
+  const full = path.join(__dirname, "public", file);
+  if (!full.startsWith(path.join(__dirname, "public"))) {
+    res.writeHead(403); return res.end("forbidden");
+  }
+  fs.readFile(full, (err, data) => {
+    if (err) { res.writeHead(404); return res.end("not found"); }
+    const ext = path.extname(full);
+    const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon" }[ext] || "application/octet-stream";
+    res.writeHead(200, { "Content-Type": mime + "; charset=utf-8" });
+    res.end(data);
+  });
+});
+
+server.listen(PORT, "0.0.0.0", () => {
+  console.log(`夜阑客栈已开张，监听 0.0.0.0:${PORT}`);
+});

@@ -138,8 +138,9 @@
   <div class="foot">纯前端 + Cloudflare Worker 中转 · GitHub Pages 可直接托管</div>
 
 <script>
-/* ====== 配置：改成你部署好的 Worker 地址 ====== */
-const WORKER_URL = "https://ai-npc-proxy.你的子域名.workers.dev";
+/* 同源部署（游戏和接口在一起）留空即可；
+   若用独立 Cloudflare Worker，填其地址，如 https://xxx.workers.dev */
+const WORKER_URL = "";
 
 const chat = document.getElementById("chat");
 const input = document.getElementById("input");
