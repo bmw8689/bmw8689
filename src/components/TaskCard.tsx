@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { type Task, CURRENCY_SYMBOL, STATUS_LABEL } from "@/lib/format";
+import { type Task, CURRENCY_SYMBOL, STATUS_LABEL, displayName } from "@/lib/format";
 
 export default function TaskCard({ task, applicants }: { task: Task; applicants: number }) {
   return (
@@ -34,7 +34,7 @@ export default function TaskCard({ task, applicants }: { task: Task; applicants:
         </span>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={task.avatar_url ?? ""} alt="" className="h-5 w-5 rounded-full" />
-        <span>{task.author_login}</span>
+        <span>{displayName(task.author_login)}</span>
         <span>· {task.created_at.slice(0, 10)}</span>
         {task.deadline && <span>· 截止 {task.deadline}</span>}
         <span className="ml-auto">{applicants} 人报名</span>

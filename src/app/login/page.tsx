@@ -1,12 +1,14 @@
 import { gitHubSignIn } from "@/app/actions";
+import PhoneLoginForm from "@/components/PhoneLoginForm";
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto mt-16 max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
+    <div className="mx-auto mt-12 max-w-sm rounded-2xl border border-zinc-800 bg-zinc-900/60 p-8 text-center">
       <h1 className="text-xl font-bold">登录悬赏任务墙</h1>
       <p className="mt-2 text-sm text-zinc-400">
-        使用 GitHub 账号一键登录，无需注册，你的公开资料将展示在你发布的任务旁。
+        两种方式任选其一，登录后即可发布任务或报名接单。
       </p>
+
       <form action={gitHubSignIn} className="mt-6">
         <button className="flex w-full items-center justify-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-zinc-900 hover:bg-zinc-200">
           <svg viewBox="0 0 16 16" className="h-5 w-5 fill-current">
@@ -15,6 +17,8 @@ export default function LoginPage() {
           使用 GitHub 账号登录
         </button>
       </form>
+
+      <PhoneLoginForm />
     </div>
   );
 }

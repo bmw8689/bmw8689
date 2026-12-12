@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { gitHubSignIn, gitHubSignOut } from "@/app/actions";
+import { isPhoneLogin, displayName, profileUrl } from "@/lib/format";
 
 export default async function Header() {
   const session = await auth();
@@ -26,8 +27,8 @@ export default async function Header() {
           {session?.user ? (
             <>
               <Link
-                href={`https://github.com/${session.user.login}`}
-                target="_blank"
+                href={profileUrl(session.user.login) ?? "/"}
+                target={isPhoneLogin(session.user.login) ? undefined : "_blank"}
                 className="flex items-center gap-2 text-sm text-zinc-300 hover:text-white"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -36,7 +37,7 @@ export default async function Header() {
                   alt=""
                   className="h-7 w-7 rounded-full border border-zinc-700"
                 />
-                {session.user.login}
+                {displayName(session.user.login)}
               </Link>
               <form action={gitHubSignOut}>
                 <button className="rounded-md border border-zinc-700 px-3 py-1.5 text-sm text-zinc-400 hover:text-white">

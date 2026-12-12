@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { AuthError } from "next-auth";
 import { auth, signIn, signOut } from "@/auth";
 import db from "@/lib/db";
+import { sendSmsCode, isSmsDevMode } from "@/lib/sms";
 
 export async function gitHubSignIn() {
   await signIn("github", { redirectTo: "/" });
@@ -11,6 +13,48 @@ export async function gitHubSignIn() {
 
 export async function gitHubSignOut() {
   await signOut({ redirectTo: "/" });
+}
+
+export async function requestSmsCode(
+  phone: string
+): Promise<{ ok: boolean; error?: string; devCode?: string }> {
+  if (!/^1[3-9]\d{9}$/.test(phone)) return { ok: false, error: "请输入正确的 11 位手机号" };
+
+  const row = db
+    .prepare("SELECT sent_at FROM sms_codes WHERE phone = ?")
+    .get(phone) as { sent_at: number } | undefined;
+  if (row && Date.now() - row.sent_at < 60_000) {
+    return { ok: false, error: "发送太频繁，请 60 秒后再试" };
+  }
+
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  db.prepare(
+    `INSERT INTO sms_codes (phone, code, expires_at, sent_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(phone) DO UPDATE SET code=excluded.code, expires_at=excluded.expires_at, sent_at=excluded.sent_at`
+  ).run(phone, code, Date.now() + 5 * 60_000, Date.now());
+
+  const sent = await sendSmsCode(phone, code);
+  if (!sent) return { ok: false, error: "验证码发送失败，请稍后重试" };
+
+  return { ok: true, devCode: isSmsDevMode() ? code : undefined };
+}
+
+export async function phoneSignIn(
+  _prev: { error?: string } | null,
+  formData: FormData
+) {
+  try {
+    await signIn("phone", {
+      phone: String(formData.get("phone") ?? ""),
+      code: String(formData.get("code") ?? ""),
+      redirectTo: "/",
+    });
+  } catch (e) {
+    if (e instanceof AuthError) return { error: "验证码错误或已过期，请重新获取" };
+    throw e;
+  }
+  redirect("/");
 }
 
 export async function createTask(formData: FormData) {

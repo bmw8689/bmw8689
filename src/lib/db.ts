@@ -39,6 +39,13 @@ db.exec(`
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     UNIQUE(task_id, applicant_login)
   );
+
+  CREATE TABLE IF NOT EXISTS sms_codes (
+    phone TEXT PRIMARY KEY,
+    code TEXT NOT NULL,
+    expires_at INTEGER NOT NULL,
+    sent_at INTEGER NOT NULL
+  );
 `);
 
 export default db;

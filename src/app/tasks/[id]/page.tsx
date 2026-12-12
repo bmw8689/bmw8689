@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import db from "@/lib/db";
 import { auth } from "@/auth";
 import { acceptApplication, applyTask, setTaskStatus } from "@/app/actions";
-import { type Task, type Application, CURRENCY_SYMBOL, STATUS_LABEL } from "@/lib/format";
+import { type Task, type Application, CURRENCY_SYMBOL, STATUS_LABEL, displayName, profileUrl } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -73,22 +73,22 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={task.avatar_url ?? ""} alt="" className="h-6 w-6 rounded-full" />
           <a
-            href={`https://github.com/${task.author_login}`}
-            target="_blank"
+            href={profileUrl(task.author_login) ?? "#"}
+            target={profileUrl(task.author_login) ? "_blank" : undefined}
             className="hover:text-white"
           >
-            {task.author_login}
+            {displayName(task.author_login)}
           </a>
           <span className="text-xs">发布者</span>
           {task.accepted_login && (
             <>
               <span className="text-xs text-zinc-600">→ 认领人</span>
               <a
-                href={`https://github.com/${task.accepted_login}`}
-                target="_blank"
+                href={profileUrl(task.accepted_login) ?? "#"}
+                target={profileUrl(task.accepted_login) ? "_blank" : undefined}
                 className="text-emerald-400 hover:underline"
               >
-                {task.accepted_login}
+                {displayName(task.accepted_login)}
               </a>
             </>
           )}
@@ -182,11 +182,11 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={app.avatar_url ?? ""} alt="" className="h-6 w-6 rounded-full" />
                 <a
-                  href={`https://github.com/${app.applicant_login}`}
-                  target="_blank"
+                  href={profileUrl(app.applicant_login) ?? "#"}
+                  target={profileUrl(app.applicant_login) ? "_blank" : undefined}
                   className="font-medium hover:text-emerald-400"
                 >
-                  {app.applicant_login}
+                  {displayName(app.applicant_login)}
                 </a>
                 <span className="text-xs text-zinc-500">{app.created_at.slice(0, 16)}</span>
                 {app.status === "accepted" && (
