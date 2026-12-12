@@ -47,7 +47,7 @@
 </head>
 <body>
   <h1>像素邻里</h1>
-  <div class="sub">阶段1 · 你的地盘与三位AI邻居</div>
+  <div class="sub">无限大陆 · 自由圈地 · 三位AI邻居</div>
   <div class="nav"><a href="./index.html">← 客栈</a> <a href="./gomoku.html">→ 下棋</a></div>
 
   <div class="wrap">
@@ -56,7 +56,8 @@
       <div id="flash"></div>
     </div>
     <div class="side">
-      <div class="panel"><div class="hud">🕐 <b id="clock">--</b>　💰 <b id="coins">0</b> 币</div></div>
+      <div class="panel"><div class="hud">🕐 <b id="clock">--</b>　💰 <b id="coins">0</b> 币　📍<b id="pos">-</b>　📜<b id="plotN">0</b>块</div>
+      <div class="btns" style="margin-top:8px"><button id="claimBtn" style="flex:1;background:#1f1a2c;color:#f0c869;border:1px solid #f0c869;border-radius:8px;padding:8px;cursor:pointer">🏴 在此圈地（6×5）</button></div></div>
       <div class="panel"><h3>建造（点选后点自家地块）</h3><div id="buildMenu"></div></div>
       <div class="panel"><h3>邻居动态</h3><div id="resList"></div></div>
       <div class="panel chatbox" id="chatPanel">
