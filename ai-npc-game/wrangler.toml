@@ -7,4 +7,4 @@ compatibility_date = "2025-01-01"
 # 普通变量可写在这里或 Dashboard:
 [vars]
 NPC_PROVIDER = "ark"          # ark = 火山方舟, dashscope = 阿里百炼
-NPC_MODEL = "doubao-pro-32k-240828"   # 换成你自己的模型ID或接入点 ep-xxx
+NPC_MODEL = "doubao-seed-2.1-lite"    # 以控制台"开通管理"页显示的调用名/V2模型ID为准
