@@ -37,6 +37,9 @@ export const STATUS_LABEL: Record<string, string> = {
 
 export const isPhoneLogin = (login: string) => /^1[3-9]\d{9}$/.test(login);
 
+export const githubConfigured = () =>
+  Boolean(process.env.GITHUB_ID) && !String(process.env.GITHUB_ID).startsWith("your-");
+
 export const maskedPhone = (phone: string) =>
   `${phone.slice(0, 3)}****${phone.slice(7)}`;
 

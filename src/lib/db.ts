@@ -44,8 +44,16 @@ db.exec(`
     phone TEXT PRIMARY KEY,
     code TEXT NOT NULL,
     expires_at INTEGER NOT NULL,
-    sent_at INTEGER NOT NULL
+    sent_at INTEGER NOT NULL,
+    attempts INTEGER NOT NULL DEFAULT 0
   );
 `);
+
+// 旧库补列
+try {
+  db.exec("ALTER TABLE sms_codes ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0");
+} catch {
+  /* 列已存在 */
+}
 
 export default db;

@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { phoneSignIn, requestSmsCode } from "@/app/actions";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useTransition } from "react";
+import { requestSmsCode } from "@/app/actions";
 
 export default function PhoneLoginForm() {
   const [phone, setPhone] = useState("");
@@ -9,9 +10,36 @@ export default function PhoneLoginForm() {
   const [sending, startSend] = useTransition();
   const [sendError, setSendError] = useState("");
   const [devCode, setDevCode] = useState("");
+  const [code, setCode] = useState("");
   const [countdown, setCountdown] = useState(0);
-  const [state, formAction, pending] = useActionState(phoneSignIn, null);
-  const codeRef = useRef<HTMLInputElement>(null);
+  const [pending, setPending] = useState(false);
+  const router = useRouter();
+
+  async function submitLogin() {
+    setSendError("");
+    setPending(true);
+    try {
+      const csrfRes = await fetch("/api/auth/csrf");
+      const { csrfToken } = await csrfRes.json();
+      const res = await fetch("/api/auth/callback/phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ csrfToken, phone, code }),
+      });
+      const sessionRes = await fetch("/api/auth/session");
+      const session = await sessionRes.json();
+      if (res.ok && session?.user) {
+        router.push("/");
+        router.refresh();
+      } else {
+        setSendError("验证码错误或已过期，请重新获取");
+      }
+    } catch {
+      setSendError("网络异常，请重试");
+    } finally {
+      setPending(false);
+    }
+  }
 
   useEffect(() => {
     if (countdown <= 0) return;
@@ -29,7 +57,7 @@ export default function PhoneLoginForm() {
         setCountdown(60);
         if (res.devCode) {
           setDevCode(res.devCode);
-          if (codeRef.current) codeRef.current.value = res.devCode;
+          setCode(res.devCode);
         }
       } else {
         setSendError(res.error ?? "发送失败");
@@ -64,21 +92,20 @@ export default function PhoneLoginForm() {
       </div>
 
       {step === "code" && (
-        <form action={formAction} className="mt-3 space-y-3">
-          <input type="hidden" name="phone" value={phone} />
+        <div className="mt-3 space-y-3">
           <div className="flex gap-2">
             <input
-              ref={codeRef}
-              name="code"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
               placeholder="6 位验证码"
               inputMode="numeric"
               maxLength={6}
-              required
               className="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm outline-none focus:border-emerald-500"
             />
             <button
-              type="submit"
-              disabled={pending}
+              type="button"
+              onClick={submitLogin}
+              disabled={pending || code.length !== 6}
               className="shrink-0 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:bg-zinc-700"
             >
               {pending ? "登录中…" : "登录"}
@@ -90,6 +117,7 @@ export default function PhoneLoginForm() {
               onClick={() => {
                 setStep("phone");
                 setDevCode("");
+                setCode("");
               }}
               className="hover:text-white"
             >
@@ -103,12 +131,10 @@ export default function PhoneLoginForm() {
               </button>
             )}
           </div>
-        </form>
+        </div>
       )}
 
-      {(sendError || state?.error) && (
-        <p className="mt-2 text-xs text-red-400">{sendError || state?.error}</p>
-      )}
+      {sendError && <p className="mt-2 text-xs text-red-400">{sendError}</p>}
       {devCode && (
         <p className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-400">
           开发模式：未配置短信服务，验证码为 <b className="font-mono">{devCode}</b>

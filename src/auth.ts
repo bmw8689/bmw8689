@@ -20,9 +20,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!/^1[3-9]\d{9}$/.test(phone)) return null;
 
         const row = db
-          .prepare("SELECT code, expires_at FROM sms_codes WHERE phone = ?")
-          .get(phone) as { code: string; expires_at: number } | undefined;
-        if (!row || row.code !== code || row.expires_at < Date.now()) return null;
+          .prepare("SELECT code, expires_at, attempts FROM sms_codes WHERE phone = ?")
+          .get(phone) as
+          | { code: string; expires_at: number; attempts: number }
+          | undefined;
+        if (!row || row.expires_at < Date.now()) return null;
+        if (row.attempts >= 5) {
+          // 错误次数过多，作废该验证码
+          db.prepare("DELETE FROM sms_codes WHERE phone = ?").run(phone);
+          return null;
+        }
+        if (row.code !== code) {
+          db.prepare("UPDATE sms_codes SET attempts = attempts + 1 WHERE phone = ?").run(phone);
+          return null;
+        }
 
         // 一次性使用
         db.prepare("DELETE FROM sms_codes WHERE phone = ?").run(phone);

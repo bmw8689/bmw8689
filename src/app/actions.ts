@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { AuthError } from "next-auth";
 import { auth, signIn, signOut } from "@/auth";
 import db from "@/lib/db";
 import { sendSmsCode, isSmsDevMode } from "@/lib/sms";
@@ -31,30 +30,13 @@ export async function requestSmsCode(
   db.prepare(
     `INSERT INTO sms_codes (phone, code, expires_at, sent_at)
      VALUES (?, ?, ?, ?)
-     ON CONFLICT(phone) DO UPDATE SET code=excluded.code, expires_at=excluded.expires_at, sent_at=excluded.sent_at`
+     ON CONFLICT(phone) DO UPDATE SET code=excluded.code, expires_at=excluded.expires_at, sent_at=excluded.sent_at, attempts=0`
   ).run(phone, code, Date.now() + 5 * 60_000, Date.now());
 
   const sent = await sendSmsCode(phone, code);
   if (!sent) return { ok: false, error: "验证码发送失败，请稍后重试" };
 
   return { ok: true, devCode: isSmsDevMode() ? code : undefined };
-}
-
-export async function phoneSignIn(
-  _prev: { error?: string } | null,
-  formData: FormData
-) {
-  try {
-    await signIn("phone", {
-      phone: String(formData.get("phone") ?? ""),
-      code: String(formData.get("code") ?? ""),
-      redirectTo: "/",
-    });
-  } catch (e) {
-    if (e instanceof AuthError) return { error: "验证码错误或已过期，请重新获取" };
-    throw e;
-  }
-  redirect("/");
 }
 
 export async function createTask(formData: FormData) {

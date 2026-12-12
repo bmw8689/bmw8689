@@ -47,7 +47,7 @@ export default async function Home({
             发布你的任务，<span className="text-emerald-400">全网高手来帮你</span>
           </h1>
           <p className="mt-2 max-w-xl text-sm text-zinc-400">
-            用 GitHub 账号一键登录，写清楚任务细节和奖金，等待网友报名认领；也可以去帮别人完成任务赚取奖金。
+            用 GitHub 账号或手机号验证码登录，写清楚任务细节和奖金，等待网友报名认领；也可以去帮别人完成任务赚取奖金。
           </p>
           <div className="mt-4 flex gap-3">
             <Link

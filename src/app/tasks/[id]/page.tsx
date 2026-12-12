@@ -166,7 +166,7 @@ export default async function TaskDetailPage({ params }: { params: Promise<{ id:
         {!session?.user && (
           <p className="mt-3 text-sm text-zinc-500">
             <Link href="/login" className="text-emerald-400 hover:underline">
-              GitHub 登录
+              登录
             </Link>{" "}
             后即可报名认领任务。
           </p>
