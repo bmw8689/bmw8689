@@ -6,7 +6,10 @@ import { phoneAvatar, maskedPhone } from "@/lib/format";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
-    GitHub,
+    GitHub({
+      clientId: process.env.GITHUB_ID,
+      clientSecret: process.env.GITHUB_SECRET,
+    }),
     Credentials({
       id: "phone",
       name: "手机验证码登录",
