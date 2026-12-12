@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夜阑客栈 · AI 武侠对话游戏</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0d0b14; color: #e8dcc8;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+  }
+  h1 {
+    margin: 18px 0 4px; font-size: 26px; letter-spacing: 8px;
+    color: #f0c869; text-shadow: 0 0 20px rgba(240,200,105,.35);
+  }
+  .sub { font-size: 12px; color: #7a6f5f; letter-spacing: 3px; margin-bottom: 14px; }
+  .game {
+    width: min(720px, 94vw);
+    background: #17131f;
+    border: 1px solid #2e2740;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  .scene {
+    position: relative; height: 210px;
+    background: linear-gradient(#1a1030 0%, #241535 55%, #3a2028 100%);
+    overflow: hidden;
+  }
+  .stars { position: absolute; inset: 0; }
+  .stars i {
+    position: absolute; width: 2px; height: 2px; background: #fff;
+    border-radius: 50%; opacity: .7; animation: twinkle 2.4s infinite alternate;
+  }
+  @keyframes twinkle { from { opacity: .15 } to { opacity: .8 } }
+  .moon {
+    position: absolute; top: 22px; right: 60px; width: 44px; height: 44px;
+    border-radius: 50%; background: #f5e6b8;
+    box-shadow: 0 0 30px 8px rgba(245,230,184,.35);
+  }
+  .lantern {
+    position: absolute; top: 14px; width: 26px; height: 34px;
+    background: radial-gradient(circle at 50% 40%, #ff9a3c, #c93a1e);
+    border-radius: 40% 40% 45% 45%;
+    box-shadow: 0 0 26px 6px rgba(255,140,50,.45);
+    animation: sway 3.5s ease-in-out infinite alternate;
+    transform-origin: top center;
+  }
+  .lantern::before { content:""; position:absolute; top:-12px; left:12px; width:2px; height:12px; background:#5a4632; }
+  .lantern.l1 { left: 90px; } .lantern.l2 { left: 320px; animation-delay: 1.2s; }
+  @keyframes sway { from { transform: rotate(-5deg) } to { transform: rotate(5deg) } }
+  .counter {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 62px;
+    background: linear-gradient(#5a3a24, #3d2716);
+    border-top: 4px solid #6e4a2c;
+  }
+  .npc {
+    position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%);
+    font-size: 64px; filter: drop-shadow(0 6px 10px rgba(0,0,0,.5));
+    animation: breathe 3s ease-in-out infinite;
+    cursor: pointer; user-select: none;
+  }
+  @keyframes breathe { 0%,100% { transform: translateX(-50%) translateY(0) } 50% { transform: translateX(-50%) translateY(-4px) } }
+  .npc-name {
+    position: absolute; bottom: 118px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: #f0c869; background: rgba(0,0,0,.45);
+    padding: 2px 10px; border-radius: 10px; letter-spacing: 2px; white-space: nowrap;
+  }
+  .chat { height: 240px; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 82%; padding: 8px 12px; border-radius: 10px; font-size: 14px; line-height: 1.65; animation: pop .18s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+  .msg.npc { background: #241d33; border: 1px solid #3a2f52; align-self: flex-start; }
+  .msg.me  { background: #33261a; border: 1px solid #57402a; align-self: flex-end; color: #f2e3c8; }
+  .msg .who { font-size: 11px; color: #9a86b8; margin-bottom: 2px; }
+  .msg.me .who { color: #b89a6a; text-align: right; }
+  .quick { display: flex; gap: 8px; padding: 0 16px 10px; flex-wrap: wrap; }
+  .quick button {
+    background: #1f1a2c; color: #c9b8e8; border: 1px solid #3a2f52;
+    padding: 5px 12px; border-radius: 14px; font-size: 12px; cursor: pointer;
+  }
+  .quick button:hover { background: #2c2340; }
+  .inputbar { display: flex; gap: 8px; padding: 0 16px 16px; }
+  .inputbar input {
+    flex: 1; background: #100d18; border: 1px solid #3a2f52; border-radius: 8px;
+    padding: 10px 12px; color: #e8dcc8; font-size: 14px; outline: none;
+  }
+  .inputbar input:focus { border-color: #f0c869; }
+  .inputbar button {
+    background: linear-gradient(#f0c869, #c99a3c); color: #241505; border: none;
+    padding: 0 20px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .inputbar button:disabled { opacity: .5; cursor: wait; }
+  .foot { font-size: 11px; color: #4d4560; padding: 10px; text-align: center; }
+  .cursor { display: inline-block; width: 6px; animation: blink .8s infinite; color: #f0c869; }
+  @keyframes blink { 50% { opacity: 0 } }
+</style>
+</head>
+<body>
+  <h1>夜阑客栈</h1>
+  <div class="sub">AI 智能 NPC · 武侠对话小游戏</div>
+
+  <div class="game">
+    <div class="scene">
+      <div class="stars" id="stars"></div>
+      <div class="moon"></div>
+      <div class="lantern l1"></div>
+      <div class="lantern l2"></div>
+      <div class="npc-name">老板娘 · 柳三娘</div>
+      <div class="npc" id="npc">👩‍🦰</div>
+      <div class="counter"></div>
+    </div>
+
+    <div class="chat" id="chat"></div>
+
+    <div class="quick" id="quick">
+      <button data-say="老板，来壶好酒！">打酒</button>
+      <button data-say="最近江湖上有什么传闻？">打听传闻</button>
+      <button data-say="请问这里住宿怎么收费？">住宿</button>
+      <button data-say="多谢老板娘。">道谢</button>
+      <button onclick="location.href='./gomoku.html'" style="color:#c9b8e8">♟ 后堂下棋</button>
+      <button onclick="location.href='./town.html'" style="color:#f0c869;border-color:#f0c869">🏘 像素小镇</button>
+    </div>
+
+    <div class="inputbar">
+      <input id="input" placeholder="少侠请说…" maxlength="100" autocomplete="off">
+      <button id="send">说话</button>
+    </div>
+  </div>
+  <div class="foot">纯前端 + Node 中转 · 0 成本 AI 游戏实验</div>
+
+<script>
+/* 同源部署留空；独立 Worker 则填其地址 */
+const WORKER_URL = "";
+
+const chat = document.getElementById("chat");
+const input = document.getElementById("input");
+const sendBtn = document.getElementById("send");
+const history = [];
+let busy = false;
+
+const stars = document.getElementById("stars");
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement("i");
+  s.style.left = Math.random() * 100 + "%";
+  s.style.top = Math.random() * 60 + "%";
+  s.style.animationDelay = Math.random() * 2 + "s";
+  stars.appendChild(s);
+}
+
+const FALLBACK = [
+  [/酒/, "好嘞少侠！陈年女儿红一壶，八十文——打完折，算你七十。"],
+  [/传闻|消息|江湖/, "嘘……听说黑风岭最近不太平，好些个侠客进去就没出来过。"],
+  [/住|房|宿/, "上房一晚五十文，通铺十文。少侠这身打扮，住得起上房吧？"],
+  [/谢|多谢|再见|走了/, "慢走少侠，夜里风大，早些歇息。"],
+  [/.*/, "少侠说笑了，三娘开个客栈，什么风浪没见过。"],
+];
+function localReply(text) {
+  for (const [re, reply] of FALLBACK) if (re.test(text)) return reply;
+  return FALLBACK[FALLBACK.length - 1][1];
+}
+
+function addMsg(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + (role === "assistant" ? "npc" : "me");
+  div.innerHTML = `<div class="who">${role === "assistant" ? "柳三娘" : "少侠"}</div><span></span>`;
+  div.querySelector("span").textContent = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+  return div.querySelector("span");
+}
+
+async function send() {
+  const text = input.value.trim();
+  if (!text || busy) return;
+  busy = true; sendBtn.disabled = true;
+  input.value = "";
+  addMsg("user", text);
+  history.push({ role: "user", content: text });
+
+  const bubble = addMsg("assistant", "");
+  bubble.innerHTML = '……<span class="cursor">▌</span>';
+
+  let got = "";
+  try {
+    const resp = await fetch(WORKER_URL + "/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history.slice(-6) }),
+    });
+    if (!resp.ok || !resp.body) throw new Error("http " + resp.status);
+    const reader = resp.body.getReader();
+    const dec = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      const lines = buf.split("\n");
+      buf = lines.pop();
+      for (const line of lines) {
+        if (!line.startsWith("data:")) continue;
+        const data = line.slice(5).trim();
+        if (data === "[DONE]") continue;
+        try {
+          const delta = JSON.parse(data).choices?.[0]?.delta?.content || "";
+          if (delta) {
+            got += delta;
+            bubble.textContent = got;
+            chat.scrollTop = chat.scrollHeight;
+          }
+        } catch {}
+      }
+    }
+  } catch (e) {
+    got = localReply(text);
+  }
+  if (!got) got = localReply(text);
+  bubble.textContent = got;
+  history.push({ role: "assistant", content: got });
+  busy = false; sendBtn.disabled = false;
+  input.focus();
+}
+
+sendBtn.addEventListener("click", send);
+input.addEventListener("keydown", (e) => e.key === "Enter" && send());
+document.getElementById("quick").addEventListener("click", (e) => {
+  if (e.target.dataset.say) { input.value = e.target.dataset.say; send(); }
+});
+document.getElementById("npc").addEventListener("click", () => {
+  input.value = "老板娘，幸会幸会！"; send();
+});
+
+addMsg("assistant", "哟，少侠里面请！外面风大，喝杯热茶暖暖身子。找三娘什么事？");
+</script>
+</body>
+</html>

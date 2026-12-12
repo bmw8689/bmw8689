@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>像素邻里 · 我的小镇</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0d0b14; color: #e8dcc8; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding-bottom: 24px;
+  }
+  h1 { margin: 14px 0 2px; font-size: 24px; letter-spacing: 6px; color: #f0c869; }
+  .sub { font-size: 12px; color: #7a6f5f; letter-spacing: 2px; margin-bottom: 10px; }
+  .nav a { color: #9a86b8; font-size: 12px; text-decoration: none; border: 1px solid #3a2f52; padding: 4px 12px; border-radius: 12px; }
+  .wrap { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+  .mapbox { position: relative; background: #17131f; border: 1px solid #2e2740; border-radius: 14px; padding: 12px; }
+  canvas { display: block; border-radius: 6px; cursor: pointer; image-rendering: pixelated; }
+  #flash {
+    position: absolute; left: 20px; bottom: 24px; background: rgba(0,0,0,.7); color: #f0c869;
+    padding: 6px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none;
+  }
+  .side { width: 300px; display: flex; flex-direction: column; gap: 10px; }
+  .panel { background: #17131f; border: 1px solid #2e2740; border-radius: 12px; padding: 12px; }
+  .panel h3 { font-size: 12px; color: #f0c869; letter-spacing: 2px; margin-bottom: 8px; }
+  .hud { display: flex; gap: 14px; font-size: 14px; }
+  .hud b { color: #f0c869; }
+  #buildMenu { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .bbtn { background: #1f1a2c; border: 1px solid #3a2f52; color: #c9b8e8; border-radius: 8px; padding: 7px 6px; font-size: 13px; cursor: pointer; text-align: left; }
+  .bbtn i { float: right; font-style: normal; color: #8a7a5f; font-size: 11px; }
+  .bbtn.on { border-color: #f0c869; color: #f0c869; }
+  .rrow { font-size: 13px; padding: 4px 0; border-bottom: 1px dashed #2e2740; display: flex; gap: 6px; align-items: center; }
+  .rrow span { color: #9a86b8; font-size: 11px; flex: 1; }
+  .rrow b { color: #f0c869; font-size: 12px; }
+  #worldLog { max-height: 120px; overflow-y: auto; font-size: 12px; color: #b8a8d8; line-height: 1.8; }
+  .chatbox { display: none; }
+  .chatbox.show { display: block; }
+  #chatLog { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .cmsg { font-size: 13px; line-height: 1.6; padding: 6px 10px; border-radius: 8px; max-width: 90%; }
+  .cmsg.npc { background: #241d33; align-self: flex-start; }
+  .cmsg.me { background: #33261a; align-self: flex-end; }
+  .cin { display: flex; gap: 6px; }
+  .cin input { flex: 1; background: #100d18; border: 1px solid #3a2f52; border-radius: 6px; padding: 8px; color: #e8dcc8; outline: none; }
+  .cin button { background: linear-gradient(#f0c869, #c99a3c); border: none; color: #241505; border-radius: 6px; padding: 0 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>像素邻里</h1>
+  <div class="sub">阶段1 · 你的地盘与三位AI邻居</div>
+  <div class="nav"><a href="./index.html">← 客栈</a> <a href="./gomoku.html">→ 下棋</a></div>
+
+  <div class="wrap">
+    <div class="mapbox">
+      <canvas id="map" width="544" height="544"></canvas>
+      <div id="flash"></div>
+    </div>
+    <div class="side">
+      <div class="panel"><div class="hud">🕐 <b id="clock">--</b>　💰 <b id="coins">0</b> 币</div></div>
+      <div class="panel"><h3>建造（点选后点自家地块）</h3><div id="buildMenu"></div></div>
+      <div class="panel"><h3>邻居动态</h3><div id="resList"></div></div>
+      <div class="panel chatbox" id="chatPanel">
+        <h3 id="chatTitle">聊天</h3>
+        <div id="chatLog"></div>
+        <div class="cin"><input id="chatInput" maxlength="60" placeholder="说点什么…"><button id="chatSend">说</button></div>
+      </div>
+      <div class="panel"><h3>小镇大事记</h3><div id="worldLog"></div></div>
+    </div>
+  </div>
+
+<script src="./town.js"></script>
+</body>
+</html>

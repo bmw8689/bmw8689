@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "buildings": [
+    { "id": "hut",     "name": "小木屋", "emoji": "🏠", "price": 60,  "desc": "温馨住所，居民会来串门" },
+    { "id": "farm",    "name": "菜园",   "emoji": "🥬", "price": 40,  "desc": "每天产出蔬菜卖钱" },
+    { "id": "shop",    "name": "杂货摊", "emoji": "🏪", "price": 100, "desc": "吸引居民来消费" },
+    { "id": "forge",   "name": "铁匠分炉", "emoji": "⚒️", "price": 120, "desc": "阿铁最爱来帮你打铁" },
+    { "id": "beacon",  "name": "信号塔", "emoji": "🗼", "price": 200, "desc": "小镇地标，居民会专程参观" },
+    { "id": "lantern", "name": "石灯笼", "emoji": "🏮", "price": 25,  "desc": "夜里亮起来，好看" }
+  ],
+  "npcs": [
+    { "id": "atie",    "name": "阿铁",   "emoji": "🧔", "job": "铁匠", "home": [3, 4],  "work": [3, 6] },
+    { "id": "tianbo",  "name": "田伯",   "emoji": "👨‍🌾", "job": "农夫", "home": [12, 3], "work": [12, 5] },
+    { "id": "xiaoman", "name": "小满",   "emoji": "👩‍🍳", "job": "厨娘", "home": [13, 12], "work": [11, 12] }
+  ],
+  "playerPlot": { "x": 6, "y": 8, "w": 6, "h": 5 }
+}
