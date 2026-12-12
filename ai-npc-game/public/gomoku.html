@@ -200,7 +200,7 @@ cv.addEventListener("mouseleave", () => draw());
 async function play(c) {
   if (over || thinking || c < 0 || board[c]) return;
   board[c] = 1; moves.push({ c, p: 1 });
-  if (AI.winner(board) === 1) return endGame(1);
+  if (GomokuAI.winner(board) === 1) return endGame(1);
   draw();
   thinking = true;
   statusEl.textContent = "三娘思索中…";
@@ -208,7 +208,7 @@ async function play(c) {
   const mw = GomokuAI.bestMove(board, 2, level);
   board[mw] = 2; moves.push({ c: mw, p: 2 });
   thinking = false;
-  if (AI.winner(board) === 2) return endGame(2);
+  if (GomokuAI.winner(board) === 2) return endGame(2);
   if (moves.length >= 225) return endGame(0);
   statusEl.innerHTML = `第 <b>${(moves.length >> 1) + 1}</b> 手，轮到你了。`;
   const x = mw % N, y = (mw / N) | 0;
@@ -235,7 +235,7 @@ async function requestComment(final) {
   const recent = moves.slice(-6).map((m) =>
     `${m.p === 1 ? "少侠" : "三娘"}落子(${m.c % N},${(m.c / N) | 0})`).join("；");
   const state = final
-    ? (AI.winner(board) === 1 ? "终局：少侠获胜" : AI.winner(board) === 2 ? "终局：三娘获胜" : "终局：和棋")
+    ? (GomokuAI.winner(board) === 1 ? "终局：少侠获胜" : GomokuAI.winner(board) === 2 ? "终局：三娘获胜" : "终局：和棋")
     : `已下${moves.length}手，轮到少侠`;
   try {
     const r = await fetch("/api/chat", {
@@ -252,7 +252,7 @@ async function requestComment(final) {
     if (text) { quipEl.textContent = text; btn.disabled = false; return; }
     throw 0;
   } catch {
-    localQuip(final ? (AI.winner(board) === 2 ? "win" : "lose") : "good");
+    localQuip(final ? (GomokuAI.winner(board) === 2 ? "win" : "lose") : "good");
   }
   btn.disabled = false;
 }
