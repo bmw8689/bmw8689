@@ -1,0 +1,10 @@
+name = "ai-npc-proxy"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+
+# 密钥用命令设置，不要写在这里:
+#   wrangler secret put NPC_API_KEY
+# 普通变量可写在这里或 Dashboard:
+[vars]
+NPC_PROVIDER = "ark"          # ark = 火山方舟, dashscope = 阿里百炼
+NPC_MODEL = "doubao-pro-32k-240828"   # 换成你自己的模型ID或接入点 ep-xxx
