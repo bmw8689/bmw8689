@@ -107,6 +107,7 @@ function newDay() {
   save();
 }
 function currentSlot(r) {
+  if (!Array.isArray(r.plan) || !r.plan.length) return { t: 0, act: "还没起床", at: [r.x, r.y] };
   let s = r.plan[0];
   for (const p of r.plan) if (p.t <= S.time) s = p;
   if (s.t !== r.slotT) { r.slotT = s.t; r.done = false; }
@@ -411,13 +412,25 @@ $("qPost").addEventListener("click", async () => {
 setInterval(refreshQuests, 30000);
 
 /* ── 启动 ── */
+function makeResidents() {
+  return content.npcs.map((n) => ({ id: n.id, name: n.name, emoji: n.emoji, job: n.job, x: n.home[0], y: n.home[1] + 1, money: 80 + rnd(60), plan: [], events: [], path: null, done: false, slotT: null }));
+}
+function sanitize(s) { // 修复云端旧档缺字段，避免启动崩溃黑屏
+  s.buildings = Array.isArray(s.buildings) ? s.buildings : [];
+  s.plots = Array.isArray(s.plots) ? s.plots : [];
+  s.chopped = s.chopped && typeof s.chopped === "object" ? s.chopped : {};
+  s.player = s.player && typeof s.player.x === "number" ? s.player : { x: 8, y: 10 };
+  if (!Array.isArray(s.residents) || !s.residents.length) s.residents = makeResidents();
+  for (const r of s.residents) if (!Array.isArray(r.plan)) r.plan = [];
+  return s;
+}
 (async function boot() {
   content = await (await fetch("./content.json")).json();
   S = load();
-  if (!S) {
+  if (S) sanitize(S);
+  else {
     S = { day: 1, time: 360, coins: 120, buildings: [], plots: [], chopped: {},
-      player: { x: 8, y: 10 }, playerPath: null,
-      residents: content.npcs.map((n) => ({ id: n.id, name: n.name, emoji: n.emoji, job: n.job, x: n.home[0], y: n.home[1] + 1, money: 80 + rnd(60), plan: [], events: [], path: null, done: false, slotT: null })) };
+      player: { x: 8, y: 10 }, playerPath: null, residents: makeResidents() };
   }
   // 云端身份：首次起名字号，之后自动登录
   if (!PNAME) {
@@ -430,7 +443,7 @@ setInterval(refreshQuests, 30000);
     const me = await api("/api/join", { method: "POST", body: JSON.stringify({ pid: PID, name: PNAME }) });
     cloudOK = true; credits = me.credits;
     if (me.save && me.save.day) {
-      S = me.save; S.coins = me.coins; S.playerPath = null; // 云存档优先，换设备也能接着玩
+      S = sanitize(me.save); S.coins = me.coins; S.playerPath = null; // 云存档优先，换设备也能接着玩
       log("☁ 已从云端恢复存档");
     } else {
       await api("/api/player", { method: "PUT", body: JSON.stringify({ pid: PID, save: S, coins: S.coins }) });

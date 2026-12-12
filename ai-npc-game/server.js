@@ -321,7 +321,8 @@ const server = http.createServer(async (req, res) => {
     if (err) { res.writeHead(404); return res.end("not found"); }
     const ext = path.extname(full);
     const mime = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon" }[ext] || "application/octet-stream";
-    res.writeHead(200, { "Content-Type": mime + "; charset=utf-8" });
+    const noCache = [".html", ".js", ".json"].includes(ext) ? { "Cache-Control": "no-cache" } : {};
+    res.writeHead(200, { "Content-Type": mime + "; charset=utf-8", ...noCache });
     res.end(data);
   });
 });
