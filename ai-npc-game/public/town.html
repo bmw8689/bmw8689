@@ -43,6 +43,18 @@
   .cin { display: flex; gap: 6px; }
   .cin input { flex: 1; background: #100d18; border: 1px solid #3a2f52; border-radius: 6px; padding: 8px; color: #e8dcc8; outline: none; }
   .cin button { background: linear-gradient(#f0c869, #c99a3c); border: none; color: #241505; border-radius: 6px; padding: 0 14px; cursor: pointer; }
+  .qlist { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+  .qitem { background: #1f1a2c; border: 1px solid #2e2740; border-radius: 8px; padding: 7px 8px; font-size: 12px; line-height: 1.5; }
+  .qitem i { color: #8a7a5f; font-style: normal; font-size: 11px; }
+  .qitem .qbtns { margin-top: 4px; display: flex; gap: 6px; }
+  .qitem .qbtns button { background: #241d33; border: 1px solid #9a86b8; color: #c9b8e8; border-radius: 6px; font-size: 11px; padding: 3px 8px; cursor: pointer; }
+  .qitem .qbtns button.gold { border-color: #f0c869; color: #f0c869; }
+  .qempty { font-size: 12px; color: #7a6f5f; padding: 4px 0; }
+  .qform { display: flex; flex-direction: column; gap: 6px; }
+  .qform select, .qform input { background: #100d18; border: 1px solid #3a2f52; border-radius: 6px; padding: 7px; color: #e8dcc8; font-size: 12px; outline: none; }
+  .qrow { display: flex; gap: 6px; }
+  .qrow input { flex: 1; width: 0; }
+  .qrow button { background: linear-gradient(#f0c869, #c99a3c); border: none; color: #241505; border-radius: 6px; padding: 0 12px; cursor: pointer; font-size: 12px; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -56,9 +68,18 @@
       <div id="flash"></div>
     </div>
     <div class="side">
-      <div class="panel"><div class="hud">🕐 <b id="clock">--</b>　💰 <b id="coins">0</b> 币　📍<b id="pos">-</b>　📜<b id="plotN">0</b>块</div>
+      <div class="panel"><div class="hud">🕐 <b id="clock">--</b>　💰 <b id="coins">0</b> 币　🏅 <b id="credits">100</b> 信义</div>
+      <div class="hud" style="margin-top:6px;font-size:12px">🧑 <b id="pname">-</b>　☁ <b id="cloud">连接中…</b>　📍<b id="pos">-</b>　📜<b id="plotN">0</b>块</div>
       <div class="btns" style="margin-top:8px"><button id="claimBtn" style="flex:1;background:#1f1a2c;color:#f0c869;border:1px solid #f0c869;border-radius:8px;padding:8px;cursor:pointer">🏴 在此圈地（6×5）</button></div></div>
       <div class="panel"><h3>建造（点选后点自家地块）</h3><div id="buildMenu"></div></div>
+      <div class="panel"><h3>📋 任务板（赏金云端托管 · 违约扣信义）</h3>
+        <div id="questList" class="qlist"><div class="qempty">加载中…</div></div>
+        <div class="qform">
+          <select id="qKind"><option>跑腿捎话</option><option>代收货物</option><option>帮忙建造</option><option>陪同下棋</option><option>其他委托</option></select>
+          <input id="qNote" maxlength="60" placeholder="任务说明，如：给阿铁捎个口信">
+          <div class="qrow"><input id="qReward" type="number" min="5" max="500" value="20" placeholder="赏金(币)"><button id="qPost">发布委托</button></div>
+        </div>
+      </div>
       <div class="panel"><h3>邻居动态</h3><div id="resList"></div></div>
       <div class="panel chatbox" id="chatPanel">
         <h3 id="chatTitle">聊天</h3>

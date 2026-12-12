@@ -284,6 +284,8 @@ function fmtTime(t) { return `${String((t / 60) | 0).padStart(2, "0")}:${String(
 function updateHud() {
   $("clock").textContent = `第${S.day}天 ${fmtTime(S.time)}`;
   $("coins").textContent = S.coins;
+  $("credits").textContent = credits;
+  $("pname").textContent = PNAME;
   $("pos").textContent = `(${S.player.x},${S.player.y})`;
   $("plotN").textContent = S.plots.length;
   $("resList").innerHTML = S.residents.map((r) =>
@@ -309,9 +311,96 @@ function buildMenu() {
 }
 $("claimBtn").addEventListener("click", claimPlot);
 
-/* ── 存档 ── */
-function save() { localStorage.setItem("pixel-town-v2", JSON.stringify(S)); }
+/* ── 云端：玩家身份 + 云存档 + 任务板（阶段2）── */
+let PID = localStorage.getItem("pt-pid");
+if (!PID) {
+  PID = (crypto.randomUUID) ? crypto.randomUUID() : "p" + Date.now() + Math.random().toString(36).slice(2);
+  localStorage.setItem("pt-pid", PID);
+}
+let PNAME = localStorage.getItem("pt-name") || "";
+let credits = 100, cloudOK = false, dirty = false;
+
+async function api(path, opts) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((d && d.error) || "HTTP " + r.status);
+  return d;
+}
+function setCloud(t) { $("cloud").textContent = t; }
+
+/* ── 存档：本地即时 + 云端防抖同步 ── */
+function save() {
+  localStorage.setItem("pixel-town-v2", JSON.stringify(S));
+  dirty = true;
+}
 function load() { try { return JSON.parse(localStorage.getItem("pixel-town-v2")); } catch { return null; } }
+setInterval(async () => {
+  if (!dirty || !cloudOK) return;
+  dirty = false;
+  try {
+    const d = await api("/api/player", { method: "PUT", body: JSON.stringify({ pid: PID, save: S, coins: S.coins }) });
+    credits = d.credits; updateHud();
+    setCloud("已同步");
+  } catch { dirty = true; setCloud("离线(本地存档)"); }
+}, 5000);
+addEventListener("beforeunload", () => {
+  if (dirty && cloudOK) {
+    fetch("/api/player", {
+      method: "PUT", headers: { "Content-Type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ pid: PID, save: S, coins: S.coins }),
+    }).catch(() => {});
+  }
+});
+
+/* ── 任务板 ── */
+const QST = { open: "🟡待接", in_progress: "🔵进行中", completed: "✅已完成" };
+async function refreshQuests() {
+  try {
+    const d = await api("/api/quests");
+    renderQuests(d.quests || []);
+  } catch { $("questList").innerHTML = '<div class="qempty">任务板暂不可用</div>'; }
+}
+function renderQuests(list) {
+  $("questList").innerHTML = list.map((q) => {
+    const mine = q.issuer === PID, asg = q.assignee === PID;
+    let btns = "";
+    if (q.status === "open") {
+      btns = `<button class="gold" data-a="accept" data-id="${q.id}">${mine ? "自己完成" : "接下任务"}</button>`;
+      if (mine) btns += `<button data-a="cancel" data-id="${q.id}">取消退赏</button>`;
+    } else if (q.status === "in_progress" && asg) {
+      btns = `<button class="gold" data-a="complete" data-id="${q.id}">交付领赏</button><button data-a="abandon" data-id="${q.id}">放弃(-10信义)</button>`;
+    }
+    const note = (q.params && q.params.note) || "";
+    return `<div class="qitem">【${q.kind}】${note}<br><i>${q.issuer_name} 悬赏 ${q.reward}币 · ${QST[q.status] || q.status}${q.assignee_name ? " · 接单:" + q.assignee_name : ""}</i><div class="qbtns">${btns}</div></div>`;
+  }).join("") || '<div class="qempty">暂无委托，来发第一单吧</div>';
+}
+$("questList").addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  try {
+    const d = await api("/api/quest/" + b.dataset.a, { method: "POST", body: JSON.stringify({ pid: PID, id: b.dataset.id }) });
+    if (typeof d.coins === "number") S.coins = d.coins;
+    if (typeof d.credits === "number") credits = d.credits;
+    save(); updateHud();
+    const msg = { accept: "📌 已接下任务", complete: `🎉 交付成功，领到赏金！现${d.coins}币`, cancel: "↩️ 已取消委托，赏金退回", abandon: "😔 放弃了任务，信义-10" }[b.dataset.a];
+    if (msg) log(msg);
+    refreshQuests();
+  } catch (err) { flash("操作失败：" + err.message); }
+});
+$("qPost").addEventListener("click", async () => {
+  const note = $("qNote").value.trim();
+  const reward = Number($("qReward").value) || 0;
+  if (!note) return flash("写句任务说明吧");
+  if (S.coins < reward) return flash("金币不够发赏金，先去采药");
+  try {
+    const d = await api("/api/quests", { method: "POST", body: JSON.stringify({ pid: PID, kind: $("qKind").value, note, reward }) });
+    S.coins = d.coins; save(); updateHud();
+    $("qNote").value = "";
+    log(`📋 发布委托「${note}」，${reward}币已云端托管`);
+    refreshQuests();
+  } catch (err) { flash("发布失败：" + err.message); }
+});
+setInterval(refreshQuests, 30000);
 
 /* ── 启动 ── */
 (async function boot() {
@@ -322,10 +411,34 @@ function load() { try { return JSON.parse(localStorage.getItem("pixel-town-v2"))
       player: { x: 8, y: 10 }, playerPath: null,
       residents: content.npcs.map((n) => ({ id: n.id, name: n.name, emoji: n.emoji, job: n.job, x: n.home[0], y: n.home[1] + 1, money: 80 + rnd(60), plan: [], events: [], path: null, done: false, slotT: null })) };
   }
+  // 云端身份：首次起名字号，之后自动登录
+  if (!PNAME) {
+    PNAME = prompt("给你的旅人起个名号（用于云存档和任务板）", "侠客" + (100 + rnd(900)));
+    if (!PNAME) PNAME = "无名侠客";
+    PNAME = PNAME.slice(0, 16);
+    localStorage.setItem("pt-name", PNAME);
+  }
+  try {
+    const me = await api("/api/join", { method: "POST", body: JSON.stringify({ pid: PID, name: PNAME }) });
+    cloudOK = true; credits = me.credits;
+    if (me.save && me.save.day) {
+      S = me.save; S.coins = me.coins; S.playerPath = null; // 云存档优先，换设备也能接着玩
+      log("☁ 已从云端恢复存档");
+    } else {
+      await api("/api/player", { method: "PUT", body: JSON.stringify({ pid: PID, save: S, coins: S.coins }) });
+      log("☁ 云存档已开通，你的小镇从此不丢");
+    }
+    setCloud("已同步");
+  } catch {
+    setCloud("离线(本地存档)");
+    log("⚠ 云存档连不上，先本地玩，恢复后自动同步");
+  }
+  updateHud();
   buildMenu();
   log("🏘 无限大陆已就绪：方向键/WASD 移动，走到心仪空地按「圈地」，选建筑点地块建造，点居民聊天。");
   newDay();
   draw(); updateHud();
+  refreshQuests();
   setInterval(tick, 500);
 })();
 })();
