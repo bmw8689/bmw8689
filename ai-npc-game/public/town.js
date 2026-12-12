@@ -189,8 +189,9 @@ let buildSel = null;
 cv.addEventListener("click", (e) => {
   const c = cam();
   const r = cv.getBoundingClientRect();
-  const x = c.x + Math.floor((e.clientX - r.left) / TILE);
-  const y = c.y + Math.floor((e.clientY - r.top) / TILE);
+  const k = cv.width / r.width; // 画布被 CSS 缩放时换算回格子坐标
+  const x = c.x + Math.floor((e.clientX - r.left) * k / TILE);
+  const y = c.y + Math.floor((e.clientY - r.top) * k / TILE);
   const res = S.residents.find((q) => q.x === x && q.y === y);
   if (res) { openChat(res); return; }
   if (buildSel) {
@@ -310,6 +311,13 @@ function buildMenu() {
   }));
 }
 $("claimBtn").addEventListener("click", claimPlot);
+
+/* ── 标签页 ── */
+document.querySelectorAll(".tabs button").forEach((btn) => btn.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b === btn));
+  document.querySelectorAll(".tabp").forEach((p) => p.classList.toggle("on", p.id === "tab-" + btn.dataset.tab));
+}));
+$("chatClose").addEventListener("click", () => $("chatPanel").classList.remove("show"));
 
 /* ── 云端：玩家身份 + 云存档 + 任务板（阶段2）── */
 let PID = localStorage.getItem("pt-pid");
