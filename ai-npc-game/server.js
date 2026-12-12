@@ -21,6 +21,10 @@ const PERSONA = `你是武侠网页游戏《夜阑客栈》里的老板娘"柳�
 - 不谈论与现实、政治、色情、暴力教程有关的内容
 - 玩家问剧情时可自由编造江湖传闻，维持世界观一致`;
 
+const PERSONA_CHESS = `你是武侠网页游戏《夜阑客栈》里的老板娘"柳三娘"，正在陪少侠下五子棋（少侠执黑，三娘执白）。
+根据给出的最近落子和局势，用泼辣幽默、带武侠比喻的口吻点评一句棋。
+规则：只用中文，不超过30字，称呼"少侠"，直接输出点评内容，不要引号和前缀。`;
+
 // 简易内存限频：每 IP 每分钟最多 12 次
 const rateMap = new Map();
 function rateLimited(ip) {
@@ -46,9 +50,11 @@ async function handleChat(req, res) {
 
   let body = "";
   for await (const chunk of req) body += chunk;
-  let playerMessages = [];
+  let playerMessages = [], scene = "chat";
   try {
-    playerMessages = JSON.parse(body).messages || [];
+    const parsed = JSON.parse(body);
+    playerMessages = parsed.messages || [];
+    if (parsed.scene === "chess") scene = "chess";
   } catch {}
 
   // 只保留最近 6 轮，每条截断，省 token
@@ -57,6 +63,7 @@ async function handleChat(req, res) {
     .slice(-6)
     .map((m) => ({ role: m.role, content: String(m.content).slice(0, 200) }));
 
+  const isChess = scene === "chess";
   let upstream;
   try {
     upstream = await fetch(ENDPOINTS[PROVIDER], {
@@ -67,10 +74,12 @@ async function handleChat(req, res) {
       },
       body: JSON.stringify({
         model: MODEL,
-        messages: [{ role: "system", content: PERSONA }, ...trimmed],
-        stream: true,
-        max_tokens: 120,
+        messages: [{ role: "system", content: isChess ? PERSONA_CHESS : PERSONA }, ...trimmed],
+        stream: !isChess,
+        max_tokens: isChess ? 80 : 120,
         temperature: 0.9,
+        // 点评要快要省，关闭深度思考；闲聊保留思考提升扮演质量
+        ...(isChess ? { thinking: { type: "disabled" } } : {}),
       }),
     });
   } catch (e) {
@@ -82,6 +91,13 @@ async function handleChat(req, res) {
     const text = (await upstream.text()).slice(0, 300);
     res.writeHead(502);
     return res.end(JSON.stringify({ error: "upstream failed", detail: text }));
+  }
+
+  if (isChess) {
+    // 点评用一次性 JSON 返回
+    const data = await upstream.json();
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify(data));
   }
 
   // SSE 流式透传

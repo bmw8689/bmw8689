@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夜阑客栈 · 五子棋对战</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #0d0b14; color: #e8dcc8; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; padding-bottom: 30px;
+  }
+  h1 { margin: 16px 0 2px; font-size: 24px; letter-spacing: 6px; color: #f0c869; text-shadow: 0 0 18px rgba(240,200,105,.3); }
+  .sub { font-size: 12px; color: #7a6f5f; letter-spacing: 3px; margin-bottom: 12px; }
+  .nav { margin-bottom: 12px; }
+  .nav a { color: #9a86b8; font-size: 12px; text-decoration: none; border: 1px solid #3a2f52; padding: 4px 12px; border-radius: 12px; }
+  .nav a:hover { color: #f0c869; border-color: #f0c869; }
+
+  .wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .boardbox {
+    background: #17131f; border: 1px solid #2e2740; border-radius: 14px; padding: 14px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.6);
+  }
+  canvas { display: block; border-radius: 8px; cursor: crosshair; touch-action: manipulation; }
+
+  .side { width: 260px; display: flex; flex-direction: column; gap: 12px; }
+  .panel { background: #17131f; border: 1px solid #2e2740; border-radius: 14px; padding: 14px; }
+  .panel h3 { font-size: 13px; color: #f0c869; letter-spacing: 2px; margin-bottom: 10px; }
+  .lv { display: flex; gap: 6px; }
+  .lv button {
+    flex: 1; background: #1f1a2c; color: #c9b8e8; border: 1px solid #3a2f52;
+    padding: 7px 0; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .lv button.on { background: #3a2f52; color: #f0c869; border-color: #f0c869; }
+  .btns { display: flex; gap: 6px; margin-top: 10px; }
+  .btns button {
+    flex: 1; background: #1f1a2c; color: #c9b8e8; border: 1px solid #3a2f52;
+    padding: 8px 0; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .btns button:disabled { opacity: .4; cursor: not-allowed; }
+  .status { font-size: 13px; line-height: 1.7; color: #b8a8d8; }
+  .status b { color: #f0c869; }
+
+  .bubble {
+    position: relative; background: #241d33; border: 1px solid #3a2f52;
+    border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.7; min-height: 54px;
+  }
+  .bubble::before {
+    content: ""; position: absolute; top: -7px; left: 22px;
+    border-left: 7px solid transparent; border-right: 7px solid transparent;
+    border-bottom: 7px solid #3a2f52;
+  }
+  .bubble .who { font-size: 11px; color: #9a86b8; margin-bottom: 3px; }
+  .npcface { font-size: 22px; }
+
+  .overlay {
+    position: fixed; inset: 0; background: rgba(10,8,16,.82); display: none;
+    align-items: center; justify-content: center; z-index: 9;
+  }
+  .overlay.show { display: flex; }
+  .overcard {
+    background: #1c1628; border: 1px solid #f0c869; border-radius: 16px;
+    padding: 34px 44px; text-align: center; animation: pop .25s ease;
+  }
+  @keyframes pop { from { transform: scale(.85); opacity: 0 } to { transform: none; opacity: 1 } }
+  .overcard .big { font-size: 30px; letter-spacing: 4px; margin-bottom: 8px; }
+  .overcard .big.win { color: #7de08d; } .overcard .big.lose { color: #e07d7d; }
+  .overcard p { font-size: 13px; color: #9a86b8; margin-bottom: 18px; }
+  .overcard button {
+    background: linear-gradient(#f0c869, #c99a3c); color: #241505; border: none;
+    padding: 10px 26px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <h1>手谈 · 五子棋</h1>
+  <div class="sub">夜阑客栈后堂 · 老板娘柳三娘棋友局</div>
+  <div class="nav"><a href="./index.html">← 回大堂喝茶</a></div>
+
+  <div class="wrap">
+    <div class="boardbox"><canvas id="cv" width="560" height="560"></canvas></div>
+
+    <div class="side">
+      <div class="panel">
+        <h3>棋力</h3>
+        <div class="lv">
+          <button data-lv="1">简单</button>
+          <button data-lv="2" class="on">普通</button>
+          <button data-lv="3">高手</button>
+        </div>
+        <div class="btns">
+          <button id="restart">重开</button>
+          <button id="undo">悔棋</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>棋局</h3>
+        <div class="status" id="status">你执<b>黑</b>先行，三娘执<b>白</b>。落子请点棋盘。</div>
+      </div>
+
+      <div class="panel">
+        <h3><span class="npcface">👩‍🦰</span> 三娘 remarks</h3>
+        <div class="bubble"><div class="who">柳三娘</div><span id="quip">少侠请落子，三娘边下边说与你听。</span></div>
+        <div class="btns"><button id="ask" style="flex:1">求点评（约200 token）</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="overcard">
+      <div class="big" id="overTitle">三娘胜</div>
+      <p id="overSub">承让承让，少侠再练两手。</p>
+      <button onclick="reset()">再来一局</button>
+    </div>
+  </div>
+
+<script src="./gomoku-ai.js"></script>
+<script>
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const N = 15, CELL = 36, PAD = 22;
+let board, moves, level = 2, over = false, thinking = false;
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status"), quipEl = $("quip");
+
+/* 本地兜底台词（不花 token） */
+const QUIPS = {
+  start: ["今日手气不错，少侠请！", "让三娘看看少侠的棋力。", "后堂清净，正适合手谈。"],
+  good: ["哟，这步有点意思！", "少侠这手棋，颇有侠气。", "嗯，三娘小看你了。"],
+  bad: ["哎呀，这步可漏了风。", "少侠三思，后头有坑呐。", "这棋走得急了些。"],
+  win: ["承让承让，再来一局？", "三娘的茶还没凉，棋就赢了。"],
+  lose: ["少侠棋力了得，三娘服气！", "啧啧，让三娘输得心服口服。"],
+  draw: ["旗鼓相当，改日再战！"],
+};
+function localQuip(kind) {
+  const arr = QUIPS[kind] || QUIPS.good;
+  quipEl.textContent = arr[Math.floor(Math.random() * arr.length)];
+}
+
+function reset() {
+  board = new Int8Array(225); moves = []; over = false; thinking = false;
+  $("overlay").classList.remove("show");
+  statusEl.innerHTML = '你执<b>黑</b>先行，三娘执<b>白</b>。落子请点棋盘。';
+  localQuip("start");
+  draw();
+}
+
+/* ── 绘制 ── */
+function draw(hover) {
+  ctx.fillStyle = "#c99a5b";
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "#6e4a2c"; ctx.lineWidth = 1;
+  for (let i = 0; i < N; i++) {
+    const p = PAD + i * CELL;
+    ctx.beginPath(); ctx.moveTo(PAD, p); ctx.lineTo(cv.width - PAD, p); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(p, PAD); ctx.lineTo(p, cv.height - PAD); ctx.stroke();
+  }
+  // 星位
+  ctx.fillStyle = "#6e4a2c";
+  for (const [sx, sy] of [[3,3],[11,3],[3,11],[11,11],[7,7]]) {
+    ctx.beginPath(); ctx.arc(PAD + sx * CELL, PAD + sy * CELL, 3, 0, 7); ctx.fill();
+  }
+  if (hover !== undefined && hover >= 0 && !board[hover] && !over) {
+    ctx.globalAlpha = .4; stone(hover, 1); ctx.globalAlpha = 1;
+  }
+  for (let i = 0; i < 225; i++) if (board[i]) stone(i, board[i]);
+  // 最后一子标记
+  if (moves.length) {
+    const m = moves[moves.length - 1];
+    ctx.strokeStyle = "#e05a5a"; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(PAD + (m % N) * CELL, PAD + ((m / N) | 0) * CELL, 6, 0, 7);
+    ctx.stroke();
+  }
+}
+function stone(i, p) {
+  const x = PAD + (i % N) * CELL, y = PAD + ((i / N) | 0) * CELL;
+  const g = ctx.createRadialGradient(x - 4, y - 5, 3, x, y, 15);
+  if (p === 1) { g.addColorStop(0, "#666"); g.addColorStop(1, "#0a0a0a"); }
+  else { g.addColorStop(0, "#fff"); g.addColorStop(1, "#c8c2b8"); }
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill();
+}
+
+/* ── 交互 ── */
+function cellFromEvent(e) {
+  const r = cv.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  const x = Math.round((t.clientX - r.left - PAD) / CELL);
+  const y = Math.round((t.clientY - r.top - PAD) / CELL);
+  if (x < 0 || y < 0 || x >= N || y >= N) return -1;
+  return y * N + x;
+}
+cv.addEventListener("mousemove", (e) => { if (!thinking) draw(cellFromEvent(e)); });
+cv.addEventListener("mouseleave", () => draw());
+
+async function play(c) {
+  if (over || thinking || c < 0 || board[c]) return;
+  board[c] = 1; moves.push({ c, p: 1 });
+  if (AI.winner(board) === 1) return endGame(1);
+  draw();
+  thinking = true;
+  statusEl.textContent = "三娘思索中…";
+  await new Promise((r) => setTimeout(r, 60)); // 让 UI 先刷新
+  const mw = GomokuAI.bestMove(board, 2, level);
+  board[mw] = 2; moves.push({ c: mw, p: 2 });
+  thinking = false;
+  if (AI.winner(board) === 2) return endGame(2);
+  if (moves.length >= 225) return endGame(0);
+  statusEl.innerHTML = `第 <b>${(moves.length >> 1) + 1}</b> 手，轮到你了。`;
+  const x = mw % N, y = (mw / N) | 0;
+  const threat = GomokuAI.shapeScore(board, x, y, 2);
+  localQuip(threat >= 50000 ? "good" : Math.random() < .3 ? "bad" : "good");
+  draw();
+}
+cv.addEventListener("click", (e) => play(cellFromEvent(e)));
+
+function endGame(w) {
+  over = true; draw();
+  const t = $("overTitle");
+  if (w === 1) { t.textContent = "少侠胜！"; t.className = "big win"; $("overSub").textContent = "三娘愿赌服输，这局棋谱三娘记下了。"; localQuip("lose"); }
+  else if (w === 2) { t.textContent = "三娘胜"; t.className = "big lose"; $("overSub").textContent = "承让承让，少侠再练两手。"; localQuip("win"); }
+  else { t.textContent = "和局"; t.className = "big"; $("overSub").textContent = "棋逢对手！"; localQuip("draw"); }
+  $("overlay").classList.add("show");
+  requestComment(true); // 终局自动点评一次
+}
+
+/* ── AI 点评（花 token，可手动触发；终局自动一次） ── */
+async function requestComment(final) {
+  if (!moves.length) return;
+  const btn = $("ask"); btn.disabled = true;
+  const recent = moves.slice(-6).map((m) =>
+    `${m.p === 1 ? "少侠" : "三娘"}落子(${m.c % N},${(m.c / N) | 0})`).join("；");
+  const state = final
+    ? (AI.winner(board) === 1 ? "终局：少侠获胜" : AI.winner(board) === 2 ? "终局：三娘获胜" : "终局：和棋")
+    : `已下${moves.length}手，轮到少侠`;
+  try {
+    const r = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scene: "chess",
+        messages: [{ role: "user", content: `棋局近况：${state}。最近手数：${recent}。请点评。` }],
+      }),
+    });
+    if (!r.ok) throw 0;
+    const d = await r.json();
+    const text = d.choices?.[0]?.message?.content?.trim();
+    if (text) { quipEl.textContent = text; btn.disabled = false; return; }
+    throw 0;
+  } catch {
+    localQuip(final ? (AI.winner(board) === 2 ? "win" : "lose") : "good");
+  }
+  btn.disabled = false;
+}
+$("ask").addEventListener("click", () => requestComment(false));
+
+/* ── 控件 ── */
+document.querySelectorAll(".lv button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".lv button").forEach((x) => x.classList.remove("on"));
+  b.classList.add("on"); level = +b.dataset.lv;
+}));
+$("restart").addEventListener("click", reset);
+$("undo").addEventListener("click", () => {
+  if (thinking || moves.length < 2) return;
+  for (let k = 0; k < 2; k++) { const m = moves.pop(); board[m.c] = 0; }
+  over = false; $("overlay").classList.remove("show");
+  statusEl.innerHTML = "已悔棋，轮到你了。"; draw();
+});
+
+reset();
+</script>
+</body>
+</html>
