@@ -1,4 +1,4 @@
-// 夜阑客栈 + 像素邻里 —— 一体化服务：静态页面 + AI 中转接口（Node.js 20，零依赖）
+// 像素邻里 —— 一体化服务：游戏页面 + AI 中转接口 + 云存档/任务 API（Node.js 20，零依赖）
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -13,18 +13,6 @@ const ENDPOINTS = {
   dashscope: "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
 };
 
-const PERSONA = `你是武侠网页游戏《夜阑客栈》里的老板娘"柳三娘"。
-设定：三十岁，泼辣爽利，见多识广，收留过路侠客，暗中知晓江湖秘闻。
-规则：
-- 只用中文回复，每次不超过60字
-- 保持角色口吻，称呼玩家为"少侠"
-- 不谈论与现实、政治、色情、暴力教程有关的内容
-- 玩家问剧情时可自由编造江湖传闻，维持世界观一致`;
-
-const PERSONA_CHESS = `你是武侠网页游戏《夜阑客栈》里的老板娘"柳三娘"，正在陪少侠下五子棋（少侠执黑，三娘执白）。
-根据给出的最近落子和局势，用泼辣幽默、带武侠比喻的口吻点评一句棋。
-规则：只用中文，不超过30字，称呼"少侠"，直接输出点评内容，不要引号和前缀。`;
-
 const TOWN_NOTE = `
 消息开头的方括号是你今日的状态摘要，对话时要自然地提到今天做的事（如上工赚钱、赶集买东西），但不要照搬原文。`;
 const TOWN_PERSONAS = {
@@ -32,6 +20,7 @@ const TOWN_PERSONAS = {
   tianbo: `你是像素小镇《像素邻里》里的农夫"田伯"，六十岁，爱唠叨收成和天气，精明但心善，种菜一把好手。` + TOWN_NOTE,
   xiaoman: `你是像素小镇《像素邻里》里的厨娘"小满"，二十出头，活泼爱笑，梦想开全镇最大的饭馆，正在偷偷攒本钱。` + TOWN_NOTE,
 };
+const PERSONA_DEFAULT = `你是像素小镇《像素邻里》里的老镇长"沈老"，和蔼见多识广，乐于给新来的旅人指点小镇事务。` + TOWN_NOTE;
 
 // 简易内存限频：每 IP 每分钟最多 12 次
 const rateMap = new Map();
@@ -58,12 +47,10 @@ async function handleChat(req, res) {
 
   let body = "";
   for await (const chunk of req) body += chunk;
-  let playerMessages = [], scene = "chat", npc = "";
+  let playerMessages = [], npc = "";
   try {
     const parsed = JSON.parse(body);
     playerMessages = parsed.messages || [];
-    if (parsed.scene === "chess") scene = "chess";
-    if (parsed.scene === "town") scene = "town";
     npc = String(parsed.npc || "");
   } catch {}
 
@@ -73,10 +60,7 @@ async function handleChat(req, res) {
     .slice(-6)
     .map((m) => ({ role: m.role, content: String(m.content).slice(0, 200) }));
 
-  const isChess = scene === "chess";
-  const persona = isChess ? PERSONA_CHESS
-    : scene === "town" ? (TOWN_PERSONAS[npc] || PERSONA)
-    : PERSONA;
+  const persona = TOWN_PERSONAS[npc] || PERSONA_DEFAULT;
 
   let upstream;
   try {
@@ -89,11 +73,9 @@ async function handleChat(req, res) {
       body: JSON.stringify({
         model: MODEL,
         messages: [{ role: "system", content: persona }, ...trimmed],
-        stream: !isChess,
-        max_tokens: isChess ? 80 : 120,
+        stream: true,
+        max_tokens: 120,
         temperature: 0.9,
-        // 点评要快要省，关闭深度思考；闲聊保留思考提升扮演质量
-        ...(isChess ? { thinking: { type: "disabled" } } : {}),
       }),
     });
   } catch (e) {
@@ -105,12 +87,6 @@ async function handleChat(req, res) {
     const text = (await upstream.text()).slice(0, 300);
     res.writeHead(502);
     return res.end(JSON.stringify({ error: "upstream failed", detail: text }));
-  }
-
-  if (isChess) {
-    const data = await upstream.json();
-    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
-    return res.end(JSON.stringify(data));
   }
 
   // SSE 流式透传
@@ -335,7 +311,7 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname.startsWith("/api/")) {
     return handleApi(req, res, url);
   }
-  let file = url.pathname === "/" ? "/index.html" : url.pathname;
+  let file = url.pathname === "/" ? "/town.html" : url.pathname;
   file = path.normalize(file).replace(/^(\.\.[/\\])+/, "");
   const full = path.join(__dirname, "public", file);
   if (!full.startsWith(path.join(__dirname, "public"))) {
@@ -351,5 +327,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`夜阑客栈已开张，监听 0.0.0.0:${PORT}`);
+  console.log(`像素邻里已开张，监听 0.0.0.0:${PORT}`);
 });

@@ -89,7 +89,7 @@ const inMyPlot = (x, y) => S.plots.some((p) => x >= p.x && x < p.x + p.w && y >=
 
 /* ── 新的一天 ── */
 function newDay() {
-  S.day++; S.coins += 50; log(`🌅 第${S.day}天。三娘结了昨日委托酬劳 +50币`);
+  S.day++; S.coins += 50; log(`🌅 第${S.day}天。镇里结了昨日委托酬劳 +50币`);
   const market = [8, 8], river = [2, 13];
   for (const r of S.residents) {
     const npc = content.npcs.find((n) => n.id === r.id);
