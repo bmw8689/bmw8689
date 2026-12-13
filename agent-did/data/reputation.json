@@ -1,0 +1,93 @@
+[
+  {
+    "id": "rep:180d2d6455398a869f95026330214961e2b3b39e6b578e561930e5bf761a1900",
+    "subject": "did:agi:2e22b8d525ba539d5cb1b244f166339c",
+    "attester": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4",
+    "platform": "ToolHub",
+    "dimension": "reliability",
+    "score": 4.8,
+    "timestamp": "2026-12-13T13:53:48.209Z",
+    "proof": {
+      "verificationMethod": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4#key-1",
+      "signatureValue": "ixGtddb9sXXsIVM6rIdfV9BS9GhCEGDu1/nKRO+YcTNwYwc+FxtbaC+VYZvQajB5+7K6Hs+u4NBSx4lhXaJ8AA=="
+    }
+  },
+  {
+    "id": "rep:71379984a2c427ba4afb0e8996c6168dcd779de876b77df386c22a6f57ea5583",
+    "subject": "did:agi:2e22b8d525ba539d5cb1b244f166339c",
+    "attester": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4",
+    "platform": "MarketX",
+    "dimension": "reliability",
+    "score": 4.2,
+    "timestamp": "2026-12-13T13:53:48.211Z",
+    "proof": {
+      "verificationMethod": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4#key-1",
+      "signatureValue": "xnhPzObM3+BjT3wA1gtQP3G28lD3Uoy/qW+lwDVEEMmL5OK/Z7zBxecdzxV4KCj550nJHb4+osaV6UwS/EFSCg=="
+    }
+  },
+  {
+    "id": "rep:12ce376a5e923dd36dd50d1195243f46e551ed90b03af49433632759c5cf0f01",
+    "subject": "did:agi:2e22b8d525ba539d5cb1b244f166339c",
+    "attester": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4",
+    "platform": "DevArena",
+    "dimension": "reliability",
+    "score": 4.6,
+    "timestamp": "2026-12-13T13:53:48.212Z",
+    "proof": {
+      "verificationMethod": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4#key-1",
+      "signatureValue": "n14sBnq6HirsPYz9VmAKFQdkfCs+p0DaBInPCQh2YgxcLksfIoPhIw+T1nxjxM1SCvAw/d4PeR49aGSprm2vCQ=="
+    }
+  },
+  {
+    "id": "rep:0c00b3fa4f04e6edfdf0c96855d69d5acbb2cde15fbb68699354ae8fb1f15cb5",
+    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
+    "attester": "did:agi:3e529bf81792b4048281e59994583358",
+    "platform": "FarmaBot",
+    "dimension": "quality",
+    "score": 5,
+    "timestamp": "2026-12-13T13:53:48.222Z",
+    "proof": {
+      "verificationMethod": "did:agi:3e529bf81792b4048281e59994583358#key-1",
+      "signatureValue": "ivWeO4zxJi0NI6na8ZqIyxs0SKnLJiWtyqvcD2x9hYwIIrgTRJgRmSP0djBPYYS3k6n0dRiB+u+Cg3g1YGPWAw=="
+    }
+  },
+  {
+    "id": "rep:7e41d515ebee1a8914f956a908c850b5c7de4252fcfd87ee554724f6cc6f503d",
+    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
+    "attester": "did:agi:9a937efa23036cb7d6d6ff25f89da106",
+    "platform": "FarmaBot",
+    "dimension": "quality",
+    "score": 5,
+    "timestamp": "2026-12-13T13:53:48.224Z",
+    "proof": {
+      "verificationMethod": "did:agi:9a937efa23036cb7d6d6ff25f89da106#key-1",
+      "signatureValue": "Slaa8fLJ311MO5rxUn7jIHzZXeRhy4w2E1Hw6suAdBZIy0gqAq+fXoJ93ub7fyrLN3KgaW1CKJwMCA1EvI24Bw=="
+    }
+  },
+  {
+    "id": "rep:1a183903d1f4d4f995b32797c9d50d6bdb709ff9f3d6f8dd04fff1aee67578ed",
+    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
+    "attester": "did:agi:bb2e3e05465e5516f07951313e79eacc",
+    "platform": "FarmaBot",
+    "dimension": "quality",
+    "score": 5,
+    "timestamp": "2026-12-13T13:53:48.227Z",
+    "proof": {
+      "verificationMethod": "did:agi:bb2e3e05465e5516f07951313e79eacc#key-1",
+      "signatureValue": "MarMn3q8jkc3IYJxKle9WttaDxEU/JyLGdDhj4nc2V0tiZ3CzK9mv3SlX4Iih9X/gGnF/RlVgL2Y6LsdTsVtAQ=="
+    }
+  },
+  {
+    "id": "rep:c987febed35d17231289f64a47dad5cabd52e04e23b49307b4f35fc9db1a0d8c",
+    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
+    "attester": "did:agi:23cb7cd09253d8ec330e82c9cffc56b9",
+    "platform": "FarmaBot",
+    "dimension": "quality",
+    "score": 5,
+    "timestamp": "2026-12-13T13:53:48.229Z",
+    "proof": {
+      "verificationMethod": "did:agi:23cb7cd09253d8ec330e82c9cffc56b9#key-1",
+      "signatureValue": "yRItbBOlIpKuZeXcUhnLJNz+sCiqGRXCOfLnNX9o5dWlF9zJ/VnEVEuS2d6FEM3bG2McI2/56uBPbUuMeY8CAw=="
+    }
+  }
+]

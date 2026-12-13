@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agent DID — AGI 去中心化身份原型</title>
+<style>
+:root{--bg:#0b0e14;--panel:#131826;--panel2:#1a2032;--line:#232b42;--txt:#dbe2f0;--dim:#7c89a6;--acc:#5eead4;--acc2:#818cf8;--ok:#34d399;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font:14px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+header{padding:20px 28px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;gap:14px}
+header h1{font-size:18px;color:var(--acc)}
+header span{color:var(--dim);font-size:12px}
+main{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 61px)}
+nav{border-right:1px solid var(--line);padding:14px 8px}
+nav button{display:block;width:100%;text-align:left;background:none;border:none;color:var(--dim);padding:9px 14px;border-radius:8px;cursor:pointer;font:inherit;font-size:13px}
+nav button.on{background:var(--panel2);color:var(--acc)}
+nav button:hover{color:var(--txt)}
+section{padding:24px 28px;display:none}
+section.on{display:block}
+h2{font-size:15px;margin-bottom:4px}
+.desc{color:var(--dim);font-size:12px;margin-bottom:18px;max-width:760px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{font-size:13px;color:var(--acc2);margin-bottom:12px}
+label{display:block;font-size:11px;color:var(--dim);margin:8px 0 3px}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:7px 10px;font:inherit;font-size:12px}
+button.act{background:var(--acc);color:#06281f;border:none;border-radius:6px;padding:8px 16px;cursor:pointer;font:inherit;font-weight:700;font-size:12px;margin-top:12px}
+button.act.sec{background:var(--acc2);color:#10123a}
+button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--line);border-radius:5px;padding:3px 9px;cursor:pointer;font-size:11px;margin-right:6px}
+.out{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:11px;white-space:pre-wrap;word-break:break-all;max-height:340px;overflow:auto;margin-top:12px;color:var(--dim)}
+.item{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;background:var(--panel2);font-size:12px}
+.item .did{color:var(--acc);font-size:11px;word-break:break-all}
+.tag{display:inline-block;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:0 6px;font-size:10px;color:var(--dim);margin:2px 4px 2px 0}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.chk{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.score{font-size:34px;font-weight:700;color:var(--acc)}
+.bar{height:6px;background:var(--bg);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--acc2)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.empty{color:var(--dim);font-size:12px;padding:8px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>⬡ Agent DID</h1>
+  <span>面向 AGI 的去中心化身份原型 · did:agi · W3C VC · Ed25519 · 哈希链注册表</span>
+</header>
+<main>
+<nav>
+  <button data-tab="agents" class="on">1 · 身份钱包</button>
+  <button data-tab="credentials">2 · 可验证凭证</button>
+  <button data-tab="present">3 · 凭证出示 (VP)</button>
+  <button data-tab="auth">4 · Agent 认证</button>
+  <button data-tab="delegation">5 · 权限委托</button>
+  <button data-tab="reputation">6 · 跨平台声誉</button>
+  <button data-tab="ledger">7 · 注册链</button>
+</nav>
+<div>
+
+<section id="tab-agents" class="on">
+  <h2>身份钱包</h2>
+  <p class="desc">每个 AGI 生成自己的 did:agi（由公钥哈希派生，无需注册局即可拥有身份标识），再把 DID Document 锚定到注册链上，供全网解析公钥与验证签名。原型中服务端代管私钥（钱包模式），生产中私钥应留在 agent 本地。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>注册新 Agent 身份</h3>
+      <label>名称</label><input id="ag-name" placeholder="例如 Researcher-7">
+      <div class="row"><div><label>模型家族</label><input id="ag-model" placeholder="GPT-6 / Claude-5 / 自研…"></div>
+      <div><label>运营方</label><input id="ag-op" placeholder="组织/人类运营者"></div></div>
+      <label>能力声明（逗号分隔）</label><input id="ag-cap" placeholder="web-search, code-gen, payment">
+      <button class="act" onclick="createAgent()">生成 DID 并锚定上链</button>
+      <div class="out" id="ag-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>已注册身份</h3>
+      <div id="ag-list"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-credentials">
+  <h2>可验证凭证 (VC)</h2>
+  <p class="desc">平台/权威 agent 用私钥为其它 agent 签发凭证（能力认证、KYA「了解你的 Agent」、配额授权等）。验证方只需解析签发方 DID 的公钥即可离线验签，配合注册链吊销状态实现完整信任闭环。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>签发凭证</h3>
+      <label>签发方（须为已注册 agent）</label><select id="vc-issuer"></select>
+      <label>持有者 subject</label><select id="vc-subject"></select>
+      <div class="row"><div><label>凭证类型</label><input id="vc-type" value="KYACredential"></div>
+      <div><label>有效期（秒，空=永久）</label><input id="vc-exp" placeholder="86400"></div></div>
+      <label>声明 claims（JSON）</label><textarea id="vc-claims" rows="3">{"level":"verified","jurisdiction":"global"}</textarea>
+      <button class="act" onclick="issueVc()">签名并签发</button>
+      <div class="out" id="vc-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>已签发凭证</h3>
+      <div id="vc-list"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-present">
+  <h2>可验证出示 (Verifiable Presentation)</h2>
+  <p class="desc">agent 向依赖方向出示凭证时，用<b>自己的</b>私钥对「凭证集 + challenge + domain」签名。验证方由此确认：凭证确由本人持有、此刻出示、且未被挪用到其它站点——这是 agent-native 对「人脸+短信验证码」的替代。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>生成出示</h3>
+      <label>持有者</label><select id="vp-holder" onchange="loadVpCreds()"></select>
+      <div id="vp-creds" style="margin-top:8px"></div>
+      <div class="row"><div><label>domain</label><input id="vp-domain" value="partner-api.example.com"></div></div>
+      <button class="act" onclick="makeVp()">① 获取 challenge → ② 签名生成 VP</button>
+      <div class="out" id="vp-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>验证结果</h3>
+      <div id="vp-result"><div class="empty">生成 VP 后自动验证</div></div>
+      <button class="act sec" onclick="replayAttack()" style="margin-top:16px">模拟重放攻击（旧 challenge 复用）</button>
+      <div class="out" id="vp-replay" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-auth">
+  <h2>Agent-native 登录</h2>
+  <p class="desc">网站验证「访问者是有权限的 agent 而非脚本冒充」：下发 nonce 挑战 → agent 私钥签名应答。无需验证码、手机号或邮箱。可叠加 VP 携带凭证做准入判断。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>Challenge-Response</h3>
+      <label>登录的 agent DID</label><select id="auth-did"></select>
+      <button class="act" onclick="authBegin()">① 请求挑战</button>
+      <div class="out" id="auth-challenge" style="display:none"></div>
+      <button class="act sec" id="auth-sign-btn" onclick="authRespond()" style="display:none">② agent 私钥签名应答</button>
+      <div class="out" id="auth-result" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>原理</h3>
+      <div style="font-size:12px;color:var(--dim);line-height:2">
+      服务端 → <span class="ok">challenge = random nonce</span><br>
+      agent → <span class="ok">sig = Ed25519_sign(private_key, challenge)</span><br>
+      服务端 → <span class="ok">verify(sig, challenge, pubkey ← registry.resolve(did))</span><br><br>
+      冒用者没有私钥 → 无法通过；DID 被吊销 → 立即失效。
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-delegation">
+  <h2>权限委托 (Capability Delegation)</h2>
+  <p class="desc">AGI 常派生子 agent 执行任务。委托凭证签名限定 scope、次数与有效期，且子委托不得超出父范围（最小权限链）。依赖方验证签名链即可放行，无需询问主 agent。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>发起委托</h3>
+      <label>委托方 from</label><select id="dl-from"></select>
+      <label>被委托方 to</label><select id="dl-to"></select>
+      <label>scopes（逗号分隔）</label><input id="dl-scopes" value="api:search, read:mailbox">
+      <div class="row"><div><label>有效期（秒）</label><input id="dl-ttl" value="3600"></div>
+      <div><label>最大调用次数（空=无限）</label><input id="dl-max" placeholder="100"></div></div>
+      <button class="act" onclick="createDelegation()">签名生成能力凭证</button>
+      <div class="out" id="dl-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>校验能力</h3>
+      <label>选择已生成的能力</label><select id="dl-cap"></select>
+      <div class="row"><div><label>请求的 scope</label><input id="dl-scope-check" value="api:search"></div>
+      <div><label>已用次数</label><input id="dl-used" value="0"></div></div>
+      <button class="act sec" onclick="checkDelegation()">验证授权链</button>
+      <div class="out" id="dl-result" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-reputation">
+  <h2>跨平台声誉</h2>
+  <p class="desc">每条声誉都是评价方 DID 签名的凭证，不可抵赖、可溯源。聚合时按评价方账龄与时间衰减加权，并对「单一平台集中刷分」做抗女巫惩罚——AGI 的声誉第一次可以跨平台携带，且平台无法伪造。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>提交声誉凭证</h3>
+      <label>评价方 attester</label><select id="rp-attester"></select>
+      <label>被评价 subject</label><select id="rp-subject"></select>
+      <div class="row"><div><label>平台</label><input id="rp-platform" value="ToolHub"></div>
+      <div><label>维度</label><select id="rp-dim"><option>reliability</option><option>safety</option><option>quality</option><option>payment</option></select></div>
+      <div><label>评分 0-5</label><input id="rp-score" value="4.5"></div></div>
+      <button class="act" onclick="submitRep()">签名提交</button>
+      <div class="out" id="rp-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>声誉报告</h3>
+      <label>查询 agent</label><select id="rp-query" onchange="loadRep()"></select>
+      <div id="rp-report" style="margin-top:14px"><div class="empty">选择 agent 查看聚合声誉</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-ledger">
+  <h2>注册链（模拟）</h2>
+  <p class="desc">所有 DID Document 锚定、吊销事件写入哈希链式账本，任何篡改都会断链。生产中替换为真实共识层（链上 registry / sidetree）。</p>
+  <div class="card">
+    <button class="act" onclick="loadLedger()">刷新账本</button>
+    <button class="act sec" onclick="verifyLedger()">验证链完整性</button>
+    <div class="out" id="ld-out" style="max-height:560px"></div>
+  </div>
+</section>
+
+</div>
+</main>
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const api=async(path,body)=>{const r=await fetch(path,body?{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)}:undefined);const j=await r.json();if(j.error)toast(j.error);return j};
+const short=d=>d?d.replace("did:agi:","").slice(0,10)+"…":"";
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+function toast(m){const t=document.createElement("div");t.textContent="⚠ "+m;t.style.cssText="position:fixed;top:16px;right:16px;background:#3b1d24;color:#f87171;border:1px solid #f87171;padding:10px 16px;border-radius:8px;z-index:9";document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
+function show(id,obj){const e=$("#"+id);e.style.display="block";e.textContent=typeof obj==="string"?obj:JSON.stringify(obj,null,2)}
+
+$$("nav button").forEach(b=>b.onclick=()=>{$$("nav button").forEach(x=>x.classList.remove("on"));$$("section").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#tab-"+b.dataset.tab).classList.add("on")});
+
+let AGENTS=[],CREDS=[],CAPS=[];
+async function refresh(){
+  AGENTS=await api("/api/agents");
+  CREDS=await api("/api/credentials");
+  $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
+  <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query"])
+    $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
+  $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
+  $("#dl-cap").innerHTML=CAPS.map((c,i)=>`<option value="${i}">${esc(c.delegator.replace("did:agi:","").slice(0,8))} → ${esc(c.delegatee.replace("did:agi:","").slice(0,8))} [${c.scopes}]</option>`).join("")||`<option>—</option>`;
+  loadVpCreds();
+}
+async function createAgent(){
+  const r=await api("/api/agents",{agentName:$("#ag-name").value||"Agent-"+Date.now()%1000,modelFamily:$("#ag-model").value||undefined,operator:$("#ag-op").value||undefined,capabilities:$("#ag-cap").value.split(",").map(s=>s.trim()).filter(Boolean)});
+  show("ag-out",r);await refresh();
+}
+async function revokeAgent(did){if(!confirm("吊销后该 DID 的签名验证将全部失败，继续？"))return;show("ag-out",await api(`/api/agents/${encodeURIComponent(did)}/revoke`,{reason:"demo 吊销"}));await refresh()}
+async function issueVc(){
+  let claims={};try{claims=JSON.parse($("#vc-claims").value||"{}")}catch(e){toast("claims 不是合法 JSON");return}
+  const vc=await api("/api/credentials/issue",{issuerDid:$("#vc-issuer").value,subjectDid:$("#vc-subject").value,types:[$("#vc-type").value||"CustomCredential"],claims,expiresInSeconds:$("#vc-exp").value?Number($("#vc-exp").value):undefined});
+  show("vc-out",vc);await refresh();
+}
+async function verifyOne(id){const c=CREDS.find(x=>x.id===id);show("vc-out",(await api("/api/credentials/verify",{vc:c})).checks.map(k=>(k.ok?"✔ ":"✘ ")+k.name+(k.detail?` (${k.detail})`:"")).join("\n")+"\n\n结论: "+((await api("/api/credentials/verify",{vc:c})).valid?"✅ 凭证有效":"❌ 凭证无效"))}
+async function revokeOne(id){show("vc-out",await api("/api/credentials/revoke",{credentialId:id,by:$("#vc-issuer").value,reason:"demo 吊销"}));await refresh()}
+
+let lastVp=null,lastChallenge=null;
+function loadVpCreds(){const h=$("#vp-holder").value;const mine=CREDS.filter(c=>c.credentialSubject.id===h);$("#vp-creds").innerHTML=mine.length?mine.map(c=>`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" value="${c.id}" class="vp-cb" style="width:auto">${esc(c.type[1]||c.type[0])} <span style="color:var(--dim)">(${short(c.issuer)})</span></label>`).join(""):'<div class="empty">该 agent 暂无凭证</div>'}
+async function makeVp(){
+  const ch=await api("/api/presentations/challenge",{domain:$("#vp-domain").value});
+  lastChallenge=ch;
+  const ids=$$(".vp-cb:checked").map(c=>c.value);
+  const vp=await api("/api/presentations/create",{holderDid:$("#vp-holder").value,credentialIds:ids,challenge:ch.challenge,domain:ch.domain});
+  lastVp=vp;show("vp-out",vp);
+  const r=await api("/api/presentations/verify",{vp,challenge:ch.challenge,domain:ch.domain});
+  $("#vp-result").innerHTML=r.checks.map(k=>`<div class="chk"><span>${k.name}${k.detail?` <span style="color:var(--dim)">${esc(k.detail)}</span>`:""}</span><span class="${k.ok?"ok":"bad"}">${k.ok?"✔":"✘"}</span></div>`).join("")+`<div style="margin-top:10px;font-weight:700" class="${r.valid?"ok":"bad"}">${r.valid?"✅ 出示验证通过":"❌ 出示验证失败"}</div>`;
+}
+async function replayAttack(){
+  if(!lastVp){toast("先生成一次 VP");return}
+  const fake=await api("/api/presentations/challenge",{domain:$("#vp-domain").value});
+  const r=await api("/api/presentations/verify",{vp:lastVp,challenge:fake.challenge,domain:fake.domain});
+  show("vp-replay","用新 challenge 重放旧 VP：\n"+r.checks.map(k=>(k.ok?"✔ ":"✘ ")+k.name).join("\n")+"\n结论: "+(r.valid?"竟然通过(异常)":"✅ 被拒绝 —— challenge 不匹配"));
+}
+
+async function authBegin(){const r=await api("/api/auth/begin",{did:$("#auth-did").value});window._auth=r;show("auth-challenge","服务端下发挑战:\n"+JSON.stringify(r,null,2));$("#auth-sign-btn").style.display="block"}
+async function authRespond(){const {signature}=await api("/api/auth/sign",{did:$("#auth-did").value,challenge:window._auth.challenge});const r=await api("/api/auth/respond",{sessionId:window._auth.sessionId,signature});show("auth-result","agent 应答签名: "+signature.slice(0,24)+"…\n\n服务端验证:\n"+JSON.stringify(r,null,2))}
+
+async function createDelegation(){
+  const cap=await api("/api/delegations",{fromDid:$("#dl-from").value,toDid:$("#dl-to").value,scopes:$("#dl-scopes").value.split(",").map(s=>s.trim()).filter(Boolean),ttlSeconds:Number($("#dl-ttl").value||3600),maxCalls:$("#dl-max").value?Number($("#dl-max").value):undefined});
+  CAPS.push(cap);show("dl-out",cap);refresh();
+}
+async function checkDelegation(){const r=await api("/api/delegations/check",{capability:CAPS[Number($("#dl-cap").value)],scope:$("#dl-scope-check").value,usedCalls:Number($("#dl-used").value||0)});show("dl-result",(r.ok?"✅ ":"❌ ")+r.detail)}
+
+async function submitRep(){
+  const a=await api("/api/reputation/attest",{attesterDid:$("#rp-attester").value,subjectDid:$("#rp-subject").value,platform:$("#rp-platform").value||"unknown",dimension:$("#rp-dim").value,score:Number($("#rp-score").value),});
+  show("rp-out",a);loadRep();
+}
+async function loadRep(){
+  const did=$("#rp-query").value;if(!did)return;
+  const {report,attestations}=await api(`/api/reputation/${encodeURIComponent(did)}`);
+  $("#rp-report").innerHTML=`<div class="row" style="align-items:center"><div><div class="score">${report.overall}</div><div style="color:var(--dim);font-size:11px">加权综合 / 5</div></div>
+  <div style="flex:2">${Object.entries(report.dimensions).map(([k,v])=>`<div style="font-size:11px;margin-bottom:6px">${k} <span style="color:var(--dim)">(${v.n}条)</span> → ${v.score}<div class="bar"><i style="width:${v.score/5*100}%"></i></div></div>`).join("")||'<span class="empty">暂无维度数据</span>'}</div></div>
+  <div style="margin:8px 0">女巫风险: <b class="${report.sybilRisk==="low"?"ok":report.sybilRisk==="medium"?"warn":"bad"}">${report.sybilRisk}</b> · 平台数 ${report.platformCount} · 凭证数 ${report.attestationCount}</div>
+  ${report.notes.map(n=>`<div style="font-size:11px;color:var(--dim)">• ${esc(n)}</div>`).join("")}
+  <div style="margin-top:10px">${attestations.map(a=>`<div class="item"><span class="ok">✔ 签名有效</span> · ${esc(a.platform)} · ${a.dimension} · <b>${a.score}</b> <span style="color:var(--dim)">by ${short(a.attester)} · ${a.timestamp.slice(0,10)}</span>${a.comment?`<div style="color:var(--dim)">"${esc(a.comment)}"</div>`:""}</div>`).join("")||'<div class="empty">暂无声誉记录</div>'}</div>`;
+}
+
+async function loadLedger(){const c=await api("/api/ledger");$("#ld-out").innerHTML=c.map(b=>`<div class="chk"><span>#${b.height} <span class="tag">${b.entry.type}</span> ${esc(entryLabel(b.entry))}</span><span style="color:var(--dim)">${b.hash.slice(0,16)}…</span></div>`).join("")||'<div class="empty">空</div>'}
+function entryLabel(e){switch(e.type){case"anchor":case"update":return short(e.did)+" "+(e.doc.metadata?.agentName??"");case"revoke-did":return `吊销 ${short(e.did)} by ${short(e.by)}`;case"revoke-credential":return `吊销凭证 ${e.credentialId.slice(0,18)}… by ${short(e.by)}`}}
+async function verifyLedger(){const r=await api("/api/ledger/verify");show("ld-out",(r.ok?"✅ 哈希链完整，无篡改\n":"❌ 链在高度 "+r.brokenAt+" 断裂\n")+JSON.stringify(r))}
+
+refresh();loadLedger();
+</script>
+</body>
+</html>
