@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>换换网 - 以物换物 · 各取所需</title>
+<!--OWNER_QR-->
 <style>
   :root{
     --tb-orange:#FF5000; --tb-red:#FF4400; --tb-yellow:#FFB900;
@@ -189,6 +190,22 @@
   .emoji-pick span{font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1.5px solid transparent}
   .emoji-pick span.on{border-color:var(--tb-orange);background:#fff7f2}
 
+  /* 打赏 */
+  .tip-fab{position:fixed;right:18px;bottom:90px;z-index:90;background:linear-gradient(135deg,#ffb900,#ff5000);color:#fff;border-radius:26px;padding:12px 18px;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(255,80,0,.35);display:flex;align-items:center;gap:6px}
+  .tip-fab:hover{transform:translateY(-2px)}
+  .tip-box{padding:26px;text-align:center;width:460px;max-width:100%}
+  .tip-box h3{font-size:19px;margin-bottom:6px}
+  .tip-box .ts{font-size:13px;color:var(--sub);line-height:1.7;margin-bottom:16px}
+  .qr-frame{width:250px;height:250px;margin:0 auto;border:2px dashed #ffb380;border-radius:14px;display:flex;align-items:center;justify-content:center;background:#fff7f2;overflow:hidden}
+  .qr-frame img{width:100%;height:100%;object-fit:contain}
+  .qr-frame .ph{color:#c98a5e;font-size:13px;line-height:1.8}
+  .tip-tabs{display:flex;justify-content:center;gap:10px;margin-bottom:14px}
+  .tip-tabs span{padding:6px 18px;border-radius:16px;font-size:13px;cursor:pointer;border:1.5px solid #ddd;color:#666}
+  .tip-tabs span.on{border-color:var(--tb-orange);color:var(--tb-orange);background:#fff7f2;font-weight:600}
+  .tip-owner{margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .tip-owner button{border-radius:16px;padding:8px 16px;font-size:12.5px}
+  .tip-note{font-size:11px;color:#bbb;margin-top:12px;line-height:1.7}
+
   /* toast */
   #toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;z-index:300;display:none;max-width:80%;text-align:center}
 
@@ -295,6 +312,28 @@
 <div class="mask" id="maskExch"><div class="modal">
   <button class="close" onclick="hide('maskExch')">✕</button>
   <div class="exch" id="exchBody"></div>
+</div></div>
+
+<!-- 打赏入口 -->
+<div class="tip-fab" onclick="openTip()">☕ 打赏站长</div>
+
+<!-- 打赏弹窗 -->
+<div class="mask" id="maskTip"><div class="modal tip-box">
+  <button class="close" onclick="hide('maskTip')">✕</button>
+  <h3>☕ 换换网不收手续费,如果帮到了你…</h3>
+  <div class="ts">平台只做物品交换、不碰一分钱。若你觉得好用,欢迎扫码打赏站长喝杯咖啡,全额自愿、多少都是心意 🧡</div>
+  <div class="tip-tabs">
+    <span id="tabWx" class="on" onclick="tipTab('wx')">微信打赏</span>
+    <span id="tabAli" onclick="tipTab('ali')">支付宝打赏</span>
+  </div>
+  <div class="qr-frame" id="qrFrame"></div>
+  <div class="tip-owner">
+    <button class="oa-outline" onclick="document.getElementById('qrFile').click()">📷 上传/更换我的收款码</button>
+    <button class="oa-outline" onclick="downloadQR()">⬇️ 下载当前收款码</button>
+    <button class="oa-primary" onclick="exportEmbedded()">🚀 生成内嵌收款码的部署文件</button>
+    <input type="file" id="qrFile" accept="image/*" style="display:none" onchange="uploadQR(this)">
+  </div>
+  <div class="tip-note">站长设置:上传你的微信/支付宝收款码图片(仅保存在本机)。部署上线前点「生成内嵌收款码的部署文件」,会下载一份已带上你收款码的 index.html,用它免费部署即可让所有访客看到打赏码。建议上传前用同尺寸方图,勿超过 1MB。</div>
 </div></div>
 
 <div id="toast"></div>
@@ -581,6 +620,45 @@ function go(p){
   window.scrollTo(0,0);
 }
 document.querySelectorAll(".mask").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show")}));
+
+/* ================= 打赏收款码 ================= */
+/* 内嵌数据:部署时由 exportEmbedded() 注入;开发时读 localStorage */
+const EMBED = (window.__OWNER_QR&&typeof window.__OWNER_QR==="object")?window.__OWNER_QR:{};
+let tipCur="wx";
+function qrOf(k){return localStorage.getItem("barter_tip_"+k)||EMBED[k]||""}
+function openTip(){renderTip();show("maskTip")}
+function tipTab(k){tipCur=k;document.getElementById("tabWx").classList.toggle("on",k==="wx");document.getElementById("tabAli").classList.toggle("on",k==="ali");renderTip()}
+function renderTip(){
+  const qr=qrOf(tipCur);
+  $("qrFrame").innerHTML = qr
+    ? `<img src="${qr}" alt="${tipCur==='wx'?'微信':'支付宝'}收款码">`
+    : `<div class="ph">${tipCur==='wx'?'微信':'支付宝'}收款码<br>暂未设置<br><br>站长请在下方上传收款码图片</div>`;
+}
+function uploadQR(inp){
+  const f=inp.files[0]; if(!f)return;
+  if(f.size>1024*1024){toast("图片超过 1MB,请压缩后再上传");inp.value="";return}
+  const r=new FileReader();
+  r.onload=()=>{localStorage.setItem("barter_tip_"+tipCur,r.result);renderTip();toast("✅ 收款码已保存(本机)。上线请点「生成内嵌部署文件」");};
+  r.readAsDataURL(f); inp.value="";
+}
+function downloadQR(){
+  const qr=qrOf(tipCur); if(!qr){toast("还没有收款码可下载");return}
+  const a=document.createElement("a");a.href=qr;a.download=(tipCur==="wx"?"wechat":"alipay")+"-qrcode.png";a.click();
+}
+function exportEmbedded(){
+  const payload=JSON.stringify({wx:qrOf("wx"),ali:qrOf("ali")});
+  fetch(location.href).then(r=>r.text()).then(html=>{
+    const marker="<!--OWNER_QR-->";
+    const b64=btoa(unescape(encodeURIComponent(payload)));
+    // 注意:字符串中不能出现字面量 script 闭合标签,否则会截断本脚本块
+    const tag="<scr"+"ipt>", endTag="<\/scr"+"ipt>";
+    const code=tag+"window.__OWNER_QR=JSON.parse(decodeURIComponent(escape(atob('"+b64+"'))));"+endTag;
+    const injected=html.includes(marker)?html.replace(marker,code):html.replace("<head>","<head>"+code);
+    const blob=new Blob([injected],{type:"text/html;charset=utf-8"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="index.html";a.click();
+    toast("🎉 已下载内嵌收款码的 index.html,用它部署即可");
+  }).catch(()=>toast("请在 http 环境下打开本页再导出"));
+}
 
 /* init */
 renderNav();renderCats();renderGrid();renderShelf();renderOrders();
