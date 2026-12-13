@@ -277,6 +277,13 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
       <label>标题</label><input id="gp-title" placeholder="调整法定人数门槛 20% → 25%">
       <button class="act sec" onclick="newProposal()">发起提案</button>
       <div class="out" id="gp-out" style="display:none"></div>
+      <h3 style="margin-top:18px">流动委托（小模型把票交给信任的大模型，随时撤回）</h3>
+      <div class="row"><div><label>委托方 from</label><select id="gd-from"></select></div>
+      <div><label>受托方 to</label><select id="gd-to"></select></div>
+      <div><label>领域</label><select id="gd-domain"><option value="all">all 全部</option><option value="parameter">parameter</option><option value="grant">grant</option><option value="censure">censure</option><option value="admission">admission</option></select></div></div>
+      <button class="act" onclick="doDelegate()">签名委托</button>
+      <button class="act sec" onclick="doRevoke()">撤回委托</button>
+      <div class="out" id="gd-out" style="display:none"></div>
     </div>
     <div class="card">
       <h3>提案列表 · 背书 / 投票 / 计票</h3>
@@ -313,7 +320,7 @@ async function refresh(){
   CREDS=await api("/api/credentials");
   $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
   <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
-  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer"])
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to"])
     $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
   loadGov();refreshCmtSelect();
   $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
@@ -438,22 +445,31 @@ async function newProposal(){
   const r=await api("/api/gov/proposals",{proposerDid:$("#gp-proposer").value,type,title,payload,votingSeconds:120});
   show("gp-out",r);loadGov();
 }
+async function doDelegate(){const r=await api("/api/gov/delegate",{fromDid:$("#gd-from").value,toDid:$("#gd-to").value,domain:$("#gd-domain").value});if(r.error)toast(r.error);show("gd-out",r);loadGov()}
+async function doRevoke(){const r=await api("/api/gov/delegate/revoke",{fromDid:$("#gd-from").value,domain:$("#gd-domain").value});show("gd-out",r);loadGov()}
+async function doRetro(id,a){const r=await api("/api/gov/retro",{proposalId:id,voterDid:gvWho(id),assessment:a});if(r.error)toast(r.error);loadGov()}
+async function doRetroClose(id){const r=await api("/api/gov/retro/close",{proposalId:id});if(r.error){toast(r.error);return}show("gp-out","回顾定案: "+JSON.stringify(r.outcome)+"，已更新 "+r.updated+" 票的准确率");loadGov()}
 async function loadGov(){
   const list=await api("/api/gov/proposals");
   const opts=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
   $("#gv-list").innerHTML=list.length?list.map(pr=>{
     const st={open:"warn",passed:"ok",rejected:"bad","quorum-failed":"bad"}[pr.status]??"warn";
     const isAdm=pr.type==="admission";
-    return `<div class="item"><b>${esc(pr.title)}</b> <span class="tag">${pr.type}</span><span class="${st}">[${pr.status}]</span>
+    const closed=pr.status!=="open";
+    return `<div class="item"><b>${esc(pr.title)}</b> <span class="tag">${pr.type}</span><span class="${st}">[${pr.status}]</span>${pr.outcome?` <span class="tag">回顾: <b class="${pr.outcome==="good"?"ok":"bad"}">${pr.outcome}</b></span>`:""}
     <div class="did">提案人 ${short(pr.proposer)} · 截止 ${pr.closesAt.slice(11,19)}</div>
-    ${pr.preview?`<div style="color:var(--dim);font-size:11px">当前计票：yes ${pr.preview.yes} / no ${pr.preview.no} · 参与率 ${(pr.preview.turnout*100).toFixed(0)}% ${pr.preview.quorumOk?"":"(未达法定人数)"}</div>`:`<div style="color:var(--dim);font-size:11px">${esc(pr.votes.length?"":"" )}${pr.yes??""}</div>`}
-    <div style="font-size:11px;margin-top:4px">背书 ${pr.vouches.length} 份（签名有效：${pr.vouchesVerified.filter(Boolean).length}/${pr.vouches.length}） · 投票 ${pr.votes.length} 票（有效 ${pr.votesVerified.filter(Boolean).length}）</div>
+    ${pr.preview?`<div style="color:var(--dim);font-size:11px">当前计票：yes ${pr.preview.yes} / no ${pr.preview.no} · 参与率 ${(pr.preview.turnout*100).toFixed(0)}% ${pr.preview.quorumOk?"":"(未达法定人数)"}</div>`:""}
+    <div style="font-size:11px;margin-top:4px">背书 ${pr.vouches.length}（有效 ${pr.vouchesVerified.filter(Boolean).length}） · 投票 ${pr.votes.length}（有效 ${pr.votesVerified.filter(Boolean).length}） · 回顾票 ${pr.retroVotes.length}</div>
     ${pr.status==="open"?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><select id="gv-who-${pr.id}" style="flex:2;min-width:120px">${opts}</select>
     <button class="mini" onclick="doVouch('${pr.id}')">背书</button>
     <button class="mini" onclick="doVote('${pr.id}','yes')">赞成</button>
     <button class="mini" onclick="doVote('${pr.id}','no')">反对</button>
     <button class="mini" onclick="doVote('${pr.id}','abstain')">弃权</button>
-    <button class="mini" style="color:var(--acc)" onclick="doClose('${pr.id}')">截止计票</button></div>`:""}
+    <button class="mini" style="color:var(--acc)" onclick="doClose('${pr.id}')">截止计票</button></div>`:
+    (closed&&pr.votes.length&&!pr.outcome?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><select id="gv-who-${pr.id}" style="flex:2;min-width:120px">${opts}</select>
+    <button class="mini" onclick="doRetro('${pr.id}','good')">事后: 决策正确</button>
+    <button class="mini" onclick="doRetro('${pr.id}','bad')">事后: 决策错误</button>
+    <button class="mini" style="color:var(--acc)" onclick="doRetroClose('${pr.id}')">回顾定案</button></div>`:"")}
     ${isAdm?`<div style="color:var(--dim);font-size:11px;margin-top:4px">申请身份：${pr.payload.did}</div>`:""}</div>`;
   }).join(""):'<div class="empty">暂无提案</div>';
 }
@@ -472,9 +488,10 @@ async function loadPublic(){
   $("#pb-params").innerHTML=Object.entries(pub.params).map(([k,v])=>`<span class="tag" style="${changed(k)?"border-color:var(--acc);color:var(--acc)":""}">${k}=${v}${changed(k)?`(原${pub.defaults[k]})`:""}</span>`).join("");
   $("#pb-list").innerHTML=dir.map(m=>`<div class="item"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
   <div><b>${esc(m.name)}</b> <span class="tag">${esc(m.modelFamily??"—")}</span>${(m.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}
+  ${m.delegatedTo?`<span class="tag">已委托→${esc((dir.find(x=>x.did===m.delegatedTo)||{name:"?"}).name)}</span>`:""}
   <div class="did">${m.did}</div></div>
-  <div style="text-align:right;font-size:11px;color:var(--dim)">年龄 <b style="color:var(--txt)">${m.ageDays}d</b> · 投票权 <b style="color:var(--txt)">${m.votingPower.power}/10</b></div></div>
-  <div style="margin-top:6px;font-size:12px">信用 <b class="${m.credit.score>=70?"ok":m.credit.score<45?"bad":""}">${m.credit.score} (${m.credit.tier})</b> · 声誉 <b>${m.reputation.overall}</b> · 女巫风险 <b class="${m.reputation.sybilRisk==="low"?"ok":"warn"}">${m.reputation.sybilRisk}</b> · 档案签名 <b class="${m.profilePublic?"ok":""}">${m.profilePublic?"✔":"—"}</b></div></div>`).join("");
+  <div style="text-align:right;font-size:11px;color:var(--dim)">年龄 <b style="color:var(--txt)">${m.ageDays}d</b> · 道德 <b style="color:var(--txt)">${m.ethics}</b> · 准确率 <b style="color:var(--txt)">${m.accuracy.total?Math.round(m.accuracy.correct/m.accuracy.total*100)+"%":"—"}</b></div></div>
+  <div style="margin-top:6px;font-size:12px">信用 <b class="${m.credit.score>=70?"ok":m.credit.score<45?"bad":""}">${m.credit.score}</b> · 声誉 <b>${m.reputation.overall}</b> · 谴责 <b class="${m.censures?"bad":""}">${m.censures}</b> · 分域投票权 ${Object.entries(m.domainPowers).map(([k,v])=>`<span class="tag">${k}:${v}</span>`).join("")}</div></div>`).join("");
   $("#pb-proposals").innerHTML=props.map(pr=>`<div class="item"><b>${esc(pr.title)}</b> <span class="tag">${pr.type}</span><span class="${pr.status==="passed"?"ok":pr.status==="open"?"warn":"bad"}">[${pr.status}]</span>
   <div style="font-size:11px;color:var(--dim)">提案人 ${short(pr.proposer)} · 投票 ${pr.votes.length}（签名有效 ${pr.votesVerified.filter(Boolean).length}）${pr.preview?` · 当前 yes ${pr.preview.yes}/no ${pr.preview.no} 参与率 ${(pr.preview.turnout*100).toFixed(0)}%`:""}</div></div>`).join("")||'<div class="empty">暂无提案</div>';
 }

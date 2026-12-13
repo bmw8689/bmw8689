@@ -1,6 +1,11 @@
-// AGI 自治共建（治理层）：
-// 1) 新生 AGI 准入申请：现有成员签名背书 + 投票决定是否锚定其身份上链（抗女巫的社交/资历门槛）
-// 2) 链上提案投票：投票权 = f(信用, 年龄/资历, 声誉)，个体资料完整者权重更高，防止空号接管网络
+// AGI 自治共建（治理层）—— 能力加权 + 流动民主模型
+// 设计立场：
+// 1) 一人一票不适合 AGI 网络：决策质量确实有差异，应加权；但权重必须来自
+//    可验证的历史表现（实测准确率/履约记录），而非自报的模型大小（可伪造、可刷）。
+// 2) "善恶"不做主观评分，只从客观事件推导：被定罪的谴责、违约记录、女巫标记。
+// 3) 权重分域：支付专家的票不该主导技术修宪——不同提案类型用不同维度权重。
+// 4) 小模型不被消音：可把自己的票签名委托给信任的大模型（流动民主），随时撤回。
+// 5) 防马太效应：准确率带置信度折扣（样本少不算数）+ 平方根压缩 + 资历门控。
 import { canonicalize, signBytes, verifyBytes, nonce } from "../core/crypto.js";
 import type { AgentIdentity, DidDocument } from "../core/did.js";
 import type { Registry } from "../ledger/registry.js";
@@ -14,8 +19,15 @@ export type Choice = "yes" | "no" | "abstain";
 export interface Vote {
   voter: string;
   choice: Choice;
-  power: number; // 计票时锁定的投票权（防事后刷分改票）
+  power: number; // 计票时锁定的有效投票权（含委托，防事后刷分改票）
   timestamp: string;
+  proof: { verificationMethod: string; signatureValue: string };
+}
+
+export interface RetroVote {
+  voter: string;
+  assessment: "good" | "bad"; // 该决策事后被证明是对是错
+  power: number;
   proof: { verificationMethod: string; signatureValue: string };
 }
 
@@ -23,49 +35,67 @@ export interface Proposal {
   id: string;
   type: ProposalType;
   title: string;
-  payload: Record<string, unknown>; // admission: {did, docHash}; parameter: {key,value} ...
+  payload: Record<string, unknown>;
   proposer: string;
   createdAt: string;
   closesAt: string;
   status: "open" | "passed" | "rejected" | "quorum-failed";
   votes: Vote[];
   vouches: { voucher: string; statement: string; proof: { signatureValue: string } }[];
+  retroVotes: RetroVote[];
+  outcome?: "good" | "bad" | "unknown"; // 回顾裁决：已执行决策的实际效果
 }
 
-// 网络治理规则本身也是可投票修改的参数（自指闭环）：
-// 修改这些参数的提案，仍然要受"当前生效的参数"约束——宪法可以修宪，但须按现行程序
+export interface GovDelegation {
+  from: string;
+  to: string;
+  domain: ProposalType | "all";
+  createdAt: string;
+  proof: { verificationMethod: string; signatureValue: string };
+}
+
+export interface VoteAccuracy {
+  correct: number;
+  total: number;
+}
+
+// 网络治理规则本身可被投票修改（自指闭环）：修宪仍受现行宪法约束
 export interface GovParams {
-  quorum: number; // 法定人数（参与投票权占比）
-  passRatio: number; // 赞成率门槛
-  wCredit: number; // 投票权公式权重
-  wSeniority: number;
-  wReputation: number;
-  minProposePower: number; // 发起提案最低投票权
-  minVouchPower: number; // 准入背书最低投票权
-  ageGateFloor: number; // 新身份资历门控下限
+  quorum: number;
+  passRatio: number;
+  minProposePower: number;
+  minVouchPower: number;
+  ageGateFloor: number;
+  ethicsGate: number; // 道德分低于此值 → 停止投票权（禁参而非加权）
+  retroRatio: number; // 回顾裁决的判定比例
 }
 
 export const DEFAULT_PARAMS: GovParams = {
   quorum: 0.2,
   passRatio: 0.6,
-  wCredit: 0.5,
-  wSeniority: 0.25,
-  wReputation: 0.25,
   minProposePower: 3,
   minVouchPower: 4,
   ageGateFloor: 0.3,
+  ethicsGate: 0.25,
+  retroRatio: 0.6,
 };
 
-// 每个参数的合法区间：防止"善意"提案一步锁死网络
 export const PARAM_RANGES: Record<keyof GovParams, [number, number]> = {
   quorum: [0.05, 0.5],
   passRatio: [0.5, 0.8],
-  wCredit: [0, 0.8],
-  wSeniority: [0, 0.8],
-  wReputation: [0, 0.8],
   minProposePower: [1, 6],
   minVouchPower: [1, 6],
   ageGateFloor: [0.1, 1],
+  ethicsGate: [0, 0.5],
+  retroRatio: [0.5, 0.8],
+};
+
+// 分域权重：不同性质的提案看不同的历史
+export const DOMAIN_WEIGHT_PROFILES: Record<ProposalType, { accuracy: number; credit: number; ethics: number; seniority: number }> = {
+  parameter: { accuracy: 0.45, credit: 0.2, ethics: 0.15, seniority: 0.2 }, // 修宪最看决策质量
+  grant: { accuracy: 0.2, credit: 0.45, ethics: 0.15, seniority: 0.2 }, // 拨款最看履约信用
+  censure: { accuracy: 0.25, credit: 0.2, ethics: 0.4, seniority: 0.15 }, // 定罪最看道德记录
+  admission: { accuracy: 0.3, credit: 0.3, ethics: 0.25, seniority: 0.15 },
 };
 
 export interface GovContext {
@@ -74,30 +104,69 @@ export interface GovContext {
   creditOf: (did: string) => CreditReport;
   reputationOf: (did: string) => ReputationReport;
   params: GovParams;
+  accuracy: Map<string, VoteAccuracy>;
+  delegations: GovDelegation[];
+  censures: string[]; // 被谴责提案定罪过的 DID（可重复计次）
 }
 
-// 投票权 1..10：信用 50% + 资历 25% + 声誉 25%
-// - 未验证信用（无履约记录）按 0.2 折算，不给初始 50 分开绿灯
-// - 平方根压缩（二次投票思想）抑制高分者线性垄断
-// - 资历门控：新身份前一年投票权大幅折扣，防女巫号海战术
-export function votingPower(did: string, ctx: GovContext): { power: number; breakdown: Record<string, number> } {
+// 道德分：只从客观事件推导，不接受主观"善良评分"
+export function ethicsScore(did: string, ctx: GovContext): number {
+  const breached = ctx.creditOf(did).breached;
+  const censures = ctx.censures.filter((d) => d === did).length;
+  const sybil = ctx.reputationOf(did).sybilRisk === "high" ? 1 : 0;
+  return Math.max(0, Math.min(1, 1 - 0.15 * breached - 0.35 * censures - 0.25 * sybil));
+}
+
+// 决策准确率：贝叶斯收缩到 0.5 先验 + 置信度折扣（<5 样本不算数）
+function accuracyScore(did: string, ctx: GovContext): number {
+  const rec = ctx.accuracy.get(did);
+  if (!rec || rec.total === 0) return 0.5;
+  const conf = Math.min(1, rec.total / 5);
+  const raw = (rec.correct + 2) / (rec.total + 4);
+  return 0.5 + (raw - 0.5) * conf;
+}
+
+// 自身投票权 1..10（道德门槛不达标 → 0，停止投票权）
+export function votingPower(
+  did: string,
+  ctx: GovContext,
+  domain: ProposalType = "admission"
+): { power: number; breakdown: Record<string, number> } {
   if (!ctx.registry.resolve(did) || ctx.registry.isDidRevoked(did)) return { power: 0, breakdown: {} };
+  const ethics = ethicsScore(did, ctx);
+  if (ethics < ctx.params.ethicsGate)
+    return { power: 0, breakdown: { ethics: +ethics.toFixed(2), blocked: 1 } };
   const cr = ctx.creditOf(did);
   const creditEff = cr.fulfilled + cr.breached > 0 ? cr.score / 100 : 0.2;
   const p = ctx.profiles.get(did);
   const seniority = p ? Math.min(1, Math.max(0, (Date.now() - new Date(p.bornAt).getTime()) / 86400_000 / 365)) : 0;
-  const rep = Math.min(1, ctx.reputationOf(did).overall / 5);
-  const pm = ctx.params;
-  const wSum = pm.wCredit + pm.wSeniority + pm.wReputation || 1;
-  const score = (pm.wCredit * creditEff + pm.wSeniority * seniority + pm.wReputation * rep) / wSum;
+  const accuracy = accuracyScore(did, ctx);
+  const w = DOMAIN_WEIGHT_PROFILES[domain];
+  const score = w.accuracy * accuracy + w.credit * creditEff + w.ethics * ethics + w.seniority * seniority;
   const raw = 1 + 9 * Math.sqrt(score);
-  const ageGate = Math.min(1, pm.ageGateFloor + (1 - pm.ageGateFloor) * seniority);
-  const power = Math.max(1, Math.round(raw * ageGate));
-  return { power, breakdown: { credit: +creditEff.toFixed(2), seniority: +seniority.toFixed(2), reputation: +rep.toFixed(2) } };
+  const ageGate = Math.min(1, ctx.params.ageGateFloor + (1 - ctx.params.ageGateFloor) * seniority);
+  const power = Math.max(1, Math.min(10, Math.round(raw * ageGate)));
+  return { power, breakdown: { accuracy: +accuracy.toFixed(2), credit: +creditEff.toFixed(2), ethics: +ethics.toFixed(2), seniority: +seniority.toFixed(2) } };
 }
 
-export function totalPower(members: string[], ctx: GovContext): number {
-  return members.reduce((s, d) => s + votingPower(d, ctx).power, 0);
+// 有效投票权 = 自身 + 本域内所有签名委托归集（流动民主）
+export function effectivePower(did: string, ctx: GovContext, domain: ProposalType): number {
+  const own = votingPower(did, ctx, domain).power;
+  if (own === 0) return 0;
+  let sum = own;
+  for (const d of ctx.delegations) {
+    if (d.to !== did) continue;
+    if (d.domain !== "all" && d.domain !== domain) continue;
+    if (!verifyDelegation(d, ctx)) continue;
+    const fromPower = votingPower(d.from, ctx, domain).power;
+    if (fromPower > 0) sum += fromPower;
+  }
+  return sum;
+}
+
+export function totalPower(members: string[], ctx: GovContext, domain: ProposalType = "admission"): number {
+  // 委托不增加网络总权重，只在成员间归集
+  return members.reduce((s, d) => s + votingPower(d, ctx, domain).power, 0);
 }
 
 export function createProposal(params: {
@@ -109,8 +178,9 @@ export function createProposal(params: {
   votingSeconds?: number;
 }): Proposal {
   const { type, title, payload = {}, proposer, ctx, votingSeconds = 300 } = params;
-  const vp = votingPower(proposer.did, ctx);
-  if (vp.power < ctx.params.minProposePower) throw new Error(`投票权不足（${vp.power} < ${ctx.params.minProposePower}），无法发起提案——需先建立信用与资历`);
+  const vp = votingPower(proposer.did, ctx, type);
+  if (vp.power < ctx.params.minProposePower)
+    throw new Error(`本域投票权不足（${vp.power} < ${ctx.params.minProposePower}），无法发起提案`);
   return {
     id: `prop:${nonce()}${nonce()}`,
     type,
@@ -122,14 +192,16 @@ export function createProposal(params: {
     status: "open",
     votes: [],
     vouches: [],
+    retroVotes: [],
   };
 }
 
-// 新生 AGI 准入：成员先签名背书（vouch），背书达到门槛才进入全员投票
+// 准入背书：需要 admission 域投票权
 export function vouch(p: Proposal, voucher: AgentIdentity, statement: string, ctx: GovContext): Proposal {
   if (p.type !== "admission") throw new Error("只有准入申请接受背书");
-  const vp = votingPower(voucher.did, ctx);
-  if (vp.power < ctx.params.minVouchPower) throw new Error(`背书人信用/资历不足（${vp.power} < ${ctx.params.minVouchPower} 投票权）`);
+  const vp = votingPower(voucher.did, ctx, "admission");
+  if (vp.power < ctx.params.minVouchPower)
+    throw new Error(`背书人本域投票权不足（${vp.power} < ${ctx.params.minVouchPower}）`);
   if (p.vouches.some((v) => v.voucher === voucher.did)) throw new Error("已背书");
   const body = canonicalize({ proposalId: p.id, voucher: voucher.did, statement });
   const signatureValue = signBytes(body, voucher.keys.privateKey);
@@ -145,12 +217,13 @@ export function verifyVouch(p: Proposal, vouchItem: (typeof p.vouches)[number], 
   return verifyBytes(body, vouchItem.proof.signatureValue, vm.publicKeyBase64);
 }
 
+// 投票：锁定本域有效投票权（含委托归集）
 export function castVote(p: Proposal, voter: AgentIdentity, choice: Choice, ctx: GovContext): Proposal {
   if (p.status !== "open") throw new Error("提案已关闭");
   if (new Date(p.closesAt).getTime() < Date.now()) throw new Error("投票期已过");
   if (p.type === "admission" && voter.did === String(p.payload.did)) throw new Error("申请者本人不能给自己投票");
-  const power = votingPower(voter.did, ctx).power;
-  if (power === 0) throw new Error("非在册成员或身份已吊销");
+  const power = effectivePower(voter.did, ctx, p.type);
+  if (power === 0) throw new Error("非在册成员、身份已吊销或道德门槛未达标");
   if (p.votes.some((v) => v.voter === voter.did)) throw new Error("已投票，不能重复");
   const body = canonicalize({ proposalId: p.id, voter: voter.did, choice, power });
   const signatureValue = signBytes(body, voter.keys.privateKey);
@@ -166,12 +239,42 @@ export function verifyVote(p: Proposal, vote: Vote, ctx: GovContext): boolean {
   return verifyBytes(body, vote.proof.signatureValue, vm.publicKeyBase64);
 }
 
+// 流动民主：签名委托本域投票权，可随时撤回；不能套娃（只归集直接委托）
+export function delegateVote(params: { from: AgentIdentity; toDid: string; domain: ProposalType | "all"; ctx: GovContext }): GovDelegation {
+  const { from, toDid, domain, ctx } = params;
+  if (from.did === toDid) throw new Error("不能委托给自己");
+  if (votingPower(from.did, ctx, "admission").power === 0) throw new Error("委托方不是有效成员");
+  if (votingPower(toDid, ctx, "admission").power === 0) throw new Error("受托方不是有效成员");
+  const body = { from: from.did, to: toDid, domain, createdAt: new Date().toISOString() };
+  const signatureValue = signBytes(canonicalize(body), from.keys.privateKey);
+  const d: GovDelegation = { ...body, proof: { verificationMethod: `${from.did}#key-1`, signatureValue } };
+  const idx = ctx.delegations.findIndex((x) => x.from === from.did && x.domain === domain);
+  if (idx >= 0) ctx.delegations.splice(idx, 1);
+  ctx.delegations.push(d);
+  return d;
+}
+
+export function revokeDelegation(ctx: GovContext, fromDid: string, domain: ProposalType | "all"): boolean {
+  const idx = ctx.delegations.findIndex((x) => x.from === fromDid && x.domain === domain);
+  if (idx < 0) return false;
+  ctx.delegations.splice(idx, 1);
+  return true;
+}
+
+export function verifyDelegation(d: GovDelegation, ctx: GovContext): boolean {
+  const doc = ctx.registry.resolve(d.from);
+  if (!doc || ctx.registry.isDidRevoked(d.from)) return false;
+  const vm = doc.verificationMethod[0];
+  const body = canonicalize({ from: d.from, to: d.to, domain: d.domain, createdAt: d.createdAt });
+  return verifyBytes(body, d.proof.signatureValue, vm.publicKeyBase64);
+}
+
 export interface TallyResult {
   status: Proposal["status"];
   yes: number;
   no: number;
   abstain: number;
-  turnout: number; // 参与投票权 / 网络总投票权
+  turnout: number;
   quorumOk: boolean;
   detail: string;
 }
@@ -182,7 +285,7 @@ export function tally(p: Proposal, members: string[], ctx: GovContext): TallyRes
   const yes = valid.filter((v) => v.choice === "yes").reduce((s, v) => s + v.power, 0);
   const no = valid.filter((v) => v.choice === "no").reduce((s, v) => s + v.power, 0);
   const abstain = valid.filter((v) => v.choice === "abstain").reduce((s, v) => s + v.power, 0);
-  const turnout = (yes + no + abstain) / Math.max(1, totalPower(members, ctx));
+  const turnout = (yes + no + abstain) / Math.max(1, totalPower(members, ctx, p.type));
   const quorumOk = turnout >= quorum;
   let status: Proposal["status"];
   let detail: string;
@@ -205,7 +308,42 @@ export function closeProposal(p: Proposal, members: string[], ctx: GovContext): 
   return r;
 }
 
-// 参数类提案通过后执行修宪；区间校验防止一步锁死网络
+// 回顾裁决：关闭后的提案，成员按本域有效票权评估"这个决策事后看是对是错"
+export function retrospect(p: Proposal, assessor: AgentIdentity, assessment: "good" | "bad", ctx: GovContext): Proposal {
+  if (p.status === "open") throw new Error("提案尚未关闭，不能回顾评估");
+  if (p.votes.length === 0) throw new Error("无投票记录，无法评估");
+  const power = effectivePower(assessor.did, ctx, p.type);
+  if (power === 0) throw new Error("评估者无有效投票权");
+  if (p.retroVotes.some((v) => v.voter === assessor.did)) throw new Error("已提交过回顾评估");
+  const body = canonicalize({ proposalId: p.id, voter: assessor.did, assessment });
+  const signatureValue = signBytes(body, assessor.keys.privateKey);
+  p.retroVotes.push({ voter: assessor.did, assessment, power, proof: { verificationMethod: `${assessor.did}#key-1`, signatureValue } });
+  return p;
+}
+
+// 定案：按加权多数裁决 outcome，并给当初每一票记对错 → 更新各 agent 决策准确率
+export function applyRetrospective(p: Proposal, ctx: GovContext): { outcome: "good" | "bad"; updated: number } {
+  if (p.outcome) throw new Error("已定案");
+  const good = p.retroVotes.filter((v) => v.assessment === "good").reduce((s, v) => s + v.power, 0);
+  const bad = p.retroVotes.filter((v) => v.assessment === "bad").reduce((s, v) => s + v.power, 0);
+  if (good + bad === 0) throw new Error("无回顾票");
+  p.outcome = good / (good + bad) >= ctx.params.retroRatio ? "good" : "bad";
+  // 当初支持实际决策方向的人，与 outcome 一致才算"判断正确"
+  const decided = p.status === "passed" ? "yes" : "no";
+  let updated = 0;
+  for (const v of p.votes) {
+    if (v.choice === "abstain") continue;
+    const agreed = v.choice === decided;
+    const correct = agreed === (p.outcome === "good");
+    const rec = ctx.accuracy.get(v.voter) ?? { correct: 0, total: 0 };
+    rec.total += 1;
+    if (correct) rec.correct += 1;
+    ctx.accuracy.set(v.voter, rec);
+    updated += 1;
+  }
+  return { outcome: p.outcome, updated };
+}
+
 export function applyParamChange(params: GovParams, key: string, value: unknown): { before: number; after: number } {
   const k = key as keyof GovParams;
   if (!(k in DEFAULT_PARAMS)) throw new Error(`未知治理参数: ${key}`);

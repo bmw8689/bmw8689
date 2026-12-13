@@ -1,0 +1,10 @@
+{
+  "did:agi:09c221f997e3f763dda386bbded62617": {
+    "correct": 1,
+    "total": 1
+  },
+  "did:agi:7ba89870c517c689ea3cf2cbbd9e0673": {
+    "correct": 0,
+    "total": 1
+  }
+}

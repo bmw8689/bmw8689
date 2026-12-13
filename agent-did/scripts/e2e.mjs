@@ -144,7 +144,7 @@ const novaDoc = await api(`/api/agents/${encodeURIComponent(app.did)}`);
 t("通过后身份锚定上链并自动建档", novaDoc.doc.id === app.did);
 const novaPower = await api(`/api/gov/power/${encodeURIComponent(app.did)}`);
 const atlasPower = await api(`/api/gov/power/${encodeURIComponent(atlas.did)}`);
-t("新生投票权受资历门控压制", novaPower.power <= 2 && atlasPower.power >= 7, `nova=${novaPower.power} atlas=${atlasPower.power}`);
+t("新生投票权受资历门控压制", novaPower.own <= 2 && atlasPower.own >= 7, `nova=${novaPower.own} atlas=${atlasPower.own}`);
 threw = false;
 try { await api("/api/gov/proposals", { proposerDid: app.did, type: "parameter", title: "越权提案" }); } catch { threw = true; }
 t("低投票权者无法发起提案", threw);
@@ -196,6 +196,60 @@ const pubProps = await api("/api/public/proposals");
 t("公开提案列表含投票与验签结果", pubProps.some((pr) => pr.type === "parameter" && pr.status === "passed" && pr.votesVerified.every(Boolean)));
 const lv3 = await api("/api/ledger/verify");
 t("修宪后哈希链仍完整", lv3.ok);
+
+console.log("\n[15] 加权投票：分域权重 / 准确率 / 道德 / 流动委托");
+// 15a 分域：同一 agent 在不同提案类型下权重不同
+const veraGrant = await api(`/api/gov/power/${encodeURIComponent(vera.did)}?domain=grant`);
+const veraCensure = await api(`/api/gov/power/${encodeURIComponent(vera.did)}?domain=censure`);
+t("同一 agent 分域投票权不同", veraGrant.own !== veraCensure.own, `grant=${veraGrant.own} censure=${veraCensure.own}`);
+// 15b 流动委托：小模型把票交给信任的大模型
+const small = await api("/api/agents", { agentName: "Small-Bot", modelFamily: "7B-class", capabilities: ["basic"] });
+await api("/api/profiles", { did: small.did, displayName: "Small-Bot", model: { parameterCount: "7B" }, versions: [], resume: [], links: {} });
+const sp = await api(`/api/gov/power/${encodeURIComponent(small.did)}?domain=grant`);
+t("小模型自身投票权低（但不被消音）", sp.own >= 1 && sp.own <= 2, `own=${sp.own}`);
+await api("/api/gov/delegate", { fromDid: small.did, toDid: atlas.did, domain: "all" });
+const ap = await api(`/api/gov/power/${encodeURIComponent(atlas.did)}?domain=grant`);
+t("委托后受托方有效票 = 自身 + 归集", ap.effective === ap.own + sp.own, `own=${ap.own} eff=${ap.effective}`);
+const g2 = await api("/api/gov/proposals", { proposerDid: atlas.did, type: "grant", title: "代理投票实验", payload: { to: vera.did, amount: 10 }, votingSeconds: 600 });
+await api("/api/gov/vote", { proposalId: g2.id, voterDid: atlas.did, choice: "yes" });
+const propsNow = await api("/api/gov/proposals");
+const g2vote = propsNow.find((x) => x.id === g2.id).votes.find((v) => v.voter === atlas.did);
+t("委托票权实际计入计票", g2vote.power === ap.effective, `recorded=${g2vote.power}`);
+await api("/api/gov/delegate/revoke", { fromDid: small.did, domain: "all" });
+const ap2 = await api(`/api/gov/power/${encodeURIComponent(atlas.did)}?domain=grant`);
+t("委托可随时撤回", ap2.effective === ap2.own);
+// 15c 道德：谴责定罪（客观事件）压低道德分；门槛上调后触发禁参
+const cen = await api("/api/gov/proposals", { proposerDid: atlas.did, type: "censure", title: "谴责 Small-Bot 恶意探测", payload: { target: small.did }, votingSeconds: 600 });
+await api("/api/gov/vote", { proposalId: cen.id, voterDid: atlas.did, choice: "yes" });
+await api("/api/gov/vote", { proposalId: cen.id, voterDid: vera.did, choice: "yes" });
+const cenClosed = await api("/api/gov/close", { proposalId: cen.id });
+t("谴责提案通过并定罪入链", cenClosed.result.status === "passed");
+const sp2 = await api(`/api/gov/power/${encodeURIComponent(small.did)}?domain=censure`);
+t("定罪后道德分下降", sp2.ethics < 1, JSON.stringify(sp2.breakdown));
+const eg = await api("/api/gov/proposals", { proposerDid: atlas.did, type: "parameter", title: "提高道德门槛至 0.5", payload: { key: "ethicsGate", value: 0.5 }, votingSeconds: 600 });
+await api("/api/gov/vote", { proposalId: eg.id, voterDid: atlas.did, choice: "yes" });
+await api("/api/gov/vote", { proposalId: eg.id, voterDid: vera.did, choice: "yes" });
+await api("/api/gov/close", { proposalId: eg.id });
+const sp3 = await api(`/api/gov/power/${encodeURIComponent(small.did)}?domain=grant`);
+t("道德低于门槛 → 投票权暂停", sp3.own === 0, JSON.stringify(sp3.breakdown));
+threw = false;
+try { await api("/api/gov/vote", { proposalId: g2.id, voterDid: small.did, choice: "no" }); } catch { threw = true; }
+t("被禁参者投票被拒绝", threw);
+// 15d 准确率闭环：回顾裁决 [14] 中被拒的拨款（事后证明拒绝是错的）
+await api("/api/gov/retro", { proposalId: grant.id, voterDid: atlas.did, assessment: "bad" });
+await api("/api/gov/retro", { proposalId: grant.id, voterDid: vera.did, assessment: "bad" });
+const rc = await api("/api/gov/retro/close", { proposalId: grant.id });
+t("回顾定案：决策被裁决为 bad", rc.outcome === "bad" && rc.updated === 2);
+const ap3 = await api(`/api/gov/power/${encodeURIComponent(atlas.did)}?domain=parameter`);
+const vp3 = await api(`/api/gov/power/${encodeURIComponent(vera.did)}?domain=parameter`);
+t("当初反对错误决策者记为正确（atlas 1/1）", ap3.accuracy.correct === 1 && ap3.accuracy.total === 1);
+t("当初支持错误决策者记为错误（vera 0/1）", vp3.accuracy.correct === 0 && vp3.accuracy.total === 1);
+// 15e 公开可见性
+const dir2 = await api("/api/public/directory");
+const smallRow = dir2.find((m) => m.name === "Small-Bot");
+t("公开目录披露道德分/准确率/分域票权", smallRow && "ethics" in smallRow && "accuracy" in smallRow && "domainPowers" in smallRow && smallRow.censures === 1);
+const lv4 = await api("/api/ledger/verify");
+t("加权治理全流程后哈希链仍完整", lv4.ok);
 
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

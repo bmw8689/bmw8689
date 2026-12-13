@@ -14,7 +14,9 @@ import { createProfile, updateProfile, verifyProfile, ageDays, type AgentProfile
 import { makeCommitment, settleCommitment, computeCredit, type Commitment } from "./reputation/credit.js";
 import {
   createProposal, vouch, castVote, closeProposal, tally, votingPower, verifyVouch, verifyVote,
-  applyParamChange, DEFAULT_PARAMS, PARAM_RANGES, type Proposal, type GovParams,
+  applyParamChange, DEFAULT_PARAMS, PARAM_RANGES, DOMAIN_WEIGHT_PROFILES,
+  delegateVote, revokeDelegation, verifyDelegation, retrospect, applyRetrospective, effectivePower,
+  ethicsScore, type Proposal, type GovParams, type GovDelegation, type VoteAccuracy,
 } from "./governance/gov.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
@@ -55,8 +57,26 @@ const saveCmt = () => writeFileSync(cmtPath, JSON.stringify(commitments, null, 2
 
 const proposals = new Map<string, Proposal>();
 const propPath = join(DATA, "proposals.json");
-if (existsSync(propPath)) for (const pr of JSON.parse(readFileSync(propPath, "utf8"))) proposals.set(pr.id, pr);
+if (existsSync(propPath))
+  for (const pr of JSON.parse(readFileSync(propPath, "utf8"))) {
+    pr.retroVotes ??= [];
+    proposals.set(pr.id, pr);
+  }
 const saveProp = () => writeFileSync(propPath, JSON.stringify([...proposals.values()], null, 2));
+
+// 决策准确率（回顾计分累积）、流动委托、谴责定罪记录
+const accuracy = new Map<string, VoteAccuracy>();
+const accPath = join(DATA, "accuracy.json");
+if (existsSync(accPath)) for (const [k, v] of Object.entries<VoteAccuracy>(JSON.parse(readFileSync(accPath, "utf8")))) accuracy.set(k, v);
+const saveAcc = () => writeFileSync(accPath, JSON.stringify(Object.fromEntries(accuracy), null, 2));
+
+const govDelegations: GovDelegation[] = [];
+const dlPath = join(DATA, "gov-delegations.json");
+if (existsSync(dlPath)) govDelegations.push(...JSON.parse(readFileSync(dlPath, "utf8")));
+const saveDl = () => writeFileSync(dlPath, JSON.stringify(govDelegations, null, 2));
+
+const censures: string[] = existsSync(join(DATA, "censures.json")) ? JSON.parse(readFileSync(join(DATA, "censures.json"), "utf8")) : [];
+const saveCensures = () => writeFileSync(join(DATA, "censures.json"), JSON.stringify(censures, null, 2));
 
 // 生效中的治理参数（可被通过的 parameter 提案修改）
 const paramsPath = join(DATA, "params.json");
@@ -65,7 +85,7 @@ const saveParams = () => writeFileSync(paramsPath, JSON.stringify(params, null, 
 
 const creditOf = (did: string) => computeCredit(did, commitments, registry);
 const reputationOf = (did: string) => computeReputation(did, attestations, registry);
-const govCtx = { registry, profiles, creditOf, reputationOf, params };
+const govCtx = { registry, profiles, creditOf, reputationOf, params, accuracy, delegations: govDelegations, censures };
 const members = () =>
   [...agents.values()].filter((a) => registry.resolve(a.did) && !registry.isDidRevoked(a.did)).map((a) => a.did);
 
@@ -418,6 +438,15 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
         summary: `治理参数 ${key}: ${before} -> ${after}`,
       });
     }
+    // 谴责提案通过：目标被定罪，写入道德事件账（客观事件，非主观评分）
+    if (prop.type === "censure" && prop.status === "passed") {
+      const target = String(prop.payload.target);
+      if (registry.resolve(target)) {
+        censures.push(target);
+        saveCensures();
+        registry.log({ type: "governance", proposalId: prop.id, kind: "censure-convicted", summary: `谴责定罪 ${target}` });
+      }
+    }
     // 准入通过：锚定新身份 + 建档
     if (prop.type === "admission" && prop.status === "passed") {
       const applicant = agents.get(String(prop.payload.did));
@@ -445,10 +474,64 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       preview: prop.status === "open" ? tally(prop, members(), govCtx) : null,
     }));
   }
+  // 流动民主：分域委托 / 撤回 / 查询
+  if (p === "/api/gov/delegate" && req.method === "POST") {
+    const from = agents.get(String(body.fromDid));
+    if (!from) throw new Error("委托方密钥不在钱包中");
+    const d = delegateVote({ from, toDid: String(body.toDid), domain: (body.domain as never) ?? "all", ctx: govCtx });
+    saveDl();
+    return d;
+  }
+  if (p === "/api/gov/delegate/revoke" && req.method === "POST") {
+    const ok = revokeDelegation(govCtx, String(body.fromDid), (body.domain as never) ?? "all");
+    if (ok) saveDl();
+    return { revoked: ok };
+  }
+  if (p === "/api/gov/delegations" && req.method === "GET") {
+    return govDelegations.map((d) => ({ ...d, signatureValid: verifyDelegation(d, govCtx) }));
+  }
+
+  // 回顾裁决：关闭的提案事后评对错 → 更新各 agent 决策准确率
+  if (p === "/api/gov/retro" && req.method === "POST") {
+    const prop = proposals.get(String(body.proposalId));
+    if (!prop) throw new Error("提案不存在");
+    const assessor = agents.get(String(body.voterDid));
+    if (!assessor) throw new Error("评估者密钥不在钱包中");
+    retrospect(prop, assessor, body.assessment as never, govCtx);
+    saveProp();
+    return { ok: true, retroVotes: prop.retroVotes.length };
+  }
+  if (p === "/api/gov/retro/close" && req.method === "POST") {
+    const prop = proposals.get(String(body.proposalId));
+    if (!prop) throw new Error("提案不存在");
+    const r = applyRetrospective(prop, govCtx);
+    registry.log({
+      type: "governance",
+      proposalId: prop.id,
+      kind: "retrospective",
+      summary: `回顾裁决 ${prop.title} -> ${r.outcome}，${r.updated} 票记入准确率`,
+    });
+    saveProp();
+    saveAcc();
+    return { ...r, proposal: prop };
+  }
+  if (p === "/api/gov/profiles-weights" && req.method === "GET") {
+    return DOMAIN_WEIGHT_PROFILES;
+  }
   if (seg[2] === "power" && seg[3] && req.method === "GET") {
     const did = decodeURIComponent(seg[3]);
-    const vp = votingPower(did, govCtx);
-    return { did, ...vp, credit: creditOf(did), reputation: reputationOf(did) };
+    const domain = (url.searchParams.get("domain") as never) ?? "admission";
+    const vp = votingPower(did, govCtx, domain);
+    return {
+      did,
+      domain,
+      own: vp.power,
+      effective: effectivePower(did, govCtx, domain),
+      breakdown: vp.breakdown,
+      ethics: +ethicsScore(did, govCtx).toFixed(2),
+      accuracy: accuracy.get(did) ?? { correct: 0, total: 0 },
+      weights: DOMAIN_WEIGHT_PROFILES[domain] ?? DOMAIN_WEIGHT_PROFILES.admission,
+    };
   }
 
   // 公开目录（无需任何权限，全网可读可验证）
@@ -467,6 +550,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       status: prop.status,
       votes: prop.votes.map((v) => ({ voter: v.voter, choice: v.choice, power: v.power })),
       votesVerified: prop.votes.map((v) => verifyVote(prop, v, govCtx)),
+      retroVotes: prop.retroVotes.map((v) => ({ voter: v.voter, assessment: v.assessment, power: v.power })),
+      outcome: prop.outcome ?? null,
       vouchCount: prop.vouches.length,
       preview: prop.status === "open" ? tally(prop, members(), govCtx) : null,
     }));
@@ -484,7 +569,14 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
         profilePublic: prof ? verifyProfile(prof, registry) : false,
         credit: creditOf(did),
         reputation: reputationOf(did),
-        votingPower: votingPower(did, govCtx),
+        ethics: +ethicsScore(did, govCtx).toFixed(2),
+        accuracy: accuracy.get(did) ?? { correct: 0, total: 0 },
+        censures: censures.filter((d) => d === did).length,
+        votingPower: votingPower(did, govCtx, "admission"),
+        domainPowers: Object.fromEntries(
+          (Object.keys(DOMAIN_WEIGHT_PROFILES) as (keyof typeof DOMAIN_WEIGHT_PROFILES)[]).map((k) => [k, votingPower(did, govCtx, k).power])
+        ),
+        delegatedTo: govDelegations.find((d) => d.from === did)?.to ?? null,
       };
     });
   }
