@@ -1,7 +1,7 @@
 // 域子链：高频事件在自己的哈希链上跑，每 N 条封存一块，
 // 状态根锚定到主链；跨域引用只信"主链锚点 + Merkle 包含证明"，不走消息桥。
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
-import { canonicalize, sha256, nonce } from "../core/crypto.js";
+import { canonicalize, sha256, nonce, signBytes, verifyBytes } from "../core/crypto.js";
 import type { Registry } from "./registry.js";
 
 export interface SubEntry {
@@ -9,6 +9,12 @@ export interface SubEntry {
   type: string;
   data: Record<string, unknown>;
   at: string;
+}
+
+// PoA 多签签名者（原型：服务端代管验证者密钥；生产中验证者独立节点）
+export interface PoASigner {
+  did: string;
+  privateKey: string;
 }
 
 export interface SubBlock {
@@ -19,6 +25,8 @@ export interface SubBlock {
   stateRoot: string;
   blockHash: string;
   sealedAt: string;
+  // PoA 多签：封块者集合中 ≥2/3 验证者对块哈希签名
+  seals?: { by: string; signatureValue: string }[];
   anchored?: { summary: string; mainHeight: number };
 }
 
@@ -72,15 +80,19 @@ export function verifyInclusion(proof: InclusionProof): boolean {
 export class SubChain {
   blocks: SubBlock[] = [];
   open: SubEntry[] = [];
+  poaFrom?: number; // 从该高度起要求 2/3 验证者多签
   private filePath: string;
+  private signers?: () => PoASigner[];
 
-  constructor(public id: string, public anchorInterval: number, filePath: string) {
+  constructor(public id: string, public anchorInterval: number, filePath: string, signers?: () => PoASigner[]) {
     this.filePath = filePath;
+    this.signers = signers;
     if (existsSync(filePath)) {
       try {
         const s = JSON.parse(readFileSync(filePath, "utf8"));
         this.blocks = s.blocks;
         this.open = s.open;
+        this.poaFrom = s.poaFrom;
       } catch {
         this.blocks = [];
         this.open = [];
@@ -89,7 +101,7 @@ export class SubChain {
   }
 
   private persist() {
-    writeFileSync(this.filePath, JSON.stringify({ blocks: this.blocks, open: this.open }, null, 2));
+    writeFileSync(this.filePath, JSON.stringify({ blocks: this.blocks, open: this.open, poaFrom: this.poaFrom }, null, 2));
   }
 
   append(type: string, data: Record<string, unknown>, registry: Registry): SubEntry {
@@ -123,6 +135,11 @@ export class SubChain {
     block.blockHash = sha256(canonicalize({
       height: block.height, prevHash: block.prevHash, entryRoot: block.entryRoot, stateRoot: block.stateRoot, sealedAt,
     }));
+    const signers = this.signers?.() ?? [];
+    if (signers.length) {
+      if (this.poaFrom === undefined) this.poaFrom = block.height;
+      block.seals = signers.map((s) => ({ by: s.did, signatureValue: signBytes(block.blockHash, s.privateKey) }));
+    }
     this.blocks.push(block);
     this.open = [];
     if (registry) this.anchor(block, registry);
@@ -156,17 +173,27 @@ export class SubChain {
     return null;
   }
 
-  // 完整核验：子链哈希链接 + 每块重算 + 锚点确实进了主链
-  verify(registry: Registry): { ok: boolean; blocks: number; anchored: number; brokenAt?: number; detail?: string } {
+  // 完整核验：子链哈希链接 + 每块重算 + PoA 多签法定人数 + 锚点确实进了主链
+  verify(registry: Registry, validatorDids: string[] = []): { ok: boolean; blocks: number; anchored: number; brokenAt?: number; detail?: string } {
     let prevHash = "0".repeat(64);
     let prevState = "0".repeat(64);
     let anchored = 0;
+    const quorum = Math.ceil((validatorDids.length * 2) / 3);
     for (const b of this.blocks) {
       const { root } = merkle(b.entries.map(entryHash));
       const stateRoot = sha256(prevState + root);
       const blockHash = sha256(canonicalize({ height: b.height, prevHash, entryRoot: root, stateRoot, sealedAt: b.sealedAt }));
       if (b.prevHash !== prevHash || b.entryRoot !== root || b.stateRoot !== stateRoot || b.blockHash !== blockHash) {
         return { ok: false, blocks: this.blocks.length, anchored, brokenAt: b.height, detail: "块内容/链接与重算不符" };
+      }
+      if (this.poaFrom !== undefined && b.height >= this.poaFrom) {
+        const valid = (b.seals ?? []).filter((sl) => {
+          if (!validatorDids.includes(sl.by)) return false;
+          const doc = registry.resolve(sl.by);
+          return !!doc && verifyBytes(b.blockHash, sl.signatureValue, doc.verificationMethod[0].publicKeyBase64);
+        });
+        if (valid.length < quorum)
+          return { ok: false, blocks: this.blocks.length, anchored, brokenAt: b.height, detail: `PoA 多签不足 ${valid.length}/${quorum}` };
       }
       if (!b.anchored || !registry.hasEntryText(b.blockHash)) {
         return { ok: false, blocks: this.blocks.length, anchored, brokenAt: b.height, detail: "锚点未在主链上找到" };

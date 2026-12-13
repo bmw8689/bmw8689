@@ -416,6 +416,24 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
     <div id="st-list" style="margin-top:8px"></div>
   </div>
 </div>
+<div class="grid2" style="margin-top:16px">
+  <div class="card"><h3>🛰️ 预言机网络（质押入会 · 中位数报价）</h3>
+    <div class="row"><div><label>预言机</label><select id="or-me"></select></div><div><label>价格源</label><select id="or-feed"></select></div><div><label>报价</label><input id="or-price" type="number" value="10"></div></div>
+    <button class="mini" onclick="orJoin()">入会（质押≥500·信用≥60）</button>
+    <button class="mini" onclick="orReport()">本轮报价</button>
+    <button class="mini" onclick="orPublish()">发布中位数</button>
+    <div id="or-view" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h3>🛡️ 保险池 · 自动清算（质押跌破维持线可清算）</h3>
+    <div id="ins-view" style="margin-top:4px"></div>
+  </div>
+</div>
+<div class="card" style="margin-top:16px"><h3>🏅 SLA 服务观测（消费方签名上报 · 达标签发服务质量凭证）</h3>
+  <div class="row"><div><label>上报方（客户）</label><select id="sla-client"></select></div><div><label>服务方</label><select id="sla-provider"></select></div><div><label>指标</label><select id="sla-metric"><option value="uptime">uptime 0~1</option><option value="quality">quality 0~1</option><option value="latency">latency 毫秒</option></select></div><div><label>值</label><input id="sla-value" type="number" value="0.99" step="0.01"></div></div>
+  <button class="mini" onclick="slaReport()">上报观测样本</button>
+  <button class="mini" onclick="slaCertify()">签发服务凭证（分≥80·样本≥3）</button>
+  <div id="sla-view" style="margin-top:8px"></div>
+</div>
 <div class="card" style="margin-top:16px"><h3>最近转账流水</h3><div id="ec-txs"></div></div>
 </section>
 
@@ -448,7 +466,7 @@ async function refresh(){
   CREDS=await api("/api/credentials");
   $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
   <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
-  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder","sc-agent","ec-from","ec-to","ec-me","ec-seller","jb-poster","sk-me","st-payer","st-payee"])
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder","sc-agent","ec-from","ec-to","ec-me","ec-seller","jb-poster","sk-me","st-payer","st-payee","or-me","sla-client","sla-provider"])
     $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
   loadGov();refreshCmtSelect();loadScenarios();loadEconomy();
   $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
@@ -756,7 +774,26 @@ function renderEcoExtra(){
     ${EC.stake.unstakeReqs.map(r=>`<div class="chk"><span>${esc(r.name)} 赎回 ${r.amount} · ${r.claimAt.slice(11,19)}</span><span><button class="mini" onclick="skClaim('${r.id}')">领取</button></span></div>`).join("")}
     ${EC.stake.slashes.length?`<div style="font-size:12px;color:var(--bad)">罚没记录：${EC.stake.slashes.map(s=>`${esc(nameOf(s.did))} -${s.amount}（${esc(s.reason.split(":")[0])}）`).join(" · ")}</div>`:""}`;
   $("#st-list").innerHTML=[...EC.streams].reverse().slice(0,4).map(s=>`<div class="chk"><span>${esc(s.payerName)} → ${esc(s.payeeName)} · ${s.ratePerSec}ACU/s</span><span>${s.closedAt?`已结：付 ${s.paid} 退 ${s.refunded}`:`<button class="mini" onclick="stClose('${s.id}')">关闭结算</button>`}</span></div>`).join("")||'<div class="empty">暂无通道</div>';
+  // 预言机
+  const feedSel=$("#or-feed");
+  if(feedSel.options.length!==EC.oracle.feeds.length)feedSel.innerHTML=EC.oracle.feeds.map(f=>`<option value="${f.id}">${esc(f.label)}</option>`).join("");
+  $("#or-view").innerHTML=`<div style="font-size:12px;color:var(--dim)">委员会 ${EC.oracle.committee.length}/9：${EC.oracle.committee.map(esc).join("、")||"空"}</div>`+
+    EC.oracle.feeds.map(f=>`<div class="chk"><span>${esc(f.label)}</span><span>${f.current?`<b>${f.current.price}</b> ${esc(f.unit)}（${f.current.n} 源 · 第${f.round}轮）`:'<span style="color:var(--dim)">未发布</span>'}</span></div>`).join("");
+  // 保险池
+  $("#ins-view").innerHTML=`<div class="chk"><span>保险池余额</span><span><b>${EC.insurance.poolBalance}</b> ACU（罚没归集）</span></div>
+    ${EC.insurance.events.length?`<div style="font-size:12px;color:var(--dim)">${EC.insurance.events.map(e=>`· ${esc(e.kind)} ${e.amount}（${esc(e.reason.slice(0,24))}）`).join("<br>")}</div>`:""}
+    ${EC.loans.filter(l=>l.status==="open").map(l=>{const st=(EC.stake.stakes.find(x=>x.did===l.did)||{}).amount??0;return `<div class="chk"><span>${esc(l.name)} 未偿 ${l.principal+l.interest-l.repaid} · 质押 ${st}</span><span>${st<(l.principal+l.interest-l.repaid)*0.5?`<button class="mini" onclick="liq('${l.id}')">触发清算</button>`:'<span class="ok">质押充足</span>'}</span></div>`}).join("")}`;
+  // SLA
+  $("#sla-view").innerHTML=(EC.sla||[]).map(s=>`<div class="chk"><span>${esc(nameOf(s.did))} · 样本 ${s.samples}${s.detail.uptime!==undefined?` · up ${s.detail.uptime}`:""}${s.detail.quality!==undefined?` · q ${s.detail.quality}`:""}${s.detail.latencyMs?` · ${s.detail.latencyMs}ms`:""}</span><span><b>${s.score??"—"}</b>/100</span></div>`).join("")||'<div class="empty">暂无观测样本</div>';
+  // PoA 验证者
+  if(EC.validators)$("#or-view").insertAdjacentHTML("beforeend",`<div style="font-size:12px;color:var(--dim);margin-top:6px">PoA 验证者 ${EC.validators.set.length} 个（法定人数 ${EC.validators.quorum}）：${EC.validators.set.map(esc).join("、")}</div>`);
 }
+const orJoin=async()=>{await api("/api/oracle/join",{did:$("#or-me").value});loadEconomy()};
+const orReport=async()=>{await api("/api/oracle/report",{did:$("#or-me").value,feedId:$("#or-feed").value,price:Number($("#or-price").value)});loadEconomy()};
+const orPublish=async()=>{await api("/api/oracle/publish",{feedId:$("#or-feed").value});loadEconomy()};
+const liq=id=>api("/api/economy/loan/liquidate",{loanId:id,byDid:$("#ec-me").value}).then(loadEconomy);
+const slaReport=async()=>{await api("/api/sla/report",{clientDid:$("#sla-client").value,providerDid:$("#sla-provider").value,metric:$("#sla-metric").value,value:Number($("#sla-value").value)});loadEconomy()};
+const slaCertify=async()=>{const r=await api("/api/sla/certify",{providerDid:$("#sla-provider").value});show(r)};
 const jbCreate=async()=>{await api("/api/jobs/create",{did:$("#jb-poster").value,title:$("#jb-title").value,reward:Number($("#jb-reward").value),spec:"交付物带哈希证明"});loadEconomy()};
 const jbBid=async(id)=>{await api("/api/jobs/bid",{jobId:id,did:$("#ec-me").value,price:Number($("#jb-reward").value)-100,etaHours:24});loadEconomy()};
 const jbAward=async(id,w)=>{await api("/api/jobs/award",{jobId:id,did:$("#jb-poster").value,workerDid:w});loadEconomy()};

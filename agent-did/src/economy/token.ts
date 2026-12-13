@@ -108,3 +108,25 @@ export function approveMint(s: TokenState, registry: Registry, custodian: AgentI
 export function burn(s: TokenState, registry: Registry, from: AgentIdentity, amount: number, reason: string, sinkDid: string): Transfer {
   return transfer(s, registry, from, sinkDid, amount, `burn:${reason}`);
 }
+
+// 外部本地持钥转账：私钥从不经过服务器，客户端提交完整签名载荷
+export function transferPreSigned(
+  s: TokenState,
+  registry: Registry,
+  payload: { id: string; from: string; to: string; amount: number; memo: string; at: string; signatureValue: string },
+): Transfer {
+  const { signatureValue, ...body } = payload;
+  if (!body.id || !body.from || !body.at) throw new Error("载荷缺少 id/from/at");
+  if (body.amount <= 0) throw new Error("金额必须为正");
+  if (!registry.resolve(body.to) || registry.isDidRevoked(body.to)) throw new Error("收款方身份无效");
+  const key = pubKey(registry, body.from);
+  if (!key) throw new Error("付款方身份未锚定或已吊销");
+  if (!verifyBytes(canonicalize(body), signatureValue, key)) throw new Error("外部签名无效（私钥不匹配或载荷被篡改）");
+  if (balance(s, body.from) < body.amount) throw new Error(`余额不足：${balance(s, body.from)} ACU`);
+  if (s.transfers.some((t) => t.id === body.id)) throw new Error("重复提交（交易 ID 已存在）");
+  s.balances[body.from] = balance(s, body.from) - body.amount;
+  s.balances[body.to] = balance(s, body.to) + body.amount;
+  const t: Transfer = { ...body, proof: { signatureValue } };
+  s.transfers.push(t);
+  return t;
+}

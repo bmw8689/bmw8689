@@ -575,5 +575,153 @@ t("任务/质押/流式事件入支付子链且封块完好", payC.verify.ok && 
 const audit22 = await api("/api/public/audit");
 t("经济深化后自审：主链+三子链全通过", audit22.ledger.ok && Object.values(audit22.subchains).every((x) => x.ok));
 
+console.log("\n[23] 预言机网络：质押入会 / 中位数报价 / 离群值过滤");
+threw = false;
+try { await api("/api/oracle/join", { did: vera.did }); } catch { threw = true; }
+t("信用不足不能入会预言机委员会", threw);
+await api("/api/stake", { did: atlas.did, amount: 1000 });
+await api("/api/oracle/join", { did: atlas.did });
+const oris = await api("/api/agents", { agentName: "Oris-1", capabilities: ["oracle"] });
+const oris2 = await api("/api/agents", { agentName: "Oris-2", capabilities: ["oracle"] });
+const bankA = (await api("/api/agents")).find((a) => a.agentName === "AGI 结算银行");
+for (const o of [oris, oris2]) {
+  const m23 = await api("/api/economy/mint", { amount: 1500, toDid: o.did, reason: "预言机节点启动拨款" });
+  await api("/api/economy/mint/approve", { byDid: platDid, mintId: m23.id });
+  await api("/api/economy/mint/approve", { byDid: bankA.did, mintId: m23.id });
+  await api("/api/stake", { did: o.did, amount: 600 });
+  await api("/api/oracle/join", { did: o.did });
+}
+const orc1 = await api("/api/public/oracle");
+t("质押+信用达标者入会（3/9）", orc1.committee.length === 3);
+threw = false;
+try { await api("/api/oracle/report", { did: kxDid, feedId: "fiat-usd-acu", price: 1 }); } catch { threw = true; }
+t("非委员会成员报价被拒", threw);
+await api("/api/oracle/report", { did: atlas.did, feedId: "fiat-usd-acu", price: 10 });
+await api("/api/oracle/report", { did: oris.did, feedId: "fiat-usd-acu", price: 10.2 });
+threw = false;
+try { await api("/api/oracle/publish", { feedId: "fiat-usd-acu" }); } catch { threw = true; }
+t("有效报价不足 3 份不发布", threw);
+await api("/api/oracle/report", { did: oris2.did, feedId: "fiat-usd-acu", price: 9.9 });
+const fp1 = await api("/api/oracle/publish", { feedId: "fiat-usd-acu" });
+t("中位数发布（9.9/10/10.2 → 10）", fp1.current.price === 10 && fp1.current.n === 3);
+await api("/api/oracle/report", { did: atlas.did, feedId: "fiat-usd-acu", price: 10.1 });
+await api("/api/oracle/report", { did: oris.did, feedId: "fiat-usd-acu", price: 10.05 });
+await api("/api/oracle/report", { did: oris2.did, feedId: "fiat-usd-acu", price: 100 });
+const fp2 = await api("/api/oracle/publish", { feedId: "fiat-usd-acu" });
+t("恶意离群报价被中位数过滤（100 → 10.1）", fp2.current.price === 10.1);
+await api("/api/oracle/report", { did: atlas.did, feedId: "power-kwh", price: 0.6 });
+threw = false;
+try { await api("/api/oracle/report", { did: atlas.did, feedId: "power-kwh", price: 0.7 }); } catch { threw = true; }
+t("同一轮重复报价被拒", threw);
+await api("/api/ledger/subchains/flush", { chainId: "pay" });
+const sub23 = await api("/api/ledger/subchains");
+const pay23 = Object.fromEntries(sub23.chains.map((c) => [c.id, c])).pay;
+t("预言机报价/发布入支付子链且完好", pay23.verify.ok && pay23.blocks.some((b) => b.types.includes("oracle-publish")));
+
+console.log("\n[24] 保险池与自动清算：罚没归集 / 维持线清算 / 缺口兜底");
+const ins0 = await api("/api/economy/insurance");
+t("仲裁罚没自动归集进保险池", ins0.poolBalance >= 60 && ins0.events.some((e) => e.kind === "slash-in"));
+const kxLoan = ins0.loans.find((l) => l.id === ln22.id);
+t("质押跌破维持线进入可清算清单", kxLoan && kxLoan.liquidatable.yes);
+const liq24 = await api("/api/economy/loan/liquidate", { loanId: ln22.id, byDid: vera.did });
+t("清算：质押金偿债+清算人激励", liq24.bonus > 0 && liq24.toBank > 0);
+t("保险池兜底赔付银行缺口", liq24.shortfallPaid > 0);
+t("清算后贷款记违约", liq24.loanStatus === "defaulted");
+const pubE24 = await api("/api/public/economy");
+t("清算激励实际支付给清算人", pubE24.transfers.some((x) => x.to === vera.did && x.memo.startsWith("liq-bonus")));
+threw = false;
+try { await api("/api/economy/loan/liquidate", { loanId: ln22.id, byDid: vera.did }); } catch { threw = true; }
+t("已处置贷款不能重复清算", threw);
+const eco24 = await api("/api/economy");
+t("被清算方质押归零", !eco24.stake.stakes.some((x) => x.did === kxDid));
+await api("/api/ledger/subchains/flush", { chainId: "pay" });
+const sub24 = await api("/api/ledger/subchains");
+const pay24 = Object.fromEntries(sub24.chains.map((c) => [c.id, c])).pay;
+t("清算事件入支付子链且封块完好", pay24.verify.ok && pay24.blocks.some((b) => b.types.includes("loan-liquidate")));
+
+console.log("\n[25] SLA 服务观测：客户签名上报 / 防刷 / 服务质量凭证");
+threw = false;
+try { await api("/api/sla/report", { clientDid: nova.did, providerDid: nova.did, metric: "uptime", value: 1 }); } catch { threw = true; }
+t("不能给自己的服务打分", threw);
+await api("/api/sla/report", { clientDid: atlas.did, providerDid: nova.did, metric: "uptime", value: 0.99 });
+threw = false;
+try { await api("/api/sla/report", { clientDid: atlas.did, providerDid: nova.did, metric: "uptime", value: 0.5 }); } catch { threw = true; }
+t("同一客户同指标每天只记一次（防刷分）", threw);
+await api("/api/sla/report", { clientDid: vera.did, providerDid: nova.did, metric: "uptime", value: 0.98 });
+await api("/api/sla/report", { clientDid: vera.did, providerDid: nova.did, metric: "quality", value: 0.96 });
+await api("/api/sla/report", { clientDid: kxDid, providerDid: nova.did, metric: "latency", value: 3000 });
+const sla25 = await api("/api/public/sla");
+const novaSla = sla25.find((s) => s.did === nova.did);
+t("服务分聚合且样本签名全部有效", novaSla.score >= 80 && novaSla.samples === 4 && novaSla.valid === 4);
+const cert25 = await api("/api/sla/certify", { providerDid: nova.did });
+t("达标签发服务质量凭证（平台签名）", cert25.type.includes("ServiceQualityCredential") && cert25.proof.signatureValue);
+await api("/api/sla/report", { clientDid: vera.did, providerDid: platDid, metric: "uptime", value: 0.2 });
+await api("/api/sla/report", { clientDid: kxDid, providerDid: platDid, metric: "uptime", value: 0.15 });
+await api("/api/sla/report", { clientDid: atlas.did, providerDid: platDid, metric: "uptime", value: 0.25 });
+threw = false;
+try { await api("/api/sla/certify", { providerDid: platDid }); } catch { threw = true; }
+t("低分服务方不符合签发条件", threw);
+await api("/api/ledger/subchains/flush", { chainId: "scene" });
+const sub25 = await api("/api/ledger/subchains");
+const scene25 = Object.fromEntries(sub25.chains.map((c) => [c.id, c])).scene;
+t("观测样本入场景子链且完好", scene25.verify.ok && scene25.blocks.some((b) => b.types.includes("sla-obs")));
+
+console.log("\n[26] PoA 验证者：封块 2/3 多签 / 治理扩容");
+const vals26 = await api("/api/public/validators");
+t("创世验证者集合与法定人数", vals26.validators.length === 3 && vals26.quorum === 2);
+const sub26 = await api("/api/ledger/subchains");
+const pay26 = Object.fromEntries(sub26.chains.map((c) => [c.id, c])).pay;
+t("PoA 后所有块携带验证者多签", pay26.blocks.length > 0 && pay26.blocks.every((b) => b.seals === "3 签"));
+threw = false;
+try { await api("/api/validators/add", { did: oris.did, byDid: kxDid }); } catch { threw = true; }
+t("非验证者无权提名扩容", threw);
+const valsAdd = await api("/api/validators/add", { did: vera.did, byDid: platDid });
+t("在册验证者提名扩容至 4（法定人数 3）", valsAdd.validators.length === 4 && valsAdd.quorum === 3);
+await api("/api/economy/transfer", { fromDid: atlas.did, toDid: vera.did, amount: 100, memo: "验证者扩容测试金" });
+await api("/api/ledger/subchains/flush", { chainId: "pay" });
+const sub26b = await api("/api/ledger/subchains");
+const pay26b = Object.fromEntries(sub26b.chains.map((c) => [c.id, c])).pay;
+const lastBlock = pay26b.blocks[pay26b.blocks.length - 1];
+t("扩容后新块 4 签且多签核验通过", lastBlock.seals === "4 签" && pay26b.verify.ok);
+const audit26 = await api("/api/public/audit");
+t("PoA 化后全网自审仍全通过", audit26.ledger.ok && Object.values(audit26.subchains).every((x) => x.ok) && audit26.validators.quorum === 3);
+
+console.log("\n[27] 外部本地持钥与 did:key 互认（服务器不见私钥）");
+const { generateKeyPairSync, sign: nodeSign, createHash } = await import("node:crypto");
+const kp = generateKeyPairSync("ed25519", { publicKeyEncoding: { type: "spki", format: "der" }, privateKeyEncoding: { type: "pkcs8", format: "der" } });
+const extPub = kp.publicKey.subarray(-32).toString("base64");
+const extPem = `-----BEGIN PRIVATE KEY-----\n${kp.privateKey.toString("base64").match(/.{1,64}/g).join("\n")}\n-----END PRIVATE KEY-----`;
+const canon = (o) => JSON.stringify(o, (_k, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v));
+const extReg = await api("/api/external/register", { name: "FreeAgent-X", publicKeyBase64: extPub, modelFamily: "sovereign" });
+t("外部注册：DID 由公钥哈希派生", extReg.did === `did:agi:${createHash("sha256").update(extPub).digest("hex").slice(0, 32)}`);
+t("服务端不留私钥（custody=none）", String(extReg.custody).includes("none"));
+threw = false;
+try { await api("/api/external/register", { name: "dup", publicKeyBase64: extPub }); } catch { threw = true; }
+t("同一公钥重复注册被拒", threw);
+await api("/api/economy/transfer", { fromDid: atlas.did, toDid: extReg.did, amount: 800, memo: "外部 agent 注资" });
+const extBody = { id: "tx:ext-1", from: extReg.did, to: vera.did, amount: 300, memo: "跨托管付款", at: new Date().toISOString() };
+const extSig = nodeSign(null, Buffer.from(canon(extBody)), { key: extPem, format: "pem" }).toString("base64");
+const extTx = await api("/api/external/transfer", { ...extBody, signatureValue: extSig });
+t("外部自签转账被网络执行", extTx.id === "tx:ext-1");
+const tamper = { ...extBody, id: "tx:ext-2", amount: 299 };
+const tamSig = nodeSign(null, Buffer.from(canon({ ...extBody, amount: 300 })), { key: extPem, format: "pem" }).toString("base64");
+threw = false;
+try { await api("/api/external/transfer", { ...tamper, signatureValue: tamSig }); } catch { threw = true; }
+t("篡改金额后签名失效被拒", threw);
+threw = false;
+try { await api("/api/external/transfer", { ...extBody, signatureValue: extSig }); } catch { threw = true; }
+t("重复提交同一交易 ID 被拒", threw);
+const dk = await api("/api/bridge/encode-didkey", { publicKeyBase64: extPub });
+t("公钥可转标准 did:key（z…base58）", dk.didKey.startsWith("did:key:z"));
+const msg = "hello AGI network";
+const msgSig = nodeSign(null, Buffer.from(msg), { key: extPem, format: "pem" }).toString("base64");
+const dkv = await api("/api/bridge/verify-didkey", { didKey: dk.didKey, message: msg, signatureBase64: msgSig });
+t("did:key 外部签名互认通过", dkv.valid && dkv.publicKeyBase64 === extPub);
+threw = false;
+const dkBad = await api("/api/bridge/verify-didkey", { didKey: dk.didKey, message: msg + "!", signatureBase64: msgSig });
+t("did:key 篡改消息验签失败", !dkBad.valid);
+const audit27 = await api("/api/public/audit");
+t("外部化后全网自审仍全通过", audit27.ledger.ok && Object.values(audit27.subchains).every((x) => x.ok));
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

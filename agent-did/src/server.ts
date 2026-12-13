@@ -21,12 +21,17 @@ import {
 import { createQuestion, predict, resolveQuestion, verifyQuestion, submitAdjudication, finalizeAdjudication, type CalibQuestion } from "./governance/calib.js";
 import { buildClaimsTree } from "./vc/merkle.js";
 import { createDisclosure, verifyDisclosure } from "./vc/disclosure.js";
-import { transfer as acuTransfer, proposeMint, approveMint, burn as acuBurn, balance as acuBalance, type TokenState } from "./economy/token.js";
+import { transfer as acuTransfer, proposeMint, approveMint, burn as acuBurn, balance as acuBalance, transferPreSigned, type TokenState } from "./economy/token.js";
 import { deposit as bankDeposit, settleDeposit, borrow, repay, declareDefault, type Deposit, type Loan } from "./economy/bank.js";
 import { createListing, placeOrder, markDelivered, releaseOrder, disputeOrder, arbitrate, verifyListing, type Listing, type Order } from "./economy/market.js";
 import { createJob, bid as jobBid, awardJob, deliverJob, settleJob, disputeJob, arbitrateJob, type Job } from "./economy/jobs.js";
 import { stake as stakePut, requestUnstake, claimUnstake, slash, type StakeState } from "./economy/stake.js";
 import { openStream, closeStream, type Stream } from "./economy/stream.js";
+import { joinOracle, reportPrice, publish as oraclePublish, defaultFeeds, type OracleState } from "./economy/oracle.js";
+import { credit as insCredit, liquidateLoan, liquidatable, loanDebt, MAINTENANCE_RATIO, type InsuranceState } from "./economy/insurance.js";
+import { reportObservation, verifyObservation, slaScore, SLA_CERT_MIN_SCORE, SLA_CERT_MIN_SAMPLES, type ServiceObservation } from "./reputation/sla.js";
+import { parseEd25519DidKey, verifyDidKey, encodeEd25519DidKey } from "./core/didkey.js";
+import { didFromPublicKey, type DidDocument } from "./core/did.js";
 import { accuracyScore } from "./governance/gov.js";
 import { SubChain } from "./ledger/subchain.js";
 
@@ -223,19 +228,31 @@ if (!platforms.length) {
 const tokenPath = join(DATA, "token.json");
 const econPath = join(DATA, "econ.json");
 const token: TokenState = existsSync(tokenPath) ? JSON.parse(readFileSync(tokenPath, "utf8")) : { supply: 1_000_000, minted: 0, balances: {}, transfers: [], mints: [], custodians: [], threshold: 2 };
-interface EconState { deposits: Deposit[]; loans: Loan[]; listings: Listing[]; orders: Order[]; tasks: Job[]; stake: StakeState; streams: Stream[] }
+interface EconState { deposits: Deposit[]; loans: Loan[]; listings: Listing[]; orders: Order[]; tasks: Job[]; stake: StakeState; streams: Stream[]; oracle?: OracleState; insurance?: InsuranceState; observations?: ServiceObservation[] }
 const econ: EconState = existsSync(econPath) ? JSON.parse(readFileSync(econPath, "utf8")) : { deposits: [], loans: [], listings: [], orders: [] };
 econ.tasks ??= [];
 econ.stake ??= { stakes: {}, unstakeReqs: [], slashes: [] };
 econ.streams ??= [];
+econ.oracle ??= { committee: [], feeds: defaultFeeds(), reports: [] };
+econ.insurance ??= { events: [], poolDid: "" };
+econ.observations ??= [];
 const saveToken = () => writeFileSync(tokenPath, JSON.stringify(token, null, 2));
 const saveEcon = () => writeFileSync(econPath, JSON.stringify(econ, null, 2));
+// PoA 验证者集合（治理维护）：子链封块需 ≥2/3 验证者对块哈希多签
+const validatorsPath = join(DATA, "validators.json");
+const validators: string[] = existsSync(validatorsPath) ? JSON.parse(readFileSync(validatorsPath, "utf8")) : [];
+const saveValidators = () => writeFileSync(validatorsPath, JSON.stringify(validators, null, 2));
+const validatorSigners = () =>
+  validators
+    .map((d) => agents.get(d))
+    .filter((a): a is AgentIdentity => !!a)
+    .map((a) => ({ did: a.did, privateKey: a.keys.privateKey }));
 // 域子链：经济事件高频跑自己的链，每 5 条封块锚定主链
-const payChain = new SubChain("pay", 5, join(DATA, "paychain.json"));
+const payChain = new SubChain("pay", 5, join(DATA, "paychain.json"), validatorSigners);
 const payEntry = (type: string, data: Record<string, unknown>) => payChain.append(type, data, registry);
 // 信用域子链（承诺/结算/声誉凭证）与场景域子链（开户/履约事件）
-const creditChain = new SubChain("credit", 5, join(DATA, "creditchain.json"));
-const sceneChain = new SubChain("scene", 5, join(DATA, "scenechain.json"));
+const creditChain = new SubChain("credit", 5, join(DATA, "creditchain.json"), validatorSigners);
+const sceneChain = new SubChain("scene", 5, join(DATA, "scenechain.json"), validatorSigners);
 const creditEntry = (type: string, data: Record<string, unknown>) => creditChain.append(type, data, registry);
 const sceneEntry = (type: string, data: Record<string, unknown>) => sceneChain.append(type, data, registry);
 const allChains = () => ({ pay: payChain, credit: creditChain, scene: sceneChain });
@@ -271,6 +288,24 @@ if (!token.custodians.length) {
 const bankDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "AGI 结算银行")!.did;
 const rampDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "HumanBridge 出入金网关")!.did;
 const burnDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "销毁地址")!.did;
+const platformDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "ToolHub 平台")!.did;
+const nameOf = (did: string) => agents.get(did)?.doc.metadata.agentName ?? did.slice(-8);
+// 保险池：罚没资金归集于此，为清算缺口兜底、保护存款人
+if (![...agents.values()].some((a) => a.doc.metadata.agentName === "AGI 保险池")) {
+  const pool = createAgent({ agentName: "AGI 保险池", modelFamily: "insurance-contract", operator: "AGI 网络共建体", capabilities: ["insurance"], bornDaysAgo: 60 });
+  agents.set(pool.did, pool);
+  registry.anchor(pool.doc);
+  econ.insurance!.poolDid = pool.did;
+  saveWallet();
+  saveEcon();
+}
+const poolDid = () => econ.insurance!.poolDid;
+// 创世验证者：平台 + 银行 + 最资深成员（Atlas-9），后续由治理扩容
+if (!validators.length) {
+  const atlas = [...agents.values()].find((a) => a.doc.metadata.agentName === "Atlas-9");
+  validators.push(platformDid(), bankDid(), ...(atlas ? [atlas.did] : []));
+  saveValidators();
+}
 
 const hasAccount = (did: string, vcType: string) =>
   [...credentials.values()].some((c) => c.credentialSubject.id === did && c.type.includes(vcType) && !registry.isCredentialRevoked(c.id));
@@ -882,6 +917,10 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       tasks: econ.tasks.map((j) => ({ ...j, posterName: named(j.poster), workerName: j.awardedTo ? named(j.awardedTo) : null, bids: j.bids.map((b) => ({ ...b, name: named(b.by) })) })),
       stake: { stakes: Object.entries(econ.stake.stakes).filter(([, v]) => v > 0).map(([did, v]) => ({ did, name: named(did), amount: v })), unstakeReqs: econ.stake.unstakeReqs.map((r) => ({ ...r, name: named(r.did) })), slashes: econ.stake.slashes.slice(-6) },
       streams: econ.streams.map((s) => ({ ...s, payerName: named(s.payer), payeeName: named(s.payee) })),
+      oracle: { committee: econ.oracle!.committee.map(named), feeds: econ.oracle!.feeds },
+      insurance: { poolBalance: acuBalance(token, poolDid()), events: econ.insurance!.events.slice(-8) },
+      sla: [...new Set(econ.observations!.map((o) => o.provider))].map((did) => ({ did, name: named(did), ...slaScore(did, econ.observations!) })),
+      validators: { set: validators.map(named), quorum: Math.ceil((validators.length * 2) / 3) },
       recentTransfers: token.transfers.slice(-15).reverse(),
     };
   }
@@ -974,7 +1013,12 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     if (!l) throw new Error("贷款不存在");
     declareDefault(registry, getAgent(bankDid()), l, commitments);
     const slashedAmt = slash(econ.stake, l.did, Math.round(l.principal * 0.2), `loan-default:${l.id}`);
-    saveEcon(); saveCmt();
+    if (slashedAmt > 0) {
+      // 罚没资金从银行金库归集进保险池，为后续清算缺口兜底
+      acuTransfer(token, registry, getAgent(bankDid()), poolDid(), slashedAmt, `insurance:loan-default:${l.id}`);
+      insCredit(econ.insurance!, slashedAmt, `贷款违约罚没 ${l.id}`, l.did);
+    }
+    saveToken(); saveEcon(); saveCmt();
     payEntry("loan-default", { loanId: l.id, did: l.did, slashed: slashedAmt });
     return { loan: l, credit: creditOf(l.did).score, slashed: slashedAmt };
   }
@@ -1078,7 +1122,11 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const weight = Number((1 + 9 * accuracyScore(juror.did, govCtx)).toFixed(2));
     const r = arbitrateJob(token, registry, getAgent(bankDid()), j, juror, body.side === "worker" ? "worker" : "poster", weight, commitments);
     if (r.decided && j.status === "refunded") {
-      r.job.awardedTo && slash(econ.stake, r.job.awardedTo, Math.round(j.reward * 0.1), `job-breach:${j.id}`);
+      const hit = r.job.awardedTo ? slash(econ.stake, r.job.awardedTo, Math.round(j.reward * 0.1), `job-breach:${j.id}`) : 0;
+      if (hit > 0) {
+        acuTransfer(token, registry, getAgent(bankDid()), poolDid(), hit, `insurance:job-breach:${j.id}`);
+        insCredit(econ.insurance!, hit, `任务违约罚没 ${j.id}`, r.job.awardedTo);
+      }
     }
     saveToken(); saveEcon(); saveCmt();
     if (r.decided) payEntry(`job-arbitrate-${j.status}`, { jobId: j.id, outcome: j.status, votes: j.votes.length });
@@ -1118,6 +1166,147 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     payEntry("stream-close", { id: st.id, paid: st.paid, refunded: st.refunded });
     return st;
   }
+  // ---------- 预言机网络 ----------
+  if (p === "/api/oracle/join" && req.method === "POST") {
+    const did = String(body.did);
+    joinOracle(econ.oracle!, did, econ.stake.stakes[did] ?? 0, creditOf(did).score);
+    saveEcon();
+    payEntry("oracle-join", { did });
+    return { committee: econ.oracle!.committee };
+  }
+  if (p === "/api/oracle/report" && req.method === "POST") {
+    const feed = econ.oracle!.feeds.find((f) => f.id === String(body.feedId));
+    const roundBefore = feed?.round ?? 0;
+    const r = reportPrice(econ.oracle!, registry, getAgent(String(body.did)), String(body.feedId), Number(body.price));
+    saveEcon();
+    payEntry("oracle-report", { feedId: r.feedId, oracle: r.oracle, price: r.price, round: roundBefore });
+    return r;
+  }
+  if (p === "/api/oracle/publish" && req.method === "POST") {
+    const f = oraclePublish(econ.oracle!, registry, String(body.feedId));
+    saveEcon();
+    const cur = f.current!;
+    payEntry("oracle-publish", { feedId: f.id, price: cur.price, n: cur.n, round: f.round - 1 });
+    return f;
+  }
+  if (p === "/api/public/oracle" && req.method === "GET") {
+    return {
+      committee: econ.oracle!.committee.map((d) => ({ did: d, name: nameOf(d), staked: econ.stake.stakes[d] ?? 0 })),
+      feeds: econ.oracle!.feeds,
+      recentReports: econ.oracle!.reports.slice(-30).map((r) => ({ ...r, name: nameOf(r.oracle) })),
+    };
+  }
+  // ---------- 保险池与自动清算 ----------
+  if (p === "/api/economy/insurance" && req.method === "GET") {
+    return {
+      poolDid: poolDid(),
+      poolBalance: acuBalance(token, poolDid()),
+      events: econ.insurance!.events.slice(-20),
+      maintenanceRatio: MAINTENANCE_RATIO,
+      loans: econ.loans.filter((l) => l.status === "open").map((l) => ({
+        id: l.id, did: l.did, name: nameOf(l.did), debt: loanDebt(l),
+        staked: econ.stake.stakes[l.did] ?? 0,
+        liquidatable: liquidatable(l, econ.stake.stakes[l.did] ?? 0),
+      })),
+    };
+  }
+  if (p === "/api/economy/loan/liquidate" && req.method === "POST") {
+    const l = econ.loans.find((x) => x.id === String(body.loanId));
+    if (!l) throw new Error("贷款不存在");
+    const r = liquidateLoan(token, registry, getAgent(bankDid()), getAgent(poolDid()), econ.insurance!, econ.stake, l, String(body.byDid), commitments);
+    saveToken(); saveEcon(); saveCmt();
+    payEntry("loan-liquidate", { loanId: l.id, borrower: l.did, liquidator: String(body.byDid), ...r });
+    return { ...r, loan: l };
+  }
+  // ---------- SLA 服务观测 ----------
+  if (p === "/api/sla/report" && req.method === "POST") {
+    const clientDid = String(body.clientDid);
+    const day = new Date().toISOString().slice(0, 10);
+    if (econ.observations!.some((o) => o.client === clientDid && o.provider === String(body.providerDid) && o.metric === body.metric && o.at.slice(0, 10) === day))
+      throw new Error("同一客户每天对同一指标只记一次（防刷分）");
+    const o = reportObservation(registry, getAgent(clientDid), String(body.providerDid), String(body.metric) as ServiceObservation["metric"], Number(body.value));
+    econ.observations!.push(o);
+    saveEcon();
+    sceneEntry("sla-obs", { id: o.id, provider: o.provider, client: o.client, metric: o.metric, value: o.value });
+    return { ...o, score: slaScore(o.provider, econ.observations!) };
+  }
+  if (p === "/api/sla/certify" && req.method === "POST") {
+    const did = String(body.providerDid);
+    const mine = econ.observations!.filter((o) => o.provider === did);
+    const validN = mine.filter((o) => verifyObservation(o, registry)).length;
+    if (validN < SLA_CERT_MIN_SAMPLES) throw new Error(`有效签名样本 ${validN} < ${SLA_CERT_MIN_SAMPLES}`);
+    const s = slaScore(did, econ.observations!);
+    if (!s.score || s.score < SLA_CERT_MIN_SCORE) throw new Error(`服务分 ${s.score ?? "-"} < ${SLA_CERT_MIN_SCORE}，不符合签发条件`);
+    const vc = issueCredential({
+      issuer: getAgent(platformDid()), registry, subjectDid: did,
+      types: ["ServiceQualityCredential"],
+      claims: { score: s.score, samples: s.samples, detail: s.detail },
+      expiresInSeconds: 90 * 86400,
+    });
+    credentials.set(vc.id, vc);
+    saveVc();
+    creditEntry("sla-cert", { id: vc.id, provider: did, score: s.score });
+    return vc;
+  }
+  if (p === "/api/public/sla" && req.method === "GET") {
+    const providers = [...new Set(econ.observations!.map((o) => o.provider))];
+    return providers.map((did) => ({ did, name: nameOf(did), ...slaScore(did, econ.observations!), valid: econ.observations!.filter((o) => o.provider === did && verifyObservation(o, registry)).length }));
+  }
+  // ---------- 外部本地持钥（服务器不保管私钥） ----------
+  if (p === "/api/external/register" && req.method === "POST") {
+    const publicKeyBase64 = String(body.publicKeyBase64);
+    if (!publicKeyBase64) throw new Error("缺少 publicKeyBase64");
+    const did = didFromPublicKey(publicKeyBase64);
+    if (registry.resolve(did)) throw new Error("该公钥对应 DID 已注册");
+    const vmId = `${did}#key-1`;
+    const doc: DidDocument = {
+      "@context": "https://www.w3.org/ns/did/v1",
+      id: did, alsoKnownAs: [], controller: [did],
+      verificationMethod: [{ id: vmId, type: "Ed25519VerificationKey2020", controller: did, publicKeyBase64 }],
+      authentication: [vmId], capabilityInvocation: [vmId],
+      service: [{ id: `${did}#a2a`, type: "AgentToAgentEndpoint", endpoint: String(body.endpoint ?? "") }],
+      createdAt: new Date().toISOString(),
+      metadata: { agentName: String(body.name ?? "External Agent"), modelFamily: String(body.modelFamily ?? "external"), operator: body.operator ? String(body.operator) : undefined, capabilities: Array.isArray(body.capabilities) ? body.capabilities.map(String) : [] },
+    };
+    registry.anchor(doc);
+    return { did, doc, custody: "none（私钥由持有者本地保管，网络只存公钥）" };
+  }
+  if (p === "/api/external/transfer" && req.method === "POST") {
+    const t = transferPreSigned(token, registry, {
+      id: String(body.id), from: String(body.from), to: String(body.to),
+      amount: Number(body.amount), memo: String(body.memo ?? ""), at: String(body.at),
+      signatureValue: String(body.signatureValue),
+    });
+    saveToken();
+    payEntry("transfer", { id: t.id, from: t.from, to: t.to, amount: t.amount, memo: t.memo, external: true });
+    return t;
+  }
+  // ---------- did:key 跨体系互认桥 ----------
+  if (p === "/api/bridge/verify-didkey" && req.method === "POST") {
+    const didKey = String(body.didKey);
+    const pk = parseEd25519DidKey(didKey);
+    if (!pk) throw new Error("不是合法的 Ed25519 did:key（did:key:z…，multicodec 0xed01）");
+    return { didKey, publicKeyBase64: pk, valid: verifyDidKey(didKey, String(body.message), String(body.signatureBase64)) };
+  }
+  if (p === "/api/bridge/encode-didkey" && req.method === "POST") {
+    return { didKey: encodeEd25519DidKey(String(body.publicKeyBase64)) };
+  }
+  // ---------- PoA 验证者 ----------
+  if (p === "/api/public/validators" && req.method === "GET") {
+    return { validators: validators.map((d) => ({ did: d, name: nameOf(d) })), quorum: Math.ceil((validators.length * 2) / 3) };
+  }
+  if (p === "/api/validators/add" && req.method === "POST") {
+    const by = String(body.byDid);
+    if (!validators.includes(by)) throw new Error("只有在册验证者可提名扩容");
+    const did = String(body.did);
+    if (!registry.resolve(did) || registry.isDidRevoked(did)) throw new Error("被提名身份无效");
+    if (!agents.has(did)) throw new Error("被提名者密钥不在网络节点，无法参与封块签名");
+    if (validators.includes(did)) throw new Error("已是验证者");
+    validators.push(did);
+    saveValidators();
+    registry.log({ type: "governance", proposalId: `validator:${did}`, kind: "validator-add", summary: `验证者扩容：${nameOf(did)}（提名 ${nameOf(by)}）` });
+    return { validators: validators.map((d) => ({ did: d, name: nameOf(d) })), quorum: Math.ceil((validators.length * 2) / 3) };
+  }
   // 子链视图与跨域引用（三域：pay / credit / scene）
   if (p === "/api/ledger/subchains" && req.method === "GET") {
     const view = (chain: SubChain) => ({
@@ -1127,10 +1316,11 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       blocks: chain.blocks.map((b) => ({
         height: b.height, count: b.entries.length, stateRoot: b.stateRoot,
         blockHash: b.blockHash, anchored: b.anchored ? `主链#${b.anchored.mainHeight}` : "未锚定",
+        seals: b.seals ? `${b.seals.length} 签` : "无（PoA 前旧块）",
         types: [...new Set(b.entries.map((e) => e.type))],
         entryIds: b.entries.map((e) => e.id),
       })),
-      verify: chain.verify(registry),
+      verify: chain.verify(registry, validators),
     });
     return { chains: Object.values(allChains()).map(view) };
   }
@@ -1162,7 +1352,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   }
 
   if (p === "/api/public/economy" && req.method === "GET") {
-    return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders, tasks: econ.tasks, stake: econ.stake, streams: econ.streams };
+    return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders, tasks: econ.tasks, stake: econ.stake, streams: econ.streams, oracle: econ.oracle, insurance: { ...econ.insurance, poolBalance: acuBalance(token, poolDid()) }, observations: econ.observations, validators };
   }
 
   if (p === "/api/public/audit" && req.method === "GET") {
@@ -1185,7 +1375,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       votes: { checked: voteChecks.reduce((s, v) => s + v.total, 0), allValid: voteChecks.every((v) => v.valid === v.total) },
       delegations: { checked: dlChecks.length, allValid: dlChecks.every((d) => d.valid) },
       calib: { checked: calibChecks.length, allValid: calibChecks.every((c) => c.valid) },
-      subchains: Object.fromEntries(Object.entries(allChains()).map(([k, ch]) => [k, ch.verify(registry)])),
+      subchains: Object.fromEntries(Object.entries(allChains()).map(([k, ch]) => [k, ch.verify(registry, validators)])),
+      validators: { set: validators.length, quorum: Math.ceil((validators.length * 2) / 3) },
     };
   }
   if (p === "/api/public/leaderboard" && req.method === "GET") {
