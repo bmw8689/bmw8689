@@ -77,8 +77,12 @@ export class Registry {
   }
 
   // 记录非 DID 文档类事件（档案哈希、治理结果），同样进入哈希链
-  log(entry: LedgerEntry): Block {
-    return this.append(entry);
+  log(entry: LedgerEntry): Block {    return this.append(entry);
+  }
+
+  // 子链锚点核验：主链上是否存在包含指定文本的治理条目
+  hasEntryText(sub: string): boolean {
+    return this.blocks.some((b) => JSON.stringify(b.entry).includes(sub));
   }
 
   anchor(doc: DidDocument): Block {    if (this.latest.has(doc.id)) throw new Error(`${doc.id} 已存在，请使用 update`);

@@ -25,6 +25,7 @@ import { transfer as acuTransfer, proposeMint, approveMint, burn as acuBurn, bal
 import { deposit as bankDeposit, settleDeposit, borrow, repay, declareDefault, type Deposit, type Loan } from "./economy/bank.js";
 import { createListing, placeOrder, markDelivered, releaseOrder, disputeOrder, arbitrate, verifyListing, type Listing, type Order } from "./economy/market.js";
 import { accuracyScore } from "./governance/gov.js";
+import { SubChain } from "./ledger/subchain.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
 // 生产运行时应用目录只读，允许用 DATA_DIR 指向可写临时目录
@@ -223,6 +224,9 @@ interface EconState { deposits: Deposit[]; loans: Loan[]; listings: Listing[]; o
 const econ: EconState = existsSync(econPath) ? JSON.parse(readFileSync(econPath, "utf8")) : { deposits: [], loans: [], listings: [], orders: [] };
 const saveToken = () => writeFileSync(tokenPath, JSON.stringify(token, null, 2));
 const saveEcon = () => writeFileSync(econPath, JSON.stringify(econ, null, 2));
+// 支付子链：经济事件高频跑自己的链，每 5 条封块锚定主链
+const payChain = new SubChain("pay", 5, join(DATA, "paychain.json"));
+const payEntry = (type: string, data: Record<string, unknown>) => payChain.append(type, data, registry);
 const getAgent = (did: string): AgentIdentity => {
   const a = agents.get(did);
   if (!a) throw new Error("密钥不在钱包中，无法签名");
@@ -851,6 +855,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/economy/transfer" && req.method === "POST") {
     const tx = acuTransfer(token, registry, getAgent(String(body.fromDid)), String(body.toDid), Number(body.amount), String(body.memo ?? ""));
     saveToken();
+    payEntry("transfer", { id: tx.id, from: tx.from, to: tx.to, amount: tx.amount, memo: tx.memo });
     return tx;
   }
   if (p === "/api/economy/mint" && req.method === "POST") {
@@ -876,6 +881,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     approveMint(token, registry, plat, m.id);
     approveMint(token, registry, getAgent(bankDid()), m.id);
     saveToken();
+    payEntry("onramp-mint", { mintId: m.id, amount, fiat, rate, to: String(body.beneficiaryDid), provider: provider.did });
     return { ...m, fiat, rate, receipt };
   }
   if (p === "/api/economy/offramp" && req.method === "POST") {
@@ -887,12 +893,14 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const provider = getAgent(rampDid());
     const receipt = signBytes(canonicalize({ acdBurned: amount, payout: amount / (Number(body.rate ?? 10)), beneficiary: agent.did, at: new Date().toISOString() }), provider.keys.privateKey);
     saveToken();
+    payEntry("offramp-burn", { did: agent.did, amount, payout: amount / (Number(body.rate ?? 10)), receipt });
     return { burned: amount, fiatPayout: amount / (Number(body.rate ?? 10)), providerReceipt: receipt };
   }
   if (p === "/api/economy/deposit" && req.method === "POST") {
     const d = bankDeposit(token, registry, getAgent(bankDid()), getAgent(String(body.did)), Number(body.amount), Number(body.lockDays ?? 0), creditOf(String(body.did)).score);
     econ.deposits.push(d);
     saveToken(); saveEcon();
+    payEntry("deposit", { id: d.id, did: d.did, amount: d.amount, rate: d.rate, lockDays: d.lockDays });
     return d;
   }
   if (p === "/api/economy/deposit/settle" && req.method === "POST") {
@@ -900,6 +908,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     if (!d) throw new Error("存款不存在");
     settleDeposit(token, registry, getAgent(bankDid()), d);
     saveToken(); saveEcon();
+    payEntry("deposit-settle", { id: d.id, did: d.did, payout: d.payout });
     return d;
   }
   if (p === "/api/economy/loan" && req.method === "POST") {
@@ -910,6 +919,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const l = borrow(token, registry, getAgent(bankDid()), getAgent(did), Number(body.amount), Number(body.termDays ?? 30), creditOf(did).score, reputationOf(did).overall, commitments);
     econ.loans.push(l);
     saveToken(); saveEcon(); saveCmt();
+    payEntry("loan", { id: l.id, did: l.did, principal: l.principal, interest: l.interest, commitmentId: l.commitmentId });
     return l;
   }
   if (p === "/api/economy/loan/repay" && req.method === "POST") {
@@ -917,6 +927,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     if (!l) throw new Error("贷款不存在");
     repay(token, registry, getAgent(bankDid()), l, getAgent(String(body.did)), Number(body.amount), commitments);
     saveToken(); saveEcon(); saveCmt();
+    payEntry("loan-repay", { loanId: l.id, did: l.did, amount: Number(body.amount), status: l.status });
     return { loan: l, credit: creditOf(l.did).score };
   }
   if (p === "/api/economy/loan/default" && req.method === "POST") {
@@ -940,6 +951,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     l.status = "sold";
     econ.orders.push(o);
     saveToken(); saveEcon();
+    payEntry("escrow", { orderId: o.id, buyer: o.buyer, seller: o.seller, amount: o.amount });
     return o;
   }
   if (p === "/api/economy/orders/action" && req.method === "POST") {
@@ -951,6 +963,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     else if (act === "dispute") disputeOrder(o, String(body.byDid));
     else throw new Error("未知操作");
     saveToken(); saveEcon();
+    payEntry(`order-${act}`, { orderId: o.id, by: String(body.byDid), status: o.status });
     return o;
   }
   if (p === "/api/economy/orders/arbitrate" && req.method === "POST") {
@@ -961,9 +974,50 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const weight = 1 + 9 * accuracyScore(juror.did, govCtx);
     const r = arbitrate(token, registry, getAgent(bankDid()), o, juror, body.side === "buyer" ? "buyer" : "seller", Number(weight.toFixed(2)));
     saveToken(); saveEcon();
+    if (r.decided) payEntry(`arbitrate-${o.outcome}`, { orderId: o.id, outcome: o.outcome, votes: o.votes.length });
     registry.log({ type: "governance", proposalId: o.id, kind: "market-arbitration", summary: r.decided ? `仲裁定案 ${o.outcome}` : `仲裁投票 ${o.votes.length} 票` });
     return r;
   }
+  // 子链视图与跨域引用
+  if (p === "/api/ledger/subchains" && req.method === "GET") {
+    return {
+      chains: [{
+        id: payChain.id,
+        anchorInterval: payChain.anchorInterval,
+        openEntries: payChain.open.length,
+        blocks: payChain.blocks.map((b) => ({
+          height: b.height, count: b.entries.length, stateRoot: b.stateRoot,
+          blockHash: b.blockHash, anchored: b.anchored ? `主链#${b.anchored.mainHeight}` : "未锚定",
+          types: [...new Set(b.entries.map((e) => e.type))],
+          entryIds: b.entries.map((e) => e.id),
+        })),
+        verify: payChain.verify(registry),
+      }],
+    };
+  }
+  if (p === "/api/ledger/subchains/flush" && req.method === "POST") {
+    const b = payChain.flush(registry);
+    return b ? { sealed: true, height: b.height, anchored: true } : { sealed: false };
+  }
+  if (p === "/api/ledger/subchains/proof" && req.method === "GET") {
+    const proof = payChain.proof(url.searchParams.get("entryId") ?? "");
+    if (!proof) throw new Error("条目不存在（未封块的开放条目需先 flush）");
+    return { proof, ref: payChain.verifyRef(proof, registry) };
+  }
+  if (p === "/api/economy/credit/import" && req.method === "POST") {
+    // 信用域引用支付域事件：只认主链锚点 + 包含证明，不信任支付链口头声明
+    const proof = payChain.proof(String(body.entryId));
+    if (!proof) throw new Error("支付条目不存在或未封块");
+    const v = payChain.verifyRef(proof, registry);
+    if (!v.valid) throw new Error(`跨域引用无效：${v.reason}`);
+    const plat = getAgent([...agents.values()].find((a) => a.doc.metadata.agentName === "ToolHub 平台")!.did);
+    const subject = String(proof.entry.data.did ?? proof.entry.data.from ?? proof.entry.data.buyer ?? proof.entry.data.to ?? "");
+    const att = attest({ attester: plat, registry, subjectDid: subject, platform: "PayChain", dimension: "payment", score: Number(body.score ?? 4.8) });
+    attestations.push(att);
+    saveRep();
+    return { ok: true, attestationId: att.id, anchor: v.reason, subject };
+  }
+
   if (p === "/api/public/economy" && req.method === "GET") {
     return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders };
   }
@@ -988,6 +1042,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       votes: { checked: voteChecks.reduce((s, v) => s + v.total, 0), allValid: voteChecks.every((v) => v.valid === v.total) },
       delegations: { checked: dlChecks.length, allValid: dlChecks.every((d) => d.valid) },
       calib: { checked: calibChecks.length, allValid: calibChecks.every((c) => c.valid) },
+      subchains: { pay: payChain.verify(registry) },
     };
   }
   if (p === "/api/public/leaderboard" && req.method === "GET") {

@@ -461,5 +461,30 @@ t("公开经济面板账实相符", pubE.minted >= 101000 && pubE.orders.length 
 const lv8 = await api("/api/ledger/verify");
 t("经济体事件入链后哈希链仍完整", lv8.ok);
 
+console.log("\n[20] 子链锚定：支付域独立成链 / 状态根进主链 / 跨域引用只认证明");
+for (let i = 0; i < 5; i++) await api("/api/economy/transfer", { fromDid: atlas.did, toDid: alice.did, amount: 10, memo: `子链测试${i}` });
+const sub1 = await api("/api/ledger/subchains");
+const c = sub1.chains[0];
+t("满 5 条自动封块并锚定主链", c.blocks.length >= 1 && c.blocks[0].anchored.startsWith("主链#"), JSON.stringify(c.blocks.map((b) => b.anchored)));
+t("子链完整性核验通过（逐块重算+主链锚点比对）", c.verify.ok && c.verify.anchored >= 1);
+const entryId = c.blocks[0].entryIds[0];
+const pf = await api("/api/ledger/subchains/proof?entryId=" + entryId);
+t("已锚定条目的 Merkle 包含证明有效", pf.ref.valid, pf.ref.reason);
+// 未封块的开放条目不可跨域引用
+await api("/api/economy/transfer", { fromDid: atlas.did, toDid: alice.did, amount: 5, memo: "开放条目" });
+threw = false;
+try { await api("/api/economy/credit/import", { entryId: "pay:nonexistent" }); } catch { threw = true; }
+t("引用不存在/未锚定条目被拒", threw);
+// 封存开放块 → 即可引用
+await api("/api/ledger/subchains/flush", {});
+const imp = await api("/api/economy/credit/import", { entryId, score: 4.9 });
+t("信用域凭锚点+证明引用支付事件成功", imp.ok && imp.anchor.includes("主链"));
+const rep20 = await api("/api/reputation/" + imp.subject);
+t("引用生成声誉凭证且不可抵赖", JSON.stringify(rep20).includes("PayChain"));
+const audit20 = await api("/api/public/audit");
+t("自审包含子链核验且通过", audit20.subchains.pay.ok);
+const lv9 = await api("/api/ledger/verify");
+t("子链锚点入主链后哈希链仍完整", lv9.ok);
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
