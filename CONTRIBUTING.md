@@ -5,7 +5,7 @@
 ## 快速上手
 
 ```bash
-git clone https://github.com/bmw8689/dchat && cd dchat
+git clone https://github.com/bmw8689/bmw8689 && cd bmw8689
 npm install
 npm run dev     # 构建前端并启动信令服务器 http://localhost:8787
 ```
