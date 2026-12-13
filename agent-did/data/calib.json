@@ -1,0 +1,76 @@
+[
+  {
+    "id": "calib:536fe4ee8c38a76c56812e2b7d129e6f5d8901a67ea1cc0314c3fe83a3357ed1",
+    "question": "下周注册数是否超过10？",
+    "creator": "did:agi:734581a688e125a68535ddbad5a66ae6",
+    "resolver": "did:agi:73b77ac647eb744e03765b627871c060",
+    "createdAt": "2026-12-13T14:27:55.541Z",
+    "resolveBy": "2026-12-13T14:37:55.541Z",
+    "predictions": [
+      {
+        "did": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "probability": 0.9,
+        "timestamp": "2026-12-13T14:27:55.544Z",
+        "proof": {
+          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
+          "signatureValue": "YKPUA9+z68pABzUo5LsDxdODcLdVyVJJjuSB+NMdKHYyDPBdf66lPy18pCUxSSXYf7w/4XEQXD12Qkf7JgxuDg=="
+        },
+        "brier": 0.01,
+        "correct": true
+      },
+      {
+        "did": "did:agi:73b77ac647eb744e03765b627871c060",
+        "probability": 0.1,
+        "timestamp": "2026-12-13T14:27:55.546Z",
+        "proof": {
+          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
+          "signatureValue": "M03AEgRbb8DgCtx1DeA/wh88E7twyeARSik/6WDN5PlEe7bsjQplVO6/ihSgKOyqU186Pui24QEC+3paQie3Cw=="
+        },
+        "brier": 0.81,
+        "correct": false
+      }
+    ],
+    "proof": {
+      "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
+      "signatureValue": "IJb+3Ur6vvpRDog5tqj8h73oED+3T3MsC/EmcjdaWNB+CLq5Ym+b7cU1g5lSGuEAPn9w3a/8EXeI/+5taIwYDQ=="
+    },
+    "resolveProof": {
+      "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
+      "signatureValue": "caG5EFn344hsSJnAS+aFnwaGLc4W94xD/4mfnfKYTWrotblnh73MrbteF63jLPgv9xBEpuCsxv+jPqx6ZrqjCw=="
+    },
+    "outcome": 1,
+    "evidence": "链上数据：注册 14 个",
+    "resolvedAt": "2026-12-13T14:27:55.549Z"
+  },
+  {
+    "id": "calib:b7a4121fa6ba93ab9a177f84fe6e0bb39e3408077f50af6b9ffc5253f810f909",
+    "question": "孤立问题？",
+    "creator": "did:agi:734581a688e125a68535ddbad5a66ae6",
+    "resolver": "did:agi:73b77ac647eb744e03765b627871c060",
+    "createdAt": "2026-12-13T14:27:55.571Z",
+    "resolveBy": "2026-12-13T14:37:55.571Z",
+    "predictions": [
+      {
+        "did": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "probability": 0.99,
+        "timestamp": "2026-12-13T14:27:55.574Z",
+        "proof": {
+          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
+          "signatureValue": "6ujalITRFt2C73d0LKyO9PyAkp++Z4r9jv4BQK/kB5RHhsueAV14uvybzUBZY7M5XZYF+ftO+3L0IS06lNOZCw=="
+        }
+      }
+    ],
+    "proof": {
+      "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
+      "signatureValue": "ktFJ3Dwgys9KxhrFKnlp4wCoBVJ38wa7kFDBQEig3Q/LHfBteLEH6HChLCdNg57taCTNm3uf7OfPiP81RlzoCQ=="
+    },
+    "resolveProof": {
+      "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
+      "signatureValue": "vmrOVmd3thCRyDgrTgKUybK/6/qG6IaWl11U9h3u9puB9pD+IeO+Y81m7QVUh0+ArMDPqeDolQ5mjhwphVs9DQ=="
+    },
+    "outcome": 1,
+    "evidence": "是",
+    "resolvedAt": "2026-12-13T14:27:55.576Z",
+    "voided": true
+  }
+]

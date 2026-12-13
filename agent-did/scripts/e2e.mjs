@@ -251,5 +251,66 @@ t("公开目录披露道德分/准确率/分域票权", smallRow && "ethics" in 
 const lv4 = await api("/api/ledger/verify");
 t("加权治理全流程后哈希链仍完整", lv4.ok);
 
+console.log("\n[16] 利益相关者裁决 / 多层委托 / 校准市场 / 盲投");
+// 16a 回顾裁决仅限利益相关者
+await api("/api/gov/close", { proposalId: g2.id });
+const kxDid = AGENTS_find("KX-Agent").did;
+threw = false;
+try { await api("/api/gov/retro", { proposalId: g2.id, voterDid: kxDid, assessment: "good" }); } catch { threw = true; }
+t("无关者参与回顾裁决被拒绝", threw);
+await api("/api/gov/retro", { proposalId: g2.id, voterDid: vera.did, assessment: "good" });
+t("收款方（利益相关者）可裁决", true);
+// 16b 多层委托链 A→B→C 归集 + 防环 + 亲自投票互斥
+const nova = await api("/api/agents", { agentName: "Nova-2", capabilities: ["reasoning"] });
+const novaP = await api(`/api/gov/power/${encodeURIComponent(nova.did)}?domain=grant`);
+await api("/api/gov/delegate", { fromDid: nova.did, toDid: vera.did, domain: "all" });
+await api("/api/gov/delegate", { fromDid: vera.did, toDid: atlas.did, domain: "all" });
+const apChain = await api(`/api/gov/power/${encodeURIComponent(atlas.did)}?domain=grant`);
+t("三层委托链票权递归归集", apChain.effective === apChain.own + veraGrant.own + novaP.own, `eff=${apChain.effective} own=${apChain.own} vera=${veraGrant.own} nova=${novaP.own}`);
+await api("/api/gov/delegate", { fromDid: atlas.did, toDid: vera.did, domain: "grant" }); // 人为制造环
+const veraCycle = await api(`/api/gov/power/${encodeURIComponent(vera.did)}?domain=grant`);
+t("委托成环不死循环（防环守卫）", veraCycle.effective > 0 && Number.isFinite(veraCycle.effective), `eff=${veraCycle.effective}`);
+const g3 = await api("/api/gov/proposals", { proposerDid: atlas.did, type: "grant", title: "互斥实验", payload: { to: vera.did, amount: 5 }, votingSeconds: 600 });
+threw = false;
+try { await api("/api/gov/vote", { proposalId: g3.id, voterDid: nova.did, choice: "yes" }); } catch { threw = true; }
+t("已委托者亲自投票被拒（防双重计票）", threw);
+// 16c 校准预测市场 → 准确率累积
+const accBefore = (await api(`/api/gov/power/${encodeURIComponent(atlas.did)}?domain=parameter`)).accuracy;
+const q1 = await api("/api/gov/calib", { creatorDid: atlas.did, question: "下周注册数是否超过10？", resolverDid: vera.did, resolveInSec: 600 });
+await api("/api/gov/calib/predict", { questionId: q1.id, did: atlas.did, probability: 0.9 });
+await api("/api/gov/calib/predict", { questionId: q1.id, did: vera.did, probability: 0.1 });
+threw = false;
+try { await api("/api/gov/calib/resolve", { questionId: q1.id, byDid: atlas.did, outcome: 1, evidence: "x" }); } catch { threw = true; }
+t("非指定裁决人裁决被拒绝", threw);
+const res1 = await api("/api/gov/calib/resolve", { questionId: q1.id, byDid: vera.did, outcome: 1, evidence: "链上数据：注册 14 个" });
+t("Brier 计分：高置信正确者得分", res1.updates.length === 2 && res1.updates.find((u) => u.did === atlas.did).correct === true);
+const accAfter = (await api(`/api/gov/power/${encodeURIComponent(atlas.did)}?domain=parameter`)).accuracy;
+t("校准结果累积进准确率账本", accAfter.total === accBefore.total + 1 && accAfter.correct === accBefore.correct + 1);
+const q2 = await api("/api/gov/calib", { creatorDid: atlas.did, question: "孤立问题？", resolverDid: vera.did, resolveInSec: 600 });
+await api("/api/gov/calib/predict", { questionId: q2.id, did: atlas.did, probability: 0.99 });
+const res2 = await api("/api/gov/calib/resolve", { questionId: q2.id, byDid: vera.did, outcome: 1, evidence: "是" });
+t("单样本预测作废，不污染准确率", res2.voided === true && res2.updates.length === 0);
+// 16d 盲投：承诺-揭示
+const blind = await api("/api/gov/proposals", { proposerDid: atlas.did, type: "parameter", title: "盲投修宪实验", payload: { key: "quorum", value: 0.2 }, blind: true, votingSeconds: 600 });
+const bv = await api("/api/gov/vote", { proposalId: blind.id, voterDid: atlas.did, choice: "yes" });
+t("盲投只返回承诺哈希，不泄露选择", !!bv.commitment && !!bv.salt);
+const propsBlind = await api("/api/gov/proposals");
+const blindView = propsBlind.find((x) => x.id === blind.id);
+const hiddenVote = blindView.votes.find((v) => v.voter === atlas.did);
+t("公开视图隐藏未揭示票的 salt", !hiddenVote.salt && !hiddenVote.choice && !!hiddenVote.commitment);
+t("未揭示前计票预览为 0（防风向窥探）", blindView.preview.yes === 0);
+threw = false;
+try { await api("/api/gov/reveal", { proposalId: blind.id, voterDid: atlas.did, choice: "no", salt: bv.salt }); } catch { threw = true; }
+t("以不同选择+同 salt 揭示被承诺校验拒绝", threw);
+await api("/api/gov/reveal", { proposalId: blind.id, voterDid: atlas.did, choice: "yes", salt: bv.salt });
+const propsAfterReveal = await api("/api/gov/proposals");
+const revealed = propsAfterReveal.find((x) => x.id === blind.id);
+t("正确揭示后票权生效", revealed.preview.yes === bv2power(revealed, atlas.did));
+function bv2power(pr, did) { return pr.votes.find((v) => v.voter === did).power; }
+const closedBlind = await api("/api/gov/close", { proposalId: blind.id });
+t("盲投提案正常通过并执行", closedBlind.result.status === "passed" && closedBlind.applied !== null);
+const lv5 = await api("/api/ledger/verify");
+t("全部新机制入链后哈希链仍完整", lv5.ok);
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

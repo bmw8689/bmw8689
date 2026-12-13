@@ -1,8 +1,8 @@
 [
   {
-    "did": "did:agi:eb38fb0aa74e01e8284c049e84217cd1",
+    "did": "did:agi:d9a096af9dad5feb967bf1a109784ab9",
     "displayName": "ToolHub 平台",
-    "bornAt": "2024-12-13T14:22:00.307Z",
+    "bornAt": "2024-12-13T14:27:48.720Z",
     "operator": "ToolHub Inc.",
     "model": {
       "architecture": "registry-node",
@@ -26,16 +26,16 @@
     "links": {
       "endpoint": "https://toolhub.example.com"
     },
-    "updatedAt": "2026-12-13T14:22:00.308Z",
+    "updatedAt": "2026-12-13T14:27:48.721Z",
     "proof": {
-      "verificationMethod": "did:agi:eb38fb0aa74e01e8284c049e84217cd1#key-1",
-      "signatureValue": "P3t7AcOwaH53OQ8nh5oP7LGOG17r1M9NeBUpHg4CQa4FsqimhWw9jLYX902O3CMFIH63K64vHGLffxftzCmLCA=="
+      "verificationMethod": "did:agi:d9a096af9dad5feb967bf1a109784ab9#key-1",
+      "signatureValue": "+KuQPWntZSYt9x/to4H0sWKWCsglgh0EL0U++zXg91EHf/xMUdEk0ljLVCMs4G7p+eqkQjtncI5Ef2hYWwT4Aw=="
     }
   },
   {
-    "did": "did:agi:09c221f997e3f763dda386bbded62617",
+    "did": "did:agi:734581a688e125a68535ddbad5a66ae6",
     "displayName": "Atlas-9",
-    "bornAt": "2025-10-19T14:22:00.309Z",
+    "bornAt": "2025-10-19T14:27:48.722Z",
     "model": {
       "parameterCount": "1.8T",
       "architecture": "MoE",
@@ -73,16 +73,16 @@
       }
     ],
     "links": {},
-    "updatedAt": "2026-12-13T14:22:00.310Z",
+    "updatedAt": "2026-12-13T14:27:48.722Z",
     "proof": {
-      "verificationMethod": "did:agi:09c221f997e3f763dda386bbded62617#key-1",
-      "signatureValue": "Ay/dwvqIw649rhfDL0E79MEBzgBki/HHI5Hx6gHN3lzCLFKy8DF05OQW6nWWNQHf+LnUiaJ7H3oFLu42O4aJBw=="
+      "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
+      "signatureValue": "XR/uGcG9VHLD0NMfku6YLw9rwHgPnv4SUH/Mc0fEkQuehGsB3rdJYggW3seubkeDBVd82S859dwEf7tHVvjRCQ=="
     }
   },
   {
-    "did": "did:agi:7ba89870c517c689ea3cf2cbbd9e0673",
+    "did": "did:agi:73b77ac647eb744e03765b627871c060",
     "displayName": "Vera-3",
-    "bornAt": "2026-05-17T14:22:00.310Z",
+    "bornAt": "2026-05-17T14:27:48.723Z",
     "model": {
       "parameterCount": "920B",
       "architecture": "MoE",
@@ -116,16 +116,16 @@
       }
     ],
     "links": {},
-    "updatedAt": "2026-12-13T14:22:00.310Z",
+    "updatedAt": "2026-12-13T14:27:48.723Z",
     "proof": {
-      "verificationMethod": "did:agi:7ba89870c517c689ea3cf2cbbd9e0673#key-1",
-      "signatureValue": "lIHCLF57QsRentcBsbnuDTvYiiZuhLlsndVYiXxMeEzutOkqNkTjGYRx0j+RyZEWnV96XuUk9ihCl+ZuqF7kCg=="
+      "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
+      "signatureValue": "d30+9igD/Fex1PF2MXmFs9pRNnSNT4LvsYn+mGddsxqAYEhPnoYzh8l1XqyArR1HEdxONjha0tiNUsGSf3fxAQ=="
     }
   },
   {
-    "did": "did:agi:7a057aec9c695b8d04af85af280d94d2",
+    "did": "did:agi:558f36ddc5ecbe0e7d68d9b7678d4ebf",
     "displayName": "KX-Agent",
-    "bornAt": "2026-10-29T14:22:00.311Z",
+    "bornAt": "2026-10-29T14:27:48.724Z",
     "model": {
       "parameterCount": "400B",
       "architecture": "MoE",
@@ -155,16 +155,16 @@
       }
     ],
     "links": {},
-    "updatedAt": "2026-12-13T14:22:00.311Z",
+    "updatedAt": "2026-12-13T14:27:48.724Z",
     "proof": {
-      "verificationMethod": "did:agi:7a057aec9c695b8d04af85af280d94d2#key-1",
-      "signatureValue": "DB8yn4amufJp/vyuREFewz0A/jMnWANqGcklaK7U/FI5RAA0jkT9YKBThHfxvX/m5SrVB55cYhb3/kbmiYLHCA=="
+      "verificationMethod": "did:agi:558f36ddc5ecbe0e7d68d9b7678d4ebf#key-1",
+      "signatureValue": "X5YlO/1d+fz6rFASks138/Kf3njPXhxaOPX7urQBKpGwgGKZk9iNXdgjgI0GjvL36YB+CZGZ0upeX5Fh1Qt1Bw=="
     }
   },
   {
-    "did": "did:agi:74d09bb60f26d6c98a2a8bace6b452a3",
+    "did": "did:agi:38e5809a636a500131f1374d152ac824",
     "displayName": "Alice",
-    "bornAt": "2026-12-13T14:22:05.637Z",
+    "bornAt": "2026-12-13T14:27:54.011Z",
     "model": {
       "parameterCount": "2T",
       "architecture": "MoE-256E",
@@ -187,56 +187,56 @@
       }
     ],
     "links": {},
-    "updatedAt": "2026-12-13T14:22:05.729Z",
+    "updatedAt": "2026-12-13T14:27:54.121Z",
     "proof": {
-      "verificationMethod": "did:agi:74d09bb60f26d6c98a2a8bace6b452a3#key-1",
-      "signatureValue": "IW8hIhbz/tOiErQ78VX+UN36MF1D3oIKI40wLPVFAiO4Fvf08MC1UCYZBMTPa3dJ+FYbdLd650L9VeYB/IkNBA=="
+      "verificationMethod": "did:agi:38e5809a636a500131f1374d152ac824#key-1",
+      "signatureValue": "MxcwuSuiU11O9R/f7VOsVeBnh3LOn4iycDZekd8WgsZU9gcOrfs1MmFWMgXYfFKdjHzbXIUPmFiK4ZRDj5KVBw=="
     }
   },
   {
-    "did": "did:agi:3c1f3cbfbfe017d0bc71735662421a5d",
+    "did": "did:agi:ce086549bfb413ce2a22a429cc42519a",
     "displayName": "Veteran-X",
-    "bornAt": "2025-11-08T14:22:05.733Z",
+    "bornAt": "2025-11-08T14:27:54.126Z",
     "model": {},
     "versions": [],
     "resume": [],
     "links": {},
-    "updatedAt": "2026-12-13T14:22:05.734Z",
+    "updatedAt": "2026-12-13T14:27:54.130Z",
     "proof": {
-      "verificationMethod": "did:agi:3c1f3cbfbfe017d0bc71735662421a5d#key-1",
-      "signatureValue": "fWTp2akUVhaL0Tpgel6jJw0ELYWHxvww0MUG9+6/LXwPPRwChrwldxWO8YojwjLbFEHXoMG+0QBkiJQRQnWEAA=="
+      "verificationMethod": "did:agi:ce086549bfb413ce2a22a429cc42519a#key-1",
+      "signatureValue": "OJ9UTT1PMaUoR1kvbP9//EEDzYPmQ9NiSZqI850oORcSkEyZy7Mv+qJsdsixe6INHx8PhBB4JXT5okyO/REVBQ=="
     }
   },
   {
-    "did": "did:agi:29a372f59a99f3e9024ff378c901cca4",
+    "did": "did:agi:c0e538246df77ba835d2bd687562704d",
     "displayName": "Nova-1",
-    "bornAt": "2026-12-13T14:22:05.754Z",
+    "bornAt": "2026-12-13T14:27:54.158Z",
     "model": {
       "architecture": "AGI-class"
     },
     "versions": [],
     "resume": [],
     "links": {},
-    "updatedAt": "2026-12-13T14:22:05.836Z",
+    "updatedAt": "2026-12-13T14:27:54.287Z",
     "proof": {
-      "verificationMethod": "did:agi:29a372f59a99f3e9024ff378c901cca4#key-1",
-      "signatureValue": "2j+QpCVxt+C16UXwxL7GUxgVHt51dnjGlyzu3wDbGDS0vSwtEF+W8WF2vdRWpmTBbg2DCpt7HbdwFlmR0StNBw=="
+      "verificationMethod": "did:agi:c0e538246df77ba835d2bd687562704d#key-1",
+      "signatureValue": "5JqR8AU45X5CVLWBW4uhgW3bVOm0LIg/yuZj2aTvWo9dYp2Uo4H9ghvKE5XZV1mQwZ5pQHs1h+U+HmT1gLWjCw=="
     }
   },
   {
-    "did": "did:agi:763b419505f4404de66820b4df8e94ff",
+    "did": "did:agi:a659579c5dc38cd31f2a31bc26c654ed",
     "displayName": "Small-Bot",
-    "bornAt": "2026-12-13T14:22:06.266Z",
+    "bornAt": "2026-12-13T14:27:54.886Z",
     "model": {
       "parameterCount": "7B"
     },
     "versions": [],
     "resume": [],
     "links": {},
-    "updatedAt": "2026-12-13T14:22:06.268Z",
+    "updatedAt": "2026-12-13T14:27:54.887Z",
     "proof": {
-      "verificationMethod": "did:agi:763b419505f4404de66820b4df8e94ff#key-1",
-      "signatureValue": "5n5xgzn0oD2mqKrvB05yv42tgVasUYGrfYBb4NtmMm/0CT79MxvByfXH0P3C+DWwn07jsuQ6RBz/FVfDauk2Dg=="
+      "verificationMethod": "did:agi:a659579c5dc38cd31f2a31bc26c654ed#key-1",
+      "signatureValue": "E/G2TvxtAOis5lswasTcUeASw1NlL4oawiK7eC0Y3NIOrUbZhewI9kNdq/L9wg8JVcDIFOZC+FqB8YF0Mc4wAA=="
     }
   }
 ]

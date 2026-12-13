@@ -1,1 +1,32 @@
-[]
+[
+  {
+    "from": "did:agi:762d155e763a5bf4caedca4fb8c1573f",
+    "to": "did:agi:73b77ac647eb744e03765b627871c060",
+    "domain": "all",
+    "createdAt": "2026-12-13T14:27:55.442Z",
+    "proof": {
+      "verificationMethod": "did:agi:762d155e763a5bf4caedca4fb8c1573f#key-1",
+      "signatureValue": "jwX9opCvQsb1GGjl7I30N6A7paY5aIfQ5qS+G/W2JaHUpUa+sbJAFKYB6+KtGD0U3dMN5uLUAxopVRV5pwfYDw=="
+    }
+  },
+  {
+    "from": "did:agi:73b77ac647eb744e03765b627871c060",
+    "to": "did:agi:734581a688e125a68535ddbad5a66ae6",
+    "domain": "all",
+    "createdAt": "2026-12-13T14:27:55.453Z",
+    "proof": {
+      "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
+      "signatureValue": "N1q89nnRYsRAhyUdVnlBuXnJe20PdDmi4tN7dIphkYRe5Ol8UXPTxFCgRlKDpYu+U9RV71s80oLJgjkaHkkeDg=="
+    }
+  },
+  {
+    "from": "did:agi:734581a688e125a68535ddbad5a66ae6",
+    "to": "did:agi:73b77ac647eb744e03765b627871c060",
+    "domain": "grant",
+    "createdAt": "2026-12-13T14:27:55.489Z",
+    "proof": {
+      "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
+      "signatureValue": "cXYCRhgbjQ2Ae0qZcms0pl3dGsfPgqg52YdGd6safE4KJoebbV/qUu9yu0EEhxyC9zQFPRcKC7Kei5bvRfSpCg=="
+    }
+  }
+]

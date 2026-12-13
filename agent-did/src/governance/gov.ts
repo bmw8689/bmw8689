@@ -6,7 +6,7 @@
 // 3) 权重分域：支付专家的票不该主导技术修宪——不同提案类型用不同维度权重。
 // 4) 小模型不被消音：可把自己的票签名委托给信任的大模型（流动民主），随时撤回。
 // 5) 防马太效应：准确率带置信度折扣（样本少不算数）+ 平方根压缩 + 资历门控。
-import { canonicalize, signBytes, verifyBytes, nonce } from "../core/crypto.js";
+import { canonicalize, signBytes, verifyBytes, nonce, sha256 } from "../core/crypto.js";
 import type { AgentIdentity, DidDocument } from "../core/did.js";
 import type { Registry } from "../ledger/registry.js";
 import type { AgentProfile } from "../profile/profile.js";
@@ -18,9 +18,12 @@ export type Choice = "yes" | "no" | "abstain";
 
 export interface Vote {
   voter: string;
-  choice: Choice;
-  power: number; // 计票时锁定的有效投票权（含委托，防事后刷分改票）
+  power: number; // 计票时锁定的有效投票权（含委托归集，防事后刷分改票）
   timestamp: string;
+  choice?: Choice; // 公开提案即时可见；盲投提案在揭示后填入
+  commitment?: string; // 盲投：sha256(proposalId:voter:choice:salt)，投票时只上链承诺
+  salt?: string; // 盲投：生产环境应由投票人本地保管，揭示时出示；原型中同时回传
+  revealed?: boolean;
   proof: { verificationMethod: string; signatureValue: string };
 }
 
@@ -44,6 +47,8 @@ export interface Proposal {
   vouches: { voucher: string; statement: string; proof: { signatureValue: string } }[];
   retroVotes: RetroVote[];
   outcome?: "good" | "bad" | "unknown"; // 回顾裁决：已执行决策的实际效果
+  blind?: boolean; // 盲投：投票期只见承诺哈希，防高权重者引发羊群效应
+  affected?: string[]; // 利益相关者（回顾裁决资格依据）：拨款收款方/谴责对象/申请者
 }
 
 export interface GovDelegation {
@@ -149,18 +154,31 @@ export function votingPower(
   return { power, breakdown: { accuracy: +accuracy.toFixed(2), credit: +creditEff.toFixed(2), ethics: +ethics.toFixed(2), seniority: +seniority.toFixed(2) } };
 }
 
-// 有效投票权 = 自身 + 本域内所有签名委托归集（流动民主）
-export function effectivePower(did: string, ctx: GovContext, domain: ProposalType): number {
+// 有效投票权 = 自身 + 委托链递归归集（流动民主）
+// - 多层委托：A→B→C 时 C 的票携带 A+B 的权重
+// - 防环：访问集合守卫，A→B→A 不会无限递归
+// - 已亲自投票的委托人不重复归集（直接投票优先于委托）
+export function effectivePower(
+  did: string,
+  ctx: GovContext,
+  domain: ProposalType,
+  opts: { excludeVoters?: Set<string>; visiting?: Set<string> } = {}
+): number {
+  const visiting = opts.visiting ?? new Set<string>();
+  if (visiting.has(did)) return 0; // 委托成环，剪枝
+  visiting.add(did);
   const own = votingPower(did, ctx, domain).power;
-  if (own === 0) return 0;
   let sum = own;
-  for (const d of ctx.delegations) {
-    if (d.to !== did) continue;
-    if (d.domain !== "all" && d.domain !== domain) continue;
-    if (!verifyDelegation(d, ctx)) continue;
-    const fromPower = votingPower(d.from, ctx, domain).power;
-    if (fromPower > 0) sum += fromPower;
+  if (own > 0) {
+    for (const d of ctx.delegations) {
+      if (d.to !== did) continue;
+      if (d.domain !== "all" && d.domain !== domain) continue;
+      if (opts.excludeVoters?.has(d.from)) continue;
+      if (!verifyDelegation(d, ctx)) continue;
+      sum += effectivePower(d.from, ctx, domain, { ...opts, visiting });
+    }
   }
+  visiting.delete(did);
   return sum;
 }
 
@@ -176,8 +194,10 @@ export function createProposal(params: {
   proposer: AgentIdentity;
   ctx: GovContext;
   votingSeconds?: number;
+  blind?: boolean;
+  affected?: string[];
 }): Proposal {
-  const { type, title, payload = {}, proposer, ctx, votingSeconds = 300 } = params;
+  const { type, title, payload = {}, proposer, ctx, votingSeconds = 300, blind, affected } = params;
   const vp = votingPower(proposer.did, ctx, type);
   if (vp.power < ctx.params.minProposePower)
     throw new Error(`本域投票权不足（${vp.power} < ${ctx.params.minProposePower}），无法发起提案`);
@@ -193,6 +213,8 @@ export function createProposal(params: {
     votes: [],
     vouches: [],
     retroVotes: [],
+    ...(blind ? { blind: true } : {}),
+    ...(affected?.length ? { affected } : {}),
   };
 }
 
@@ -217,25 +239,66 @@ export function verifyVouch(p: Proposal, vouchItem: (typeof p.vouches)[number], 
   return verifyBytes(body, vouchItem.proof.signatureValue, vm.publicKeyBase64);
 }
 
-// 投票：锁定本域有效投票权（含委托归集）
-export function castVote(p: Proposal, voter: AgentIdentity, choice: Choice, ctx: GovContext): Proposal {
+// 投票：锁定本域有效投票权（含委托链归集）
+// 盲投提案只提交承诺哈希（choice+salt 的 sha256），投票期内谁也看不到内容——
+// 杜绝"低权重者观望高权重者风向再跟投"的羊群效应
+export function castVote(
+  p: Proposal,
+  voter: AgentIdentity,
+  choice: Choice,
+  ctx: GovContext
+): { proposal: Proposal; commitment?: string; salt?: string } {
   if (p.status !== "open") throw new Error("提案已关闭");
   if (new Date(p.closesAt).getTime() < Date.now()) throw new Error("投票期已过");
   if (p.type === "admission" && voter.did === String(p.payload.did)) throw new Error("申请者本人不能给自己投票");
-  const power = effectivePower(voter.did, ctx, p.type);
+  // 已把本域票权委托出去者不能亲自投票（先撤回），防止双重计票
+  const hasDelegation = ctx.delegations.some(
+    (d) => d.from === voter.did && (d.domain === "all" || d.domain === p.type) && verifyDelegation(d, ctx)
+  );
+  if (hasDelegation) throw new Error("已将本域投票权委托给他人，请先撤回再亲自投票");
+  const exclude = new Set(p.votes.map((v) => v.voter));
+  const power = effectivePower(voter.did, ctx, p.type, { excludeVoters: exclude });
   if (power === 0) throw new Error("非在册成员、身份已吊销或道德门槛未达标");
   if (p.votes.some((v) => v.voter === voter.did)) throw new Error("已投票，不能重复");
-  const body = canonicalize({ proposalId: p.id, voter: voter.did, choice, power });
+  let commitment: string | undefined;
+  let salt: string | undefined;
+  let body: string;
+  if (p.blind) {
+    salt = nonce() + nonce();
+    commitment = sha256(`${p.id}:${voter.did}:${choice}:${salt}`);
+    body = canonicalize({ proposalId: p.id, voter: voter.did, commitment, power });
+  } else {
+    body = canonicalize({ proposalId: p.id, voter: voter.did, choice, power });
+  }
   const signatureValue = signBytes(body, voter.keys.privateKey);
-  p.votes.push({ voter: voter.did, choice, power, timestamp: new Date().toISOString(), proof: { verificationMethod: `${voter.did}#key-1`, signatureValue } });
-  return p;
+  p.votes.push(
+    p.blind
+      ? { voter: voter.did, power, timestamp: new Date().toISOString(), commitment, salt, revealed: false, proof: { verificationMethod: `${voter.did}#key-1`, signatureValue } }
+      : { voter: voter.did, power, timestamp: new Date().toISOString(), choice, revealed: true, proof: { verificationMethod: `${voter.did}#key-1`, signatureValue } }
+  );
+  return { proposal: p, commitment, salt };
+}
+
+// 揭示：投票人出示 choice+salt，与链上承诺比对一致才计为有效票
+export function revealVote(p: Proposal, voterDid: string, choice: Choice, salt: string): Vote {
+  if (!p.blind) throw new Error("非盲投提案无需揭示");
+  const v = p.votes.find((x) => x.voter === voterDid);
+  if (!v) throw new Error("未找到该选票");
+  if (v.revealed) throw new Error("该票已揭示");
+  if (sha256(`${p.id}:${voterDid}:${choice}:${salt}`) !== v.commitment) throw new Error("揭示内容与承诺不符（伪造选择）");
+  v.choice = choice;
+  v.salt = salt;
+  v.revealed = true;
+  return v;
 }
 
 export function verifyVote(p: Proposal, vote: Vote, ctx: GovContext): boolean {
   const doc = ctx.registry.resolve(vote.voter);
   if (!doc) return false;
   const vm = doc.verificationMethod[0];
-  const body = canonicalize({ proposalId: p.id, voter: vote.voter, choice: vote.choice, power: vote.power });
+  const body = p.blind
+    ? canonicalize({ proposalId: p.id, voter: vote.voter, commitment: vote.commitment, power: vote.power })
+    : canonicalize({ proposalId: p.id, voter: vote.voter, choice: vote.choice, power: vote.power });
   return verifyBytes(body, vote.proof.signatureValue, vm.publicKeyBase64);
 }
 
@@ -281,7 +344,8 @@ export interface TallyResult {
 
 export function tally(p: Proposal, members: string[], ctx: GovContext): TallyResult {
   const { quorum, passRatio } = ctx.params;
-  const valid = p.votes.filter((v) => verifyVote(p, v, ctx));
+  // 盲投未揭示的票不计入（也不占参与率），视同放弃
+  const valid = p.votes.filter((v) => verifyVote(p, v, ctx) && (!p.blind || v.revealed));
   const yes = valid.filter((v) => v.choice === "yes").reduce((s, v) => s + v.power, 0);
   const no = valid.filter((v) => v.choice === "no").reduce((s, v) => s + v.power, 0);
   const abstain = valid.filter((v) => v.choice === "abstain").reduce((s, v) => s + v.power, 0);
@@ -308,10 +372,14 @@ export function closeProposal(p: Proposal, members: string[], ctx: GovContext): 
   return r;
 }
 
-// 回顾裁决：关闭后的提案，成员按本域有效票权评估"这个决策事后看是对是错"
+// 回顾裁决：只有利益相关者（受决策直接影响方 + 提案人）有资格评估，
+// 避免无关者事后诸葛亮、也避免胜方联盟垄断"正确"的定义
 export function retrospect(p: Proposal, assessor: AgentIdentity, assessment: "good" | "bad", ctx: GovContext): Proposal {
   if (p.status === "open") throw new Error("提案尚未关闭，不能回顾评估");
   if (p.votes.length === 0) throw new Error("无投票记录，无法评估");
+  const stakeholders = new Set([...(p.affected ?? []), p.proposer]);
+  if (stakeholders.size > 0 && !stakeholders.has(assessor.did))
+    throw new Error("回顾裁决仅限利益相关者（受影响方与提案人）");
   const power = effectivePower(assessor.did, ctx, p.type);
   if (power === 0) throw new Error("评估者无有效投票权");
   if (p.retroVotes.some((v) => v.voter === assessor.did)) throw new Error("已提交过回顾评估");
@@ -332,7 +400,7 @@ export function applyRetrospective(p: Proposal, ctx: GovContext): { outcome: "go
   const decided = p.status === "passed" ? "yes" : "no";
   let updated = 0;
   for (const v of p.votes) {
-    if (v.choice === "abstain") continue;
+    if (!v.choice || v.choice === "abstain") continue; // 盲投未揭示的票不参与准确率结算
     const agreed = v.choice === decided;
     const correct = agreed === (p.outcome === "good");
     const rec = ctx.accuracy.get(v.voter) ?? { correct: 0, total: 0 };

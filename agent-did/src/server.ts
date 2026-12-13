@@ -13,11 +13,12 @@ import { attest, computeReputation, type ReputationAttestation } from "./reputat
 import { createProfile, updateProfile, verifyProfile, ageDays, type AgentProfile } from "./profile/profile.js";
 import { makeCommitment, settleCommitment, computeCredit, type Commitment } from "./reputation/credit.js";
 import {
-  createProposal, vouch, castVote, closeProposal, tally, votingPower, verifyVouch, verifyVote,
+  createProposal, vouch, castVote, revealVote, closeProposal, tally, votingPower, verifyVouch, verifyVote,
   applyParamChange, DEFAULT_PARAMS, PARAM_RANGES, DOMAIN_WEIGHT_PROFILES,
   delegateVote, revokeDelegation, verifyDelegation, retrospect, applyRetrospective, effectivePower,
   ethicsScore, type Proposal, type GovParams, type GovDelegation, type VoteAccuracy,
 } from "./governance/gov.js";
+import { createQuestion, predict, resolveQuestion, verifyQuestion, type CalibQuestion } from "./governance/calib.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
 const DATA = join(process.cwd(), "data");
@@ -57,9 +58,15 @@ const saveCmt = () => writeFileSync(cmtPath, JSON.stringify(commitments, null, 2
 
 const proposals = new Map<string, Proposal>();
 const propPath = join(DATA, "proposals.json");
+const affectedOf = (type: string, payload: Record<string, unknown>): string[] =>
+  type === "grant" && payload.to ? [String(payload.to)]
+  : type === "censure" && payload.target ? [String(payload.target)]
+  : type === "admission" && payload.did ? [String(payload.did)]
+  : [];
 if (existsSync(propPath))
   for (const pr of JSON.parse(readFileSync(propPath, "utf8"))) {
     pr.retroVotes ??= [];
+    pr.affected ??= affectedOf(pr.type, pr.payload ?? {});
     proposals.set(pr.id, pr);
   }
 const saveProp = () => writeFileSync(propPath, JSON.stringify([...proposals.values()], null, 2));
@@ -77,6 +84,11 @@ const saveDl = () => writeFileSync(dlPath, JSON.stringify(govDelegations, null, 
 
 const censures: string[] = existsSync(join(DATA, "censures.json")) ? JSON.parse(readFileSync(join(DATA, "censures.json"), "utf8")) : [];
 const saveCensures = () => writeFileSync(join(DATA, "censures.json"), JSON.stringify(censures, null, 2));
+
+const calibQuestions: CalibQuestion[] = [];
+const calibPath = join(DATA, "calib.json");
+if (existsSync(calibPath)) calibQuestions.push(...JSON.parse(readFileSync(calibPath, "utf8")));
+const saveCalib = () => writeFileSync(calibPath, JSON.stringify(calibQuestions, null, 2));
 
 // 生效中的治理参数（可被通过的 parameter 提案修改）
 const paramsPath = join(DATA, "params.json");
@@ -370,6 +382,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       proposer: platform, // 创世平台作为担保发起人
       ctx: govCtx,
       votingSeconds: Number(body.votingSeconds ?? 600),
+      affected: [agent.did],
     });
     proposals.set(prop.id, prop);
     saveProp();
@@ -393,6 +406,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       const probe = { ...params };
       applyParamChange(probe, String(payload.key), payload.value);
     }
+    // 利益相关者：回顾裁决资格依据
+    const affected = affectedOf(String(body.type), payload);
     const prop = createProposal({
       type: body.type as never,
       title: String(body.title),
@@ -400,6 +415,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       proposer,
       ctx: govCtx,
       votingSeconds: Number(body.votingSeconds ?? 600),
+      blind: !!body.blind,
+      affected,
     });
     proposals.set(prop.id, prop);
     saveProp();
@@ -410,9 +427,59 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     if (!prop) throw new Error("提案不存在");
     const voter = agents.get(String(body.voterDid));
     if (!voter) throw new Error("投票人密钥不在钱包中");
-    castVote(prop, voter, body.choice as never, govCtx);
+    const r = castVote(prop, voter, body.choice as never, govCtx);
     saveProp();
-    return { ok: true, votes: prop.votes.length };
+    // 盲投回传承诺与 salt，供揭示时出示
+    return { ok: true, votes: prop.votes.length, commitment: r.commitment, salt: r.salt };
+  }
+  if (p === "/api/gov/reveal" && req.method === "POST") {
+    const prop = proposals.get(String(body.proposalId));
+    if (!prop) throw new Error("提案不存在");
+    revealVote(prop, String(body.voterDid), body.choice as never, String(body.salt));
+    saveProp();
+    return { ok: true, revealed: prop.votes.filter((v) => v.revealed).length };
+  }
+
+  // 校准预测市场
+  if (p === "/api/gov/calib" && req.method === "POST") {
+    const creator = agents.get(String(body.creatorDid));
+    if (!creator) throw new Error("出题人密钥不在钱包中");
+    const q = createQuestion(creator, {
+      question: String(body.question),
+      resolverDid: String(body.resolverDid),
+      resolveInSec: Number(body.resolveInSec ?? 3600),
+    }, govCtx);
+    calibQuestions.push(q);
+    saveCalib();
+    return q;
+  }
+  if (p === "/api/gov/calib/predict" && req.method === "POST") {
+    const q = calibQuestions.find((x) => x.id === String(body.questionId));
+    if (!q) throw new Error("问题不存在");
+    const agent = agents.get(String(body.did));
+    if (!agent) throw new Error("预测人密钥不在钱包中");
+    predict(q, agent, Number(body.probability), govCtx);
+    saveCalib();
+    return { ok: true, predictions: q.predictions.length };
+  }
+  if (p === "/api/gov/calib/resolve" && req.method === "POST") {
+    const q = calibQuestions.find((x) => x.id === String(body.questionId));
+    if (!q) throw new Error("问题不存在");
+    const resolver = agents.get(String(body.byDid));
+    if (!resolver) throw new Error("裁决人密钥不在钱包中");
+    const r = resolveQuestion(q, resolver, Number(body.outcome) as 0 | 1, String(body.evidence ?? ""), govCtx);
+    registry.log({
+      type: "governance",
+      proposalId: q.id,
+      kind: "calib-resolved",
+      summary: `校准裁决 outcome=${q.outcome}${r.voided ? "（样本不足作废）" : `，${r.updates.length} 条预测计入准确率`}`,
+    });
+    saveCalib();
+    saveAcc();
+    return { ...r, question: q };
+  }
+  if (p === "/api/gov/calib" && req.method === "GET") {
+    return calibQuestions.map((q) => ({ ...q, creatorSignatureValid: verifyQuestion(q, govCtx) }));
   }
   if (p === "/api/gov/close" && req.method === "POST") {
     const prop = proposals.get(String(body.proposalId));
@@ -469,6 +536,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/gov/proposals" && req.method === "GET") {
     return [...proposals.values()].map((prop) => ({
       ...prop,
+      // 盲投未揭示的票：隐藏 salt/choice，只公开承诺哈希
+      votes: prop.votes.map((v) => (prop.blind && !v.revealed ? { voter: v.voter, power: v.power, commitment: v.commitment, revealed: false, timestamp: v.timestamp, proof: v.proof } : v)),
       vouchesVerified: prop.vouches.map((v) => verifyVouch(prop, v, govCtx)),
       votesVerified: prop.votes.map((v) => verifyVote(prop, v, govCtx)),
       preview: prop.status === "open" ? tally(prop, members(), govCtx) : null,
