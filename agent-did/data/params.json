@@ -1,9 +1,0 @@
-{
-  "quorum": 0.2,
-  "passRatio": 0.75,
-  "minProposePower": 3,
-  "minVouchPower": 4,
-  "ageGateFloor": 0.3,
-  "ethicsGate": 0.5,
-  "retroRatio": 0.6
-}
