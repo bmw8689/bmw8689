@@ -224,9 +224,15 @@ interface EconState { deposits: Deposit[]; loans: Loan[]; listings: Listing[]; o
 const econ: EconState = existsSync(econPath) ? JSON.parse(readFileSync(econPath, "utf8")) : { deposits: [], loans: [], listings: [], orders: [] };
 const saveToken = () => writeFileSync(tokenPath, JSON.stringify(token, null, 2));
 const saveEcon = () => writeFileSync(econPath, JSON.stringify(econ, null, 2));
-// 支付子链：经济事件高频跑自己的链，每 5 条封块锚定主链
+// 域子链：经济事件高频跑自己的链，每 5 条封块锚定主链
 const payChain = new SubChain("pay", 5, join(DATA, "paychain.json"));
 const payEntry = (type: string, data: Record<string, unknown>) => payChain.append(type, data, registry);
+// 信用域子链（承诺/结算/声誉凭证）与场景域子链（开户/履约事件）
+const creditChain = new SubChain("credit", 5, join(DATA, "creditchain.json"));
+const sceneChain = new SubChain("scene", 5, join(DATA, "scenechain.json"));
+const creditEntry = (type: string, data: Record<string, unknown>) => creditChain.append(type, data, registry);
+const sceneEntry = (type: string, data: Record<string, unknown>) => sceneChain.append(type, data, registry);
+const allChains = () => ({ pay: payChain, credit: creditChain, scene: sceneChain });
 const getAgent = (did: string): AgentIdentity => {
   const a = agents.get(did);
   if (!a) throw new Error("密钥不在钱包中，无法签名");
@@ -435,6 +441,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     });
     attestations.push(a);
     saveRep();
+    creditEntry("attestation", { id: a.id, subject: a.subject, platform: a.platform, dimension: a.dimension, score: a.score });
     return a;
   }
   if (seg[1] === "reputation" && seg[2] && req.method === "GET") {
@@ -486,6 +493,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     });
     commitments.push(c);
     saveCmt();
+    creditEntry("commitment", { id: c.id, promiser: c.promiser, counterparty: c.counterparty, amount: c.amount ?? null });
     return c;
   }
   if (p === "/api/credit/settle" && req.method === "POST") {
@@ -496,6 +504,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const settled = settleCommitment(c, by, body.outcome as Commitment["outcome"], registry);
     Object.assign(c, settled);
     saveCmt();
+    creditEntry("settlement", { id: c.id, outcome: c.outcome, by: by.did });
     return c;
   }
   if (seg[1] === "credit" && seg[2] && req.method === "GET") {
@@ -786,7 +795,19 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     if (!plat) throw new Error("平台不存在");
     const did = String(body.did);
     const r = onboardCheck(plat, did);
-    if (!r.accepted) return { platform: plat.name, did, ...r };
+    // 跨链引用：平台可要求申请者出示信用子链上已锚定的事件证明（只认主链锚点+包含证明）
+    const refs = (body.refEntryIds as string[]) ?? [];
+    const refChecks = refs.map((rid) => {
+      const proof = creditChain.proof(rid);
+      if (!proof) return { name: `引用信用事件 ${rid.slice(-8)}`, ok: false, detail: "未封块或未锚定" };
+      const v = creditChain.verifyRef(proof, registry);
+      return { name: `引用信用事件 ${rid.slice(-8)}`, ok: v.valid, detail: v.reason };
+    });
+    const refOk = refChecks.every((c) => c.ok);
+    if (!r.accepted || !refOk) {
+      sceneEntry("onboard-denied", { platformId: plat.id, did, policyOk: r.accepted, refOk });
+      return { platform: plat.name, did, accepted: false, checks: [...r.checks, ...refChecks] };
+    }
     const issuer = agents.get(plat.did)!;
     const tier = r.credit! >= 85 ? "gold" : r.credit! >= 65 ? "silver" : "bronze";
     const vc = issueCredential({
@@ -796,7 +817,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     credentials.set(vc.id, vc);
     saveVc();
     registry.log({ type: "governance", proposalId: `svc:${plat.id}`, kind: "service-onboard", summary: `${plat.name} 为 ${did} 开户 ${plat.vcType}(${tier})` });
-    return { platform: plat.name, did, ...r, vc };
+    sceneEntry("onboard", { platformId: plat.id, did, tier, refsVerified: refChecks.length });
+    return { platform: plat.name, did, ...r, checks: [...r.checks, ...refChecks], vc };
   }
   if (p === "/api/scenarios/event" && req.method === "POST") {
     const plat = platforms.find((x) => x.id === String(body.platformId));
@@ -811,10 +833,12 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     c = settleCommitment(c, platAgent, outcome, registry);
     commitments.push(c);
     saveCmt();
+    creditEntry("settlement", { id: c.id, outcome, by: platAgent.did, via: plat.name });
     attestations.push(attest({ attester: platAgent, registry, subjectDid: did, platform: plat.name, dimension: "payment", score: outcome === "breached" ? 1.5 : 4.9 }));
     saveRep();
     svcEvents.push({ id: `evt:${Date.now()}:${did.slice(-6)}`, platformId: plat.id, did, kind: String(body.kind ?? "payment"), amount: Number(body.amount ?? 0), outcome, at: new Date().toISOString() });
     saveEvents();
+    sceneEntry("usage", { platformId: plat.id, did, kind: String(body.kind ?? "payment"), amount: Number(body.amount ?? 0), outcome });
     return { ok: true, credit: creditOf(did).score, reputation: reputationOf(did).overall };
   }
   if (p === "/api/scenarios/sybil" && req.method === "POST") {
@@ -978,31 +1002,33 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     registry.log({ type: "governance", proposalId: o.id, kind: "market-arbitration", summary: r.decided ? `仲裁定案 ${o.outcome}` : `仲裁投票 ${o.votes.length} 票` });
     return r;
   }
-  // 子链视图与跨域引用
+  // 子链视图与跨域引用（三域：pay / credit / scene）
   if (p === "/api/ledger/subchains" && req.method === "GET") {
-    return {
-      chains: [{
-        id: payChain.id,
-        anchorInterval: payChain.anchorInterval,
-        openEntries: payChain.open.length,
-        blocks: payChain.blocks.map((b) => ({
-          height: b.height, count: b.entries.length, stateRoot: b.stateRoot,
-          blockHash: b.blockHash, anchored: b.anchored ? `主链#${b.anchored.mainHeight}` : "未锚定",
-          types: [...new Set(b.entries.map((e) => e.type))],
-          entryIds: b.entries.map((e) => e.id),
-        })),
-        verify: payChain.verify(registry),
-      }],
-    };
+    const view = (chain: SubChain) => ({
+      id: chain.id,
+      anchorInterval: chain.anchorInterval,
+      openEntries: chain.open.length,
+      blocks: chain.blocks.map((b) => ({
+        height: b.height, count: b.entries.length, stateRoot: b.stateRoot,
+        blockHash: b.blockHash, anchored: b.anchored ? `主链#${b.anchored.mainHeight}` : "未锚定",
+        types: [...new Set(b.entries.map((e) => e.type))],
+        entryIds: b.entries.map((e) => e.id),
+      })),
+      verify: chain.verify(registry),
+    });
+    return { chains: Object.values(allChains()).map(view) };
   }
   if (p === "/api/ledger/subchains/flush" && req.method === "POST") {
-    const b = payChain.flush(registry);
-    return b ? { sealed: true, height: b.height, anchored: true } : { sealed: false };
+    const chain = (allChains() as Record<string, SubChain>)[String(body.chainId ?? "pay")];
+    if (!chain) throw new Error("未知子链");
+    const b = chain.flush(registry);
+    return b ? { sealed: true, chainId: chain.id, height: b.height, anchored: true } : { sealed: false, chainId: chain.id };
   }
   if (p === "/api/ledger/subchains/proof" && req.method === "GET") {
-    const proof = payChain.proof(url.searchParams.get("entryId") ?? "");
+    const chain = (allChains() as Record<string, SubChain>)[url.searchParams.get("chainId") ?? "pay"] ?? payChain;
+    const proof = chain.proof(url.searchParams.get("entryId") ?? "");
     if (!proof) throw new Error("条目不存在（未封块的开放条目需先 flush）");
-    return { proof, ref: payChain.verifyRef(proof, registry) };
+    return { proof, ref: chain.verifyRef(proof, registry) };
   }
   if (p === "/api/economy/credit/import" && req.method === "POST") {
     // 信用域引用支付域事件：只认主链锚点 + 包含证明，不信任支付链口头声明
@@ -1015,6 +1041,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const att = attest({ attester: plat, registry, subjectDid: subject, platform: "PayChain", dimension: "payment", score: Number(body.score ?? 4.8) });
     attestations.push(att);
     saveRep();
+    creditEntry("cross-ref", { attestationId: att.id, payEntryId: String(body.entryId), subject, anchor: v.reason });
     return { ok: true, attestationId: att.id, anchor: v.reason, subject };
   }
 
@@ -1042,7 +1069,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       votes: { checked: voteChecks.reduce((s, v) => s + v.total, 0), allValid: voteChecks.every((v) => v.valid === v.total) },
       delegations: { checked: dlChecks.length, allValid: dlChecks.every((d) => d.valid) },
       calib: { checked: calibChecks.length, allValid: calibChecks.every((c) => c.valid) },
-      subchains: { pay: payChain.verify(registry) },
+      subchains: Object.fromEntries(Object.entries(allChains()).map(([k, ch]) => [k, ch.verify(registry)])),
     };
   }
   if (p === "/api/public/leaderboard" && req.method === "GET") {

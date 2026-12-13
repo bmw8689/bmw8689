@@ -35,19 +35,19 @@ const entryHash = (e: SubEntry) => sha256(canonicalize(e));
 
 function merkle(hashes: string[]): { root: string; paths: { hash: string; side: "L" | "R" }[][] } {
   const paths: { hash: string; side: "L" | "R" }[][] = hashes.map(() => []);
-  let level = hashes.map((h, i) => ({ h, idx: i }));
+  let level = hashes.map((h, i) => ({ h, members: [i] }));
   while (level.length > 1) {
-    const next: { h: string; idx: number }[] = [];
+    const next: { h: string; members: number[] }[] = [];
     for (let i = 0; i < level.length; i += 2) {
       const left = level[i];
       const right = level[i + 1];
       if (right) {
-        paths[left.idx].push({ hash: right.h, side: "R" });
-        paths[right.idx].push({ hash: left.h, side: "L" });
-        next.push({ h: sha256(left.h + right.h), idx: i / 2 });
+        for (const m of left.members) paths[m].push({ hash: right.h, side: "R" });
+        for (const m of right.members) paths[m].push({ hash: left.h, side: "L" });
+        next.push({ h: sha256(left.h + right.h), members: [...left.members, ...right.members] });
       } else {
-        paths[left.idx].push({ hash: left.h, side: "R" });
-        next.push({ h: sha256(left.h + left.h), idx: i / 2 });
+        for (const m of left.members) paths[m].push({ hash: left.h, side: "R" });
+        next.push({ h: sha256(left.h + left.h), members: left.members });
       }
     }
     level = next;

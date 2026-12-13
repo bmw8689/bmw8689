@@ -350,6 +350,7 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
 <div class="grid2">
   <div class="card"><h3>平台与开户</h3>
     <label>申请开户的 agent</label><select id="sc-agent"></select>
+    <label>引用信用子链条目 id（可选，逗号分隔，须已锚定）</label><input id="sc-ref" placeholder="credit:xxxx,credit:yyyy" style="width:100%">
     <div id="sc-plats" style="margin-top:12px"></div>
   </div>
   <div class="card"><h3>海量 AGI 区分（女巫模拟）</h3>
@@ -667,7 +668,8 @@ async function loadScenarios(){
   $("#sc-events").innerHTML=SC.events.length?SC.events.map(e=>`<div class="chk"><span>${esc((AGENTS.find(a=>a.did===e.did)||{}).agentName||short(e.did))} · ${esc(e.kind)} ${e.amount}</span><span class="${e.outcome==="fulfilled"?"ok":"bad"}">${e.outcome==="fulfilled"?"履约 ✔":"违约 ✘"}</span></div>`).join(""):'<div class="empty">暂无事件</div>';
 }
 async function doOnboard(pid){
-  const r=await api("/api/scenarios/onboard",{platformId:pid,did:$("#sc-agent").value});
+  const refs=$("#sc-ref").value.split(",").map(s=>s.trim()).filter(Boolean);
+  const r=await api("/api/scenarios/onboard",{platformId:pid,did:$("#sc-agent").value,refEntryIds:refs});
   const name=(AGENTS.find(a=>a.did===$("#sc-agent").value)||{}).agentName;
   alert(`${r.platform} → ${name}\n`+r.checks.map(c=>`${c.ok?"✔":"✘"} ${c.name}（${c.detail}）`).join("\n")+(r.accepted?`\n\n开户成功，已发 ${r.vc.type[0]}（${r.vc.credentialSubject.accountTier} 级）`:"\n\n拒绝开户"));
   refresh();
@@ -718,15 +720,16 @@ const ecArb=async(id,side)=>{await api("/api/economy/orders/arbitrate",{orderId:
 
 async function loadSubchains(){
   const s=await api("/api/ledger/subchains");
-  const c=s.chains[0];
-  $("#ld-sub").innerHTML=`<div class="chk"><span>链完整性</span><span class="${c.verify.ok?"ok":"bad"}">${c.verify.ok?`✔ ${c.blocks.length} 块全部锚定主链`:`✘ ${c.detail??""} 块#${c.brokenAt}`}</span></div>
-  <div style="color:var(--dim);font-size:12px;margin:6px 0">开放条目 ${c.openEntries}/${c.anchorInterval}（满 ${c.anchorInterval} 条自动封块锚定）</div>`+
-  (c.blocks.length?c.blocks.map(b=>`<div class="item"><b>块 #${b.height}</b> · ${b.count} 条 [${b.types.join(",")}]<div class="did">stateRoot ${b.stateRoot.slice(0,20)}… · <span class="${b.anchored.startsWith("主链")?"ok":"bad"}">${b.anchored}</span></div></div>`).join(""):'<div class="empty">暂无封块（先产生几笔经济事件）</div>');
+  $("#ld-sub").innerHTML=s.chains.map(c=>`<div class="item"><b>${c.id} 子链</b> · ${c.verify.ok?`<span class="ok">✔ ${c.blocks.length} 块全部锚定主链</span>`:`<span class="bad">✘ ${c.detail??""}</span>`}
+    <div style="color:var(--dim);font-size:12px">开放条目 ${c.openEntries}/${c.anchorInterval}</div>
+    ${c.blocks.map(b=>`<div class="chk"><span>#${b.height} · ${b.count}条 [${b.types.join(",")}]</span><span>${b.anchored} · ${b.stateRoot.slice(0,12)}…</span></div>`).join("")||'<div class="empty">暂无封块</div>'}
+    <button class="mini" onclick="flushSub('${c.id}')">封存并锚定</button></div>`).join("");
 }
-async function flushSub(){await api("/api/ledger/subchains/flush",{});loadSubchains();}
+async function flushSub(id){await api("/api/ledger/subchains/flush",{chainId:id||"pay"});loadSubchains();}
 async function subProof(){
   const id=$("#ld-entry").value.trim();if(!id)return toast("输入条目 id");
-  const r=await api("/api/ledger/subchains/proof?entryId="+encodeURIComponent(id));
+  const chain=(id.split(":")[0]==="credit"?"credit":id.split(":")[0]==="scene"?"scene":"pay");
+  const r=await api(`/api/ledger/subchains/proof?chainId=${chain}&entryId=`+encodeURIComponent(id));
   if(r.error)return;
   toast(`引用核验：${r.ref.valid?"✔ "+r.ref.reason:"✘ "+r.ref.reason}`);
 }

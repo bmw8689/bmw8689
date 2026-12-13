@@ -470,6 +470,8 @@ t("子链完整性核验通过（逐块重算+主链锚点比对）", c.verify.o
 const entryId = c.blocks[0].entryIds[0];
 const pf = await api("/api/ledger/subchains/proof?entryId=" + entryId);
 t("已锚定条目的 Merkle 包含证明有效", pf.ref.valid, pf.ref.reason);
+const pfLast = await api("/api/ledger/subchains/proof?chainId=pay&entryId=" + c.blocks[0].entryIds.at(-1));
+t("块内任意位置条目均可证明（含末位）", pfLast.ref.valid);
 // 未封块的开放条目不可跨域引用
 await api("/api/economy/transfer", { fromDid: atlas.did, toDid: alice.did, amount: 5, memo: "开放条目" });
 threw = false;
@@ -485,6 +487,32 @@ const audit20 = await api("/api/public/audit");
 t("自审包含子链核验且通过", audit20.subchains.pay.ok);
 const lv9 = await api("/api/ledger/verify");
 t("子链锚点入主链后哈希链仍完整", lv9.ok);
+
+console.log("\n[21] 三域子链：信用/场景域独立 + 跨链引用准入");
+const sub21 = await api("/api/ledger/subchains");
+const byId = Object.fromEntries(sub21.chains.map((c) => [c.id, c]));
+t("信用子链由承诺/结算/凭证事件自动封块并锚定", byId.credit.blocks.length >= 1 && byId.credit.verify.ok);
+t("场景子链由开户/履约事件封块锚定", byId.scene.blocks.length >= 1 && byId.scene.verify.ok);
+// 新信用事件：未封块不可引用，flush 后可引用
+const pr2 = await api("/api/credit/promise", { promiserDid: vera.did, counterpartyDid: atlas.did, description: "跨链引用演示", amount: 100 });
+threw = false;
+try { await api("/api/ledger/subchains/proof?chainId=credit&entryId=" + pr2.id); } catch { threw = true; }
+t("未封块的信用事件不可被跨链引用", threw);
+await api("/api/ledger/subchains/flush", { chainId: "credit" });
+const subB = await api("/api/ledger/subchains");
+const creditC = Object.fromEntries(subB.chains.map((c) => [c.id, c])).credit;
+const creditEntryId = creditC.blocks.at(-1).entryIds.at(-1);
+const pfC = await api("/api/ledger/subchains/proof?chainId=credit&entryId=" + creditEntryId);
+t("封块锚定后包含证明有效", pfC.ref.valid, pfC.ref.reason);
+// 场景准入携带信用子链引用
+const ob21 = await api("/api/scenarios/onboard", { platformId: "transitpass", did: atlas.did, refEntryIds: [creditEntryId] });
+t("携带有效信用事件引用的开户通过跨链核验", ob21.accepted && ob21.checks.some((x) => x.name.includes("引用信用事件") && x.ok), JSON.stringify(ob21.checks.map((x) => [x.name, x.ok])));
+const ob21b = await api("/api/scenarios/onboard", { platformId: "savingsaccount", did: atlas.did, refEntryIds: ["credit:forged-entry"] });
+t("伪造引用导致开户被拒", !ob21b.accepted && ob21b.checks.some((x) => !x.ok));
+const audit21 = await api("/api/public/audit");
+t("自审：三条子链全部核验通过", ["pay", "credit", "scene"].every((k) => audit21.subchains[k]?.ok), JSON.stringify(Object.fromEntries(Object.entries(audit21.subchains).map(([k, v]) => [k, v.ok]))));
+const lv10 = await api("/api/ledger/verify");
+t("三域互引后主链哈希链仍完整", lv10.ok);
 
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
