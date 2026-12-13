@@ -15,11 +15,39 @@
       "passHash": "38d2c4a59a7088e89b107062d0a9fe7f5572a22b9c5492006faebc56420ea1156e28380766ee7bb17a2d06ea248bdbbf8e7035ec1cbb7f246ed5bc85bc589d7a",
       "role": "member",
       "createdAt": 1797132128687
+    },
+    "e76091dba5b50627": {
+      "id": "e76091dba5b50627",
+      "username": "carol_1797132441",
+      "salt": "970414c77d2c637d47ddcb26497214fe",
+      "passHash": "607355ef6f3b9201e2c6237a139b3fdbc1d6d15bf8bdd3fcd4ae2ef2bf68d0c4ca72ab1dc7be84e4dd8d6347b4e2c2c85b0a58bd228964d81ad1787f7e36dd14",
+      "role": "member",
+      "createdAt": 1797132441201
+    },
+    "3e2e1cd384528d37": {
+      "id": "3e2e1cd384528d37",
+      "username": "dave_1797132441",
+      "salt": "366dc955722c477f0ec6bf65b2aa7bf9",
+      "passHash": "82b5fc80bd25c04193a91b98dec6b42ea8ebb0f2c9cfdc8d787be33cd4905f2e239d0dd0351a6eeccd67c7a8652ff526368e050472a2a0f7512413faab92db4b",
+      "role": "member",
+      "createdAt": 1797132441300
+    },
+    "b40bff3cc54b1503": {
+      "id": "b40bff3cc54b1503",
+      "username": "eve_1797132441",
+      "salt": "749d76fef2ad1c1133ffb0730f22a18b",
+      "passHash": "8b36ae7ad4b053c67dd7bd0f0f232422a282c2784434894fee47c2773899ca706292e185cdf09305698dc972c03647d94f843b87d11510993e4ad2f91c7bee03",
+      "role": "member",
+      "createdAt": 1797132442405
     }
   },
   "sessions": {
     "8d1ee543ba842db4c75c5a77c6c8e1e65e0ba21824592ef3": "e424325877a88ca8",
-    "4f4b66d4e175509f6bc07114728441a6a4b26148354abf75": "6e8c2baaf10a4d8f"
+    "4f4b66d4e175509f6bc07114728441a6a4b26148354abf75": "6e8c2baaf10a4d8f",
+    "ed0418eccca673b671ee7ff72b7f5f495845941635d0a657": "e76091dba5b50627",
+    "b289c803fda10cbdcc81590ed7606693f01912cb3dcf69cd": "3e2e1cd384528d37",
+    "dd04517e6becef4a6fc8ed3b95be9ff9d107b210091f3984": "e76091dba5b50627",
+    "30abce72a66531f93d6dcb0ce9f43cbfa44cfb6f07d9b891": "b40bff3cc54b1503"
   },
   "projects": {
     "36af9538f51fe504": {
@@ -35,6 +63,20 @@
       ],
       "status": "active",
       "createdAt": 1797132128743
+    },
+    "a15dfd5830626046": {
+      "id": "a15dfd5830626046",
+      "title": "去中心化算力网络",
+      "desc": "社区共同开发 GPU 共享网络",
+      "goal": "链上多签募资 5 ETH",
+      "owner": "e76091dba5b50627",
+      "manager": "3e2e1cd384528d37",
+      "members": [
+        "e76091dba5b50627",
+        "3e2e1cd384528d37"
+      ],
+      "status": "active",
+      "createdAt": 1797132441492
     }
   },
   "comments": {
@@ -44,6 +86,14 @@
         "userId": "6e8c2baaf10a4d8f",
         "text": "建议先用 Rust 实现签名模块",
         "createdAt": 1797132128829
+      }
+    ],
+    "a15dfd5830626046": [
+      {
+        "id": "ae3b281fb8422d10",
+        "userId": "3e2e1cd384528d37",
+        "text": "建议先做节点客户端 MVP",
+        "createdAt": 1797132441580
       }
     ]
   },
@@ -118,6 +168,78 @@
       "status": "open",
       "createdAt": 1797132129268,
       "days": 3
+    },
+    "b8b59b529b0be1f7": {
+      "id": "b8b59b529b0be1f7",
+      "createdBy": "e76091dba5b50627",
+      "scope": "project",
+      "projectId": "a15dfd5830626046",
+      "type": "hire",
+      "title": "招聘 Rust 工程师 dave",
+      "desc": "",
+      "options": [
+        "同意",
+        "反对"
+      ],
+      "candidateUserId": null,
+      "status": "closed",
+      "createdAt": 1797132441662,
+      "days": 7,
+      "closedAt": 1797132441756,
+      "result": {
+        "counts": [
+          2,
+          0
+        ],
+        "total": 2,
+        "winner": 0,
+        "passed": true
+      }
+    },
+    "3fdfaed8b42beea6": {
+      "id": "3fdfaed8b42beea6",
+      "createdBy": "3e2e1cd384528d37",
+      "scope": "project",
+      "projectId": "a15dfd5830626046",
+      "type": "manager",
+      "title": "改选 dave 为管理人",
+      "desc": "",
+      "options": [
+        "选举 @dave_1797132441 为管理人",
+        "维持现状"
+      ],
+      "candidateUserId": "3e2e1cd384528d37",
+      "status": "closed",
+      "createdAt": 1797132441922,
+      "days": 7,
+      "closedAt": 1797132442008,
+      "result": {
+        "counts": [
+          2,
+          0
+        ],
+        "total": 2,
+        "winner": 0,
+        "passed": true
+      }
+    },
+    "7e34a64d41ad43e6": {
+      "id": "7e34a64d41ad43e6",
+      "createdBy": "e76091dba5b50627",
+      "scope": "platform",
+      "projectId": null,
+      "type": "plan",
+      "title": "平台下一步开放插件系统",
+      "desc": "",
+      "options": [
+        "同意",
+        "反对",
+        "延后"
+      ],
+      "candidateUserId": null,
+      "status": "open",
+      "createdAt": 1797132442106,
+      "days": 3
     }
   },
   "votes": {
@@ -128,7 +250,18 @@
       "e424325877a88ca8": 0,
       "6e8c2baaf10a4d8f": 0
     },
-    "f2bac15e5a60ff96": {}
+    "f2bac15e5a60ff96": {},
+    "b8b59b529b0be1f7": {
+      "e76091dba5b50627": 0,
+      "3e2e1cd384528d37": 0
+    },
+    "3fdfaed8b42beea6": {
+      "e76091dba5b50627": 0,
+      "3e2e1cd384528d37": 0
+    },
+    "7e34a64d41ad43e6": {
+      "3e2e1cd384528d37": 0
+    }
   },
   "tips": [
     {
@@ -138,6 +271,14 @@
       "txHash": "abc123def456",
       "note": "感谢开发组",
       "createdAt": 1797132129272
+    },
+    {
+      "id": "af1ab5cee72844e3",
+      "userId": "3e2e1cd384528d37",
+      "chain": "ETH",
+      "txHash": "0xdeadbeef1797132441",
+      "note": "支持开发组",
+      "createdAt": 1797132442226
     }
   ],
   "tipAddresses": {
