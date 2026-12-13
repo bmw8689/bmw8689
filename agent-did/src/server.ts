@@ -23,7 +23,8 @@ import { buildClaimsTree } from "./vc/merkle.js";
 import { createDisclosure, verifyDisclosure } from "./vc/disclosure.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
-const DATA = join(process.cwd(), "data");
+// 生产运行时应用目录只读，允许用 DATA_DIR 指向可写临时目录
+const DATA = process.env.DATA_DIR ?? join(process.cwd(), "data");
 mkdirSync(DATA, { recursive: true });
 
 const registry = new Registry(join(DATA, "ledger.json"));
