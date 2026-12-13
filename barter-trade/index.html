@@ -726,7 +726,9 @@ document.querySelectorAll(".mask").forEach(m=>m.addEventListener("click",e=>{if(
 /* 内嵌数据:部署时由 exportEmbedded() 注入;开发时读 localStorage */
 const EMBED = (window.__OWNER_QR&&typeof window.__OWNER_QR==="object")?window.__OWNER_QR:{};
 let tipCur="dist", tipSel=null, tipAmt=66;
-function qrOf(k){return localStorage.getItem("barter_tip_"+k)||EMBED[k]||""}
+/* 站长收款码默认来源:GitHub 个人仓库(替换仓库图片即自动更新,无需重新部署) */
+const OWNER_QR_URL={wx:"https://raw.githubusercontent.com/bmw8689/dao-platform/main/assets/wechat-pay.png",ali:""};
+function qrOf(k){return localStorage.getItem("barter_tip_"+k)||EMBED[k]||OWNER_QR_URL[k]||""}
 function memberQR(id){
   return localStorage.getItem("barter_mqr_"+id) || (EMBED.members&&EMBED.members[id])
     || (id==="owner" ? (qrOf("wx")||qrOf("ali")) : "");
