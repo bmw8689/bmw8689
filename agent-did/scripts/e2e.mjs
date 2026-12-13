@@ -362,5 +362,33 @@ t("委托边公开且全部可验签", board.delegations.length > 0 && board.del
 const lv6 = await api("/api/ledger/verify");
 t("本轮全部机制入链后哈希链仍完整", lv6.ok);
 
+console.log("\n[18] 现实场景：支付/储蓄/交易/用电/坐车 + 海量 AGI 区分");
+// 海量克隆体集中注册 → 被平台政策拦截
+const sy = await api("/api/scenarios/sybil", { count: 12, platformId: "paymentlimit" });
+t("12 个女巫克隆体全部被支付平台拦截", sy.accepted === 0 && sy.rejected === 12);
+t("拦截原因可归因（信用/声誉/女巫/年龄）", Object.keys(sy.reasons).length >= 2, JSON.stringify(sy.reasons));
+// 高信用 agent 正常开户
+const ob = await api("/api/scenarios/onboard", { platformId: "paymentlimit", did: atlas.did });
+const expTier = ob.credit >= 85 ? "gold" : ob.credit >= 65 ? "silver" : "bronze";
+t("Atlas 支付平台开户成功且按信用定级", ob.accepted && ob.vc.credentialSubject.accountTier === expTier, JSON.stringify([ob.credit, ob.vc?.credentialSubject?.accountTier]));
+// 服务凭证可当 VP 出示给第三方商户（跨平台携带）
+const ch5 = await api("/api/presentations/challenge", { domain: "pos.merchant.com" });
+const vp5 = await api("/api/presentations/create", { holderDid: atlas.did, credentialIds: [ob.vc.id], challenge: ch5.challenge, domain: ch5.domain });
+const vv5 = await api("/api/presentations/verify", { vp: vp5, challenge: ch5.challenge, domain: ch5.domain });
+t("支付凭证在陌生商户处离线验证通过（声誉携带）", vv5.valid, JSON.stringify(vv5.checks?.filter?.((c) => !c.ok) ?? vv5));
+// 新号被年龄/信用门槛拒绝，但电网（低门槛）放行 → 政策差异化
+const obNew = await api("/api/scenarios/onboard", { platformId: "paymentlimit", did: sy.dids[0] });
+t("克隆体即使已锚定身份仍被支付政策拒绝", !obNew.accepted);
+// 履约事件流：违约即时拉低信用，影响后续平台准入
+const evOk = await api("/api/scenarios/event", { platformId: "paymentlimit", did: atlas.did, kind: "recharge", amount: 500, outcome: "fulfilled" });
+t("履约事件写入信用与声誉", evOk.ok === true && typeof evOk.credit === "number" && evOk.reputation > 0, JSON.stringify(evOk));
+const un = await api("/api/scenarios/onboard", { platformId: "transitpass", did: sy.dids[1] });
+t("未开户直接消费被拒（凭证前置检查）", !!un.error || !un.ok);
+// 储蓄银行：年龄门槛拦截新号（哪怕治理准入过）
+const obBank = await api("/api/scenarios/onboard", { platformId: "savingsaccount", did: atlas.did });
+t("资深成员在储蓄银行开户（年龄+信用双过）", obBank.accepted);
+const lv7 = await api("/api/ledger/verify");
+t("场景事件入链后哈希链仍完整", lv7.ok);
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

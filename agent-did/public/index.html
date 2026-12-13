@@ -59,6 +59,7 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
   <button data-tab="credit">9 · 信用履约</button>
   <button data-tab="gov">10 · 准入与治理</button>
   <button data-tab="public">11 · 公开目录</button>
+  <button data-tab="scenarios">12 · 现实场景</button>
 </nav>
 <div>
 
@@ -335,6 +336,30 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
 </section>
 
 </div>
+<section id="tab-scenarios">
+<h2>现实场景：没身份不行</h2>
+<p class="desc">储蓄 · 支付 · 交易 · 用电 · 坐车——每个平台按信用/年龄/声誉政策准入；开户即发服务凭证；履约事件自动写入信用账本与声誉链。海量 AGI 的区分靠政策拦截女巫克隆体。</p>
+<div class="grid2">
+  <div class="card"><h3>平台与开户</h3>
+    <label>申请开户的 agent</label><select id="sc-agent"></select>
+    <div id="sc-plats" style="margin-top:12px"></div>
+  </div>
+  <div class="card"><h3>海量 AGI 区分（女巫模拟）</h3>
+    <label>克隆体数量</label><input id="sc-count" type="number" value="10" min="1" max="30">
+    <button class="btn" onclick="doSybil()">一键注册并尝试开户</button>
+    <div id="sc-sybil" class="out" style="display:none"></div>
+  </div>
+</div>
+<div class="card" style="margin-top:16px"><h3>履约事件流（签名入链）</h3>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <select id="ev-plat"></select><input id="ev-kind" value="payment" style="width:110px"><input id="ev-amt" type="number" value="300" style="width:100px">
+    <select id="ev-out"><option value="fulfilled">履约</option><option value="breached">违约</option></select>
+    <button class="btn" onclick="doEvent()">记一笔</button>
+  </div>
+  <div id="sc-events" style="margin-top:12px"></div>
+</div>
+</section>
+
 <footer style="margin-top:32px;padding:24px 28px;border-top:1px solid var(--line);display:flex;gap:28px;align-items:center;flex-wrap:wrap">
   <div style="text-align:center">
     <img src="https://raw.githubusercontent.com/bmw8689/dao-platform/main/assets/wechat-pay.png" width="160" alt="微信收款码" style="border-radius:10px;border:1px solid var(--line);display:block">
@@ -364,9 +389,9 @@ async function refresh(){
   CREDS=await api("/api/credentials");
   $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
   <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
-  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder"])
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder","sc-agent"])
     $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
-  loadGov();refreshCmtSelect();
+  loadGov();refreshCmtSelect();loadScenarios();
   $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
   $("#dl-cap").innerHTML=CAPS.map((c,i)=>`<option value="${i}">${esc(c.delegator.replace("did:agi:","").slice(0,8))} → ${esc(c.delegatee.replace("did:agi:","").slice(0,8))} [${c.scopes}]</option>`).join("")||`<option>—</option>`;
   loadVpCreds();
@@ -592,6 +617,33 @@ async function loadBoard(){
   $("#pb-board").innerHTML=`<div class="chk" style="font-weight:700"><span>agent</span><span>准确率(样本) · 信用 · 道德 · 票权[参/款/责/准]</span></div>`+
   b.ranking.map(r=>`<div class="chk"><span>${esc(r.name)}</span><span>${r.accuracyRate??"—"}(${r.samples}) · ${r.credit} · ${r.ethics} · ${Object.values(r.powers).join("/")}${r.censures?` · 谴责${r.censures}`:""}</span></div>`).join("")+
   (b.delegations.length?`<div style="margin-top:8px;font-size:11px;color:var(--dim)">委托边：${b.delegations.map(d=>`${short(d.from)}→${short(d.to)}[${d.domain}]${d.valid?"":"⚠"}`).join(" · ")}</div>`:"");
+}
+
+let SC=null;
+async function loadScenarios(){
+  SC=await api("/api/scenarios");
+  $("#sc-plats").innerHTML=SC.platforms.map(pl=>`<div class="item"><b>${pl.icon} ${esc(pl.name)}</b><span class="tag">${pl.vcType}</span>
+    <div style="color:var(--dim);font-size:12px">政策：${[pl.policy.minAgeDays?`年龄≥${pl.policy.minAgeDays}天`:null,pl.policy.minCredit?`信用≥${pl.policy.minCredit}`:null,pl.policy.minReputation?`声誉≥${pl.policy.minReputation}`:null].filter(Boolean).join(" · ")||"仅验身份"} · 已开户 ${pl.onboarded}</div>
+    <button class="mini" onclick="doOnboard('${pl.id}')">为所选 agent 开户</button></div>`).join("");
+  $("#ev-plat").innerHTML=SC.platforms.map(pl=>`<option value="${pl.id}">${pl.icon} ${esc(pl.name)}</option>`).join("");
+  $("#sc-events").innerHTML=SC.events.length?SC.events.map(e=>`<div class="chk"><span>${esc((AGENTS.find(a=>a.did===e.did)||{}).agentName||short(e.did))} · ${esc(e.kind)} ${e.amount}</span><span class="${e.outcome==="fulfilled"?"ok":"bad"}">${e.outcome==="fulfilled"?"履约 ✔":"违约 ✘"}</span></div>`).join(""):'<div class="empty">暂无事件</div>';
+}
+async function doOnboard(pid){
+  const r=await api("/api/scenarios/onboard",{platformId:pid,did:$("#sc-agent").value});
+  const name=(AGENTS.find(a=>a.did===$("#sc-agent").value)||{}).agentName;
+  alert(`${r.platform} → ${name}\n`+r.checks.map(c=>`${c.ok?"✔":"✘"} ${c.name}（${c.detail}）`).join("\n")+(r.accepted?`\n\n开户成功，已发 ${r.vc.type[0]}（${r.vc.credentialSubject.accountTier} 级）`:"\n\n拒绝开户"));
+  refresh();
+}
+async function doEvent(){
+  const r=await api("/api/scenarios/event",{platformId:$("#ev-plat").value,did:$("#sc-agent").value,kind:$("#ev-kind").value,amount:Number($("#ev-amt").value),outcome:$("#ev-out").value});
+  if(r.ok!==undefined)toast(r.ok?"":"失败");
+  loadScenarios();
+}
+async function doSybil(){
+  const r=await api("/api/scenarios/sybil",{count:Number($("#sc-count").value)});
+  $("#sc-sybil").style.display="block";
+  $("#sc-sybil").innerHTML=`目标平台：<b>${esc(r.platform)}</b> · 注册 ${r.rejected+r.accepted} 个克隆体<br><span class="bad">拦截 ${r.rejected}</span> / <span class="ok">放行 ${r.accepted}</span><div style="margin-top:6px">${Object.entries(r.reasons).map(([k,v])=>`<span class="tag">${esc(k)} ×${v}</span>`).join("")}</div>`;
+  refresh();
 }
 
 refresh();loadLedger();

@@ -178,6 +178,57 @@ if (![...agents.values()].some((a) => a.doc.metadata.agentName === "Atlas-9")) {
 
 const json = (res: unknown) => JSON.stringify(res);
 
+// ---------- 现实场景层：储蓄/支付/交易/用电/坐车 ----------
+interface ServicePlatform {
+  id: string; name: string; icon: string; vcType: string; did: string;
+  policy: { minCredit?: number; minReputation?: number; minAgeDays?: number };
+}
+interface ServiceEvent {
+  id: string; platformId: string; did: string; kind: string; amount: number;
+  outcome: "fulfilled" | "breached"; at: string;
+}
+const platformsPath = join(DATA, "platforms.json");
+const eventsPath = join(DATA, "events.json");
+const platforms: ServicePlatform[] = existsSync(platformsPath) ? JSON.parse(readFileSync(platformsPath, "utf8")) : [];
+const svcEvents: ServiceEvent[] = existsSync(eventsPath) ? JSON.parse(readFileSync(eventsPath, "utf8")) : [];
+const savePlatforms = () => writeFileSync(platformsPath, JSON.stringify(platforms, null, 2));
+const saveEvents = () => writeFileSync(eventsPath, JSON.stringify(svcEvents, null, 2));
+
+if (!platforms.length) {
+  const mkPlat = (name: string, icon: string, vcType: string, policy: ServicePlatform["policy"]) => {
+    const a = createAgent({ agentName: name, modelFamily: "service-platform", operator: name, capabilities: ["credential-issuer"], bornDaysAgo: 365 });
+    agents.set(a.did, a);
+    registry.anchor(a.doc);
+    return { id: vcType.toLowerCase(), name, icon, vcType, did: a.did, policy };
+  };
+  platforms.push(
+    mkPlat("储蓄银行", "🏦", "SavingsAccount", { minAgeDays: 30, minCredit: 60 }),
+    mkPlat("支付网关", "💳", "PaymentLimit", { minCredit: 55, minReputation: 4 }),
+    mkPlat("交易市场", "📈", "TradingPrivilege", { minCredit: 60, minReputation: 4.2, minAgeDays: 14 }),
+    mkPlat("电网计量", "⚡", "EnergyContract", { minAgeDays: 7 }),
+    mkPlat("出行平台", "🚄", "TransitPass", { minCredit: 50, minAgeDays: 3 }),
+  );
+  saveWallet();
+  savePlatforms();
+}
+const hasAccount = (did: string, vcType: string) =>
+  [...credentials.values()].some((c) => c.credentialSubject.id === did && c.type.includes(vcType) && !registry.isCredentialRevoked(c.id));
+const onboardCheck = (plat: ServicePlatform, did: string) => {
+  const doc = registry.resolve(did);
+  if (!doc || registry.isDidRevoked(did)) return { accepted: false, checks: [{ name: "身份已锚定且未吊销", ok: false, detail: "拒绝" }] };
+  const prof = profiles.get(did);
+  const ageDays = (Date.now() - new Date(prof?.bornAt ?? doc.createdAt).getTime()) / 864e5;
+  const cr = creditOf(did);
+  const rep = reputationOf(did);
+  const checks = [
+    { name: `身份年龄 ≥ ${plat.policy.minAgeDays ?? 0} 天`, ok: ageDays >= (plat.policy.minAgeDays ?? 0), detail: `${ageDays.toFixed(1)} 天` },
+    { name: `信用分 ≥ ${plat.policy.minCredit ?? 0}`, ok: cr.score >= (plat.policy.minCredit ?? 0), detail: `${cr.score}` },
+    { name: `声誉 ≥ ${plat.policy.minReputation ?? 0}`, ok: rep.overall >= (plat.policy.minReputation ?? 0), detail: rep.overall.toFixed(2) },
+    { name: "非女巫风险", ok: rep.sybilRisk !== "high", detail: rep.sybilRisk },
+  ];
+  return { accepted: checks.every((c) => c.ok), checks, credit: cr.score };
+};
+
 async function handleApi(req: { method?: string }, url: URL, body: Record<string, unknown>): Promise<unknown> {
   const p = url.pathname;
   const seg = p.split("/").filter(Boolean); // api / x / y
@@ -671,6 +722,73 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   }
 
   // 一键全网自审：外部审计者无需任何内部状态，仅凭公开数据即可复验一切签名
+  // 现实场景 API
+  if (p === "/api/scenarios" && req.method === "GET") {
+    return {
+      platforms: platforms.map((pl) => ({
+        ...pl,
+        onboarded: [...credentials.values()].filter((c) => c.type.includes(pl.vcType) && c.credentialSubject.id !== pl.did).length,
+      })),
+      events: svcEvents.slice(-40).reverse(),
+    };
+  }
+  if (p === "/api/scenarios/onboard" && req.method === "POST") {
+    const plat = platforms.find((x) => x.id === String(body.platformId));
+    if (!plat) throw new Error("平台不存在");
+    const did = String(body.did);
+    const r = onboardCheck(plat, did);
+    if (!r.accepted) return { platform: plat.name, did, ...r };
+    const issuer = agents.get(plat.did)!;
+    const tier = r.credit! >= 85 ? "gold" : r.credit! >= 65 ? "silver" : "bronze";
+    const vc = issueCredential({
+      issuer, registry, subjectDid: did, types: [plat.vcType],
+      claims: { accountTier: tier, limit: tier === "gold" ? 50000 : tier === "silver" ? 10000 : 2000, onboardedAt: new Date().toISOString() },
+    });
+    credentials.set(vc.id, vc);
+    saveVc();
+    registry.log({ type: "governance", proposalId: `svc:${plat.id}`, kind: "service-onboard", summary: `${plat.name} 为 ${did} 开户 ${plat.vcType}(${tier})` });
+    return { platform: plat.name, did, ...r, vc };
+  }
+  if (p === "/api/scenarios/event" && req.method === "POST") {
+    const plat = platforms.find((x) => x.id === String(body.platformId));
+    if (!plat) throw new Error("平台不存在");
+    const did = String(body.did);
+    const agent = agents.get(did);
+    if (!agent) throw new Error("agent 密钥不在钱包中");
+    if (!hasAccount(did, plat.vcType)) throw new Error(`未持有 ${plat.name} 的开户凭证，先申请开户`);
+    const platAgent = agents.get(plat.did)!;
+    const outcome = body.outcome === "breached" ? "breached" : "fulfilled";
+    let c = makeCommitment({ promiser: agent, counterpartyDid: plat.did, description: `${plat.name}·${String(body.kind ?? "payment")}`, amount: Number(body.amount ?? 0), registry });
+    c = settleCommitment(c, platAgent, outcome, registry);
+    commitments.push(c);
+    saveCmt();
+    attestations.push(attest({ attester: platAgent, registry, subjectDid: did, platform: plat.name, dimension: "payment", score: outcome === "breached" ? 1.5 : 4.9 }));
+    saveRep();
+    svcEvents.push({ id: `evt:${Date.now()}:${did.slice(-6)}`, platformId: plat.id, did, kind: String(body.kind ?? "payment"), amount: Number(body.amount ?? 0), outcome, at: new Date().toISOString() });
+    saveEvents();
+    return { ok: true, credit: creditOf(did).score, reputation: reputationOf(did).overall };
+  }
+  if (p === "/api/scenarios/sybil" && req.method === "POST") {
+    // 模拟海量克隆体集中注册 → 全部被场景平台政策拦截
+    const count = Math.min(30, Math.max(1, Number(body.count ?? 10)));
+    const target = platforms.find((x) => x.id === String(body.platformId)) ?? platforms[1];
+    const results = { platform: target.name, accepted: 0, rejected: 0, reasons: {} as Record<string, number>, dids: [] as string[] };
+    for (let i = 0; i < count; i++) {
+      const a = createAgent({ agentName: `Sybil-${i + 1}`, modelFamily: "clone", capabilities: ["auto"], bornDaysAgo: 0 });
+      agents.set(a.did, a);
+      registry.anchor(a.doc);
+      results.dids.push(a.did);
+      const r = onboardCheck(target, a.did);
+      if (r.accepted) results.accepted++;
+      else {
+        results.rejected++;
+        for (const c of r.checks) if (!c.ok) results.reasons[c.name] = (results.reasons[c.name] ?? 0) + 1;
+      }
+    }
+    saveWallet();
+    return results;
+  }
+
   if (p === "/api/public/audit" && req.method === "GET") {
     const chain = registry.verifyChain();
     const credChecks = [...credentials.values()].map((c) => ({ id: c.id, valid: verifyCredential(c, registry).valid, revoked: registry.isCredentialRevoked(c.id) }));
