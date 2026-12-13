@@ -1,0 +1,55 @@
+name: Bug 反馈
+description: 报告可复现的问题
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请尽量给出可复现步骤,这比描述"有时候不行"有用得多。
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开两个标签页,进入房间 xxx
+        2. 发送消息 yyy
+        3. 对方没有收到
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+    validations:
+      required: true
+  - type: dropdown
+    id: layer
+    attributes:
+      label: 涉及模块
+      options:
+        - apps/web (UI)
+        - packages/core
+        - packages/transport-webrtc
+        - apps/signaling
+        - 不确定
+    validations:
+      required: true
+  - type: textarea
+    id: env
+    attributes:
+      label: 环境
+      description: 浏览器及版本、Node 版本、操作系统
+      placeholder: Chrome 131 / Node 24 / macOS 15
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台/服务器日志
+      render: shell

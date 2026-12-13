@@ -21,6 +21,14 @@ npm run dev          # 构建前端并启动服务
 # 打开 http://localhost:8787 两个标签页,输入相同房间码即可互发 P2P 消息
 ```
 
+## 参与开发
+
+本项目公开、共同开发。上手方式与代码边界约定见 [CONTRIBUTING.md](CONTRIBUTING.md),任务在 [Issues](../../issues) 中认领。
+
+## 许可证
+
+AGPL-3.0,详见 [LICENSE](LICENSE)。任何基于本项目提供网络服务的衍生版本必须同样开源。
+
 ## 路线图
 
 - [ ] 端到端加密身份(密钥对替代随机 UUID)

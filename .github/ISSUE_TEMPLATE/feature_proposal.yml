@@ -1,0 +1,30 @@
+name: 功能 / 架构提案
+description: 新功能、新传输实现或架构变更提案
+labels: ["proposal"]
+body:
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 动机:解决什么问题
+      placeholder: 例如:对方离线时消息丢失,需要 store-and-forward
+    validations:
+      required: true
+  - type: textarea
+    id: design
+    attributes:
+      label: 方案概述
+      description: 打算怎么改?涉及哪些模块?是否触碰 Transport 接缝?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案
+      description: 考虑过但没选的做法及原因
+  - type: textarea
+    id: scope
+    attributes:
+      label: 影响面
+      description: 协议兼容性、性能、部署方式的变化
+    validations:
+      required: true

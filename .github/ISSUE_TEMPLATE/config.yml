@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 贡献指南
+    url: https://github.com/bmw8689/dchat/blob/main/CONTRIBUTING.md
+    about: 上手开发、项目结构与提交规范
