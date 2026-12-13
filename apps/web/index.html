@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>dchat · 去中心化聊天原型</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <main id="app">
+    <section id="join-panel">
+      <h1>dchat</h1>
+      <p class="tagline">P2P · 消息不经过服务器</p>
+      <form id="join-form">
+        <label>昵称 <input id="name-input" maxlength="24" required placeholder="你的名字" /></label>
+        <label>房间 <input id="room-input" maxlength="32" required placeholder="任意房间码,如 demo-42" /></label>
+        <button type="submit">进入房间</button>
+      </form>
+      <p class="hint">把同样的房间码发给其他人,即可跨浏览器标签页 / 设备直连聊天。</p>
+    </section>
+
+    <section id="chat-panel" hidden>
+      <header>
+        <div>
+          <strong id="room-title"></strong>
+          <span id="status-dot" class="dot"></span>
+        </div>
+        <div>
+          <span id="peer-count">0 人在线</span>
+          <button id="leave-btn" type="button">离开</button>
+        </div>
+      </header>
+      <ul id="peers" class="peers"></ul>
+      <ul id="messages" class="messages"></ul>
+      <form id="send-form">
+        <input id="text-input" maxlength="2000" autocomplete="off" placeholder="输入消息…" />
+        <button type="submit">发送</button>
+      </form>
+    </section>
+  </main>
+  <script type="module" src="./dist/main.js"></script>
+</body>
+</html>

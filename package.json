@@ -1,0 +1,22 @@
+{
+  "name": "dchat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Decentralized chat platform - modular prototype",
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build:web": "esbuild apps/web/src/main.ts --bundle --format=esm --target=es2022 --outfile=apps/web/dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "npm run build:web && node apps/signaling/src/server.ts",
+    "start": "node apps/signaling/src/server.ts"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.7.0"
+  }
+}

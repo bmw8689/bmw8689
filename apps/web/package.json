@@ -1,0 +1,10 @@
+{
+  "name": "@dchat/web",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "@dchat/core": "*",
+    "@dchat/transport-webrtc": "*"
+  }
+}
