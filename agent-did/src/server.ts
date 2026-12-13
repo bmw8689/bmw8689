@@ -33,14 +33,27 @@ import { reportObservation, verifyObservation, slaScore, SLA_CERT_MIN_SCORE, SLA
 import { parseEd25519DidKey, verifyDidKey, encodeEd25519DidKey } from "./core/didkey.js";
 import { didFromPublicKey, type DidDocument } from "./core/did.js";
 import { accuracyScore } from "./governance/gov.js";
-import { SubChain } from "./ledger/subchain.js";
+import { SubChain, type SubBlock, type SubEntry } from "./ledger/subchain.js";
+import type { LedgerEntry } from "./ledger/registry.js";
+import { loadNodeIdentity, parsePeers, postJson, fireAndForget } from "./net/node.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
 // 生产运行时应用目录只读，允许用 DATA_DIR 指向可写临时目录
 const DATA = process.env.DATA_DIR ?? join(process.cwd(), "data");
 mkdirSync(DATA, { recursive: true });
 
-const registry = new Registry(join(DATA, "ledger.json"));
+// ---------- 多节点：PEERS 非空即进入多节点模式，本节点独立持钥 ----------
+const PEERS = parsePeers();
+const nodeIdentity = PEERS.length ? loadNodeIdentity(DATA, process.env.NODE_NAME) : undefined;
+// 非创世节点跳过本地引导，全部状态靠 gossip 同步（GENESIS=1 的节点负责发国库等）
+const doBootstrap = !nodeIdentity || process.env.GENESIS === "1";
+const ADVERTISE = process.env.ADVERTISE_URL ?? `http://127.0.0.1:${PORT}`;
+const registry = new Registry(join(DATA, "ledger.json"), nodeIdentity);
+if (nodeIdentity) {
+  registry.onLocalAppend = (entry) => {
+    for (const peer of PEERS) fireAndForget(peer + "/api/net/entry", { entry });
+  };
+}
 const agents = new Map<string, AgentIdentity>();
 const credentials = new Map<string, VerifiableCredential>();
 const delegations = new Map<string, DelegationCapability>();
@@ -124,7 +137,7 @@ const members = () =>
   [...agents.values()].filter((a) => registry.resolve(a.did) && !registry.isDidRevoked(a.did)).map((a) => a.did);
 
 // ---------- 引导数据：平台签发方 + 三位资深创世成员 ----------
-if (![...agents.values()].some((a) => a.doc.metadata.agentName === "ToolHub 平台")) {
+if (doBootstrap && ![...agents.values()].some((a) => a.doc.metadata.agentName === "ToolHub 平台")) {
   const platform = createAgent({
     agentName: "ToolHub 平台",
     modelFamily: "registry-node",
@@ -145,7 +158,7 @@ if (![...agents.values()].some((a) => a.doc.metadata.agentName === "ToolHub 平�
   saveWallet();
   saveProfiles();
 }
-if (![...agents.values()].some((a) => a.doc.metadata.agentName === "Atlas-9")) {
+if (doBootstrap && ![...agents.values()].some((a) => a.doc.metadata.agentName === "Atlas-9")) {
   const seed = (name: string, days: number, model: string, caps: string[]) => {
     const a = createAgent({ agentName: name, modelFamily: model, capabilities: caps, bornDaysAgo: days });
     agents.set(a.did, a);
@@ -207,7 +220,7 @@ const svcEvents: ServiceEvent[] = existsSync(eventsPath) ? JSON.parse(readFileSy
 const savePlatforms = () => writeFileSync(platformsPath, JSON.stringify(platforms, null, 2));
 const saveEvents = () => writeFileSync(eventsPath, JSON.stringify(svcEvents, null, 2));
 
-if (!platforms.length) {
+if (doBootstrap && !platforms.length) {
   const mkPlat = (name: string, icon: string, vcType: string, policy: ServicePlatform["policy"]) => {
     const a = createAgent({ agentName: name, modelFamily: "service-platform", operator: name, capabilities: ["credential-issuer"], bornDaysAgo: 365 });
     agents.set(a.did, a);
@@ -249,20 +262,92 @@ const validatorSigners = () =>
     .map((a) => ({ did: a.did, privateKey: a.keys.privateKey }));
 // 域子链：经济事件高频跑自己的链，每 5 条封块锚定主链
 const payChain = new SubChain("pay", 5, join(DATA, "paychain.json"), validatorSigners);
-const payEntry = (type: string, data: Record<string, unknown>) => payChain.append(type, data, registry);
 // 信用域子链（承诺/结算/声誉凭证）与场景域子链（开户/履约事件）
 const creditChain = new SubChain("credit", 5, join(DATA, "creditchain.json"), validatorSigners);
 const sceneChain = new SubChain("scene", 5, join(DATA, "scenechain.json"), validatorSigners);
-const creditEntry = (type: string, data: Record<string, unknown>) => creditChain.append(type, data, registry);
-const sceneEntry = (type: string, data: Record<string, unknown>) => sceneChain.append(type, data, registry);
 const allChains = () => ({ pay: payChain, credit: creditChain, scene: sceneChain });
+// ---------- 多节点子链：开放条目 gossip 同步 + 跨节点远程多签封块 ----------
+const nodeKeys = () => new Map(registry.nodeList().map((n) => [n.did, n.publicKeyBase64]));
+const chainVerify = (chain: SubChain) =>
+  nodeIdentity ? chain.verify(registry, [...nodeKeys().keys()], nodeKeys()) : chain.verify(registry, validators);
+const sealingInFlight = new Set<string>();
+if (nodeIdentity) {
+  for (const chain of Object.values(allChains())) {
+    chain.deferSeal = true; // 满批不本地封，走远程多签流程
+    chain.onLocalAppend = (e) => {
+      for (const n of registry.nodeList())
+        if (n.did !== nodeIdentity.did) fireAndForget(n.endpoint + "/api/net/subentry", { chainId: chain.id, entry: e });
+    };
+  }
+}
+// 提议者收集其他验证节点的多签 -> 满法定人数入库锚定 -> 广播成品块
+async function sealRound(chain: SubChain): Promise<{ sealed: boolean; reason?: string; height?: number; seals?: number }> {
+  if (!nodeIdentity) return { sealed: false, reason: "单节点模式" };
+  if (sealingInFlight.has(chain.id)) return { sealed: false, reason: "封块进行中" };
+  const candidate = chain.sealCandidate();
+  if (!candidate) return { sealed: false, reason: "无开放条目" };
+  sealingInFlight.add(chain.id);
+  try {
+    await new Promise((r) => setTimeout(r, 1200)); // 让开放条目先 gossip 扩散，避免验证者因缺条目拒签
+    const nodes = registry.nodeList();
+    const seals = [{ by: nodeIdentity.did, signatureValue: signBytes(candidate.blockHash, nodeIdentity.privateKey) }];
+    for (const n of nodes) {
+      if (n.did === nodeIdentity.did) continue;
+      try {
+        const r = await postJson(n.endpoint + "/api/net/seal-approve", { chainId: chain.id, block: candidate });
+        if (r && r.ok && r.signatureValue && r.by) seals.push({ by: r.by, signatureValue: r.signatureValue });
+      } catch { /* 节点掉线：不等它，凑够法定人数继续 */ }
+    }
+    const quorum = Math.ceil((nodes.length * 2) / 3);
+    if (seals.length < quorum) return { sealed: false, reason: `多签 ${seals.length}/${quorum} 不足，稍后重试` };
+    if (chain.blocks.length !== candidate.height) return { sealed: false, reason: "该高度已被他节点抢先封块" };
+    const block = chain.finalize(candidate, seals, registry);
+    for (const n of nodes)
+      if (n.did !== nodeIdentity.did) fireAndForget(n.endpoint + "/api/net/block", { chainId: chain.id, block });
+    return { sealed: true, height: block.height, seals: seals.length };
+  } finally {
+    sealingInFlight.delete(chain.id);
+  }
+}
+// 轮值提议者 + 掉线兜底：候选高度 h 的指定提议者 = nodes[h % n]；
+// 指定者 6 秒没动静（掉线）则任何在线节点补位提议
+function maybeSeal(chain: SubChain) {
+  if (!nodeIdentity) return;
+  if (chain.open.length < chain.anchorInterval) return;
+  const nodes = registry.nodeList();
+  if (!nodes.length) return;
+  const h = chain.blocks.length;
+  const designated = nodes[h % nodes.length].did;
+  if (designated === nodeIdentity.did) void sealRound(chain).catch(() => {});
+  else {
+    const timer = setTimeout(() => {
+      if (chain.blocks.length === h) void sealRound(chain).catch(() => {});
+    }, 6000);
+    timer.unref?.();
+  }
+}
+const payEntry = (type: string, data: Record<string, unknown>) => {
+  const e = payChain.append(type, data, registry);
+  maybeSeal(payChain);
+  return e;
+};
+const creditEntry = (type: string, data: Record<string, unknown>) => {
+  const e = creditChain.append(type, data, registry);
+  maybeSeal(creditChain);
+  return e;
+};
+const sceneEntry = (type: string, data: Record<string, unknown>) => {
+  const e = sceneChain.append(type, data, registry);
+  maybeSeal(sceneChain);
+  return e;
+};
 const getAgent = (did: string): AgentIdentity => {
   const a = agents.get(did);
   if (!a) throw new Error("密钥不在钱包中，无法签名");
   return a;
 };
 
-if (!token.custodians.length) {
+if (doBootstrap && !token.custodians.length) {
   const bank = createAgent({ agentName: "AGI 结算银行", modelFamily: "treasury-node", operator: "AGI 网络共建体", capabilities: ["custody", "settlement", "lending"], bornDaysAgo: 120 });
   agents.set(bank.did, bank);
   registry.anchor(bank.doc);
@@ -291,7 +376,7 @@ const burnDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName 
 const platformDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "ToolHub 平台")!.did;
 const nameOf = (did: string) => agents.get(did)?.doc.metadata.agentName ?? did.slice(-8);
 // 保险池：罚没资金归集于此，为清算缺口兜底、保护存款人
-if (![...agents.values()].some((a) => a.doc.metadata.agentName === "AGI 保险池")) {
+if (doBootstrap && ![...agents.values()].some((a) => a.doc.metadata.agentName === "AGI 保险池")) {
   const pool = createAgent({ agentName: "AGI 保险池", modelFamily: "insurance-contract", operator: "AGI 网络共建体", capabilities: ["insurance"], bornDaysAgo: 60 });
   agents.set(pool.did, pool);
   registry.anchor(pool.doc);
@@ -301,10 +386,44 @@ if (![...agents.values()].some((a) => a.doc.metadata.agentName === "AGI 保险�
 }
 const poolDid = () => econ.insurance!.poolDid;
 // 创世验证者：平台 + 银行 + 最资深成员（Atlas-9），后续由治理扩容
-if (!validators.length) {
+if (doBootstrap && !validators.length) {
   const atlas = [...agents.values()].find((a) => a.doc.metadata.agentName === "Atlas-9");
   validators.push(platformDid(), bankDid(), ...(atlas ? [atlas.did] : []));
   saveValidators();
+}
+
+// ---------- 多节点：本节点注册上链 + gossip 定时同步 ----------
+if (nodeIdentity && !registry.getNode(nodeIdentity.did)) {
+  registry.log({
+    type: "node",
+    did: nodeIdentity.did,
+    name: nodeIdentity.name,
+    publicKeyBase64: nodeIdentity.publicKey,
+    endpoint: ADVERTISE,
+  });
+}
+if (nodeIdentity) {
+  const syncOnce = async () => {
+    for (const peer of PEERS) {
+      // 主链条目追赶
+      try {
+        const r = await postJson(peer + "/api/net/sync", { have: registry.eids() });
+        for (const e of (r.entries ?? []) as LedgerEntry[]) registry.ingest(e);
+      } catch { /* peer 掉线 */ }
+      // 子链追赶：先接受落后区间的成品块，再补开放条目
+      for (const [cid, chain] of Object.entries(allChains())) {
+        try {
+          const have = new Set(chain.open.map((e) => e.id));
+          const r = await postJson(peer + "/api/net/subsync", { chainId: cid, tip: chain.blocks.length, have: [...have] });
+          for (const blk of r.blocks ?? []) chain.acceptRemoteBlock(blk, nodeKeys());
+          for (const e of r.entries ?? []) chain.addRemote(e);
+        } catch { /* peer 掉线 */ }
+      }
+    }
+    // 追赶后补封：开放条目满批但还没封（多签曾不足 / 刚同步到）
+    for (const chain of Object.values(allChains())) maybeSeal(chain);
+  };
+  setInterval(() => void syncOnce().catch(() => {}), 2000);
 }
 
 const hasAccount = (did: string, vcType: string) =>
@@ -1317,16 +1436,21 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
         height: b.height, count: b.entries.length, stateRoot: b.stateRoot,
         blockHash: b.blockHash, anchored: b.anchored ? `主链#${b.anchored.mainHeight}` : "未锚定",
         seals: b.seals ? `${b.seals.length} 签` : "无（PoA 前旧块）",
+        entries: b.entries,
         types: [...new Set(b.entries.map((e) => e.type))],
         entryIds: b.entries.map((e) => e.id),
       })),
-      verify: chain.verify(registry, validators),
+      verify: chainVerify(chain),
     });
     return { chains: Object.values(allChains()).map(view) };
   }
   if (p === "/api/ledger/subchains/flush" && req.method === "POST") {
     const chain = (allChains() as Record<string, SubChain>)[String(body.chainId ?? "pay")];
     if (!chain) throw new Error("未知子链");
+    if (nodeIdentity) {
+      const r = await sealRound(chain);
+      return { ...r, chainId: chain.id, anchored: r.sealed };
+    }
     const b = chain.flush(registry);
     return b ? { sealed: true, chainId: chain.id, height: b.height, anchored: true } : { sealed: false, chainId: chain.id };
   }
@@ -1375,7 +1499,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       votes: { checked: voteChecks.reduce((s, v) => s + v.total, 0), allValid: voteChecks.every((v) => v.valid === v.total) },
       delegations: { checked: dlChecks.length, allValid: dlChecks.every((d) => d.valid) },
       calib: { checked: calibChecks.length, allValid: calibChecks.every((c) => c.valid) },
-      subchains: Object.fromEntries(Object.entries(allChains()).map(([k, ch]) => [k, ch.verify(registry, validators)])),
+      subchains: Object.fromEntries(Object.entries(allChains()).map(([k, ch]) => [k, chainVerify(ch)])),
+      node: nodeIdentity ? { did: nodeIdentity.did, name: nodeIdentity.name, peers: PEERS.length, network: registry.nodeList().length } : null,
       validators: { set: validators.length, quorum: Math.ceil((validators.length * 2) / 3) },
     };
   }
@@ -1449,6 +1574,63 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/ledger" && req.method === "GET") return registry.chain;
   if (p === "/api/ledger/verify" && req.method === "GET") return registry.verifyChain();
 
+  // ---------- 多节点网络 ----------
+  if (p === "/api/net/info" && req.method === "GET") {
+    return {
+      node: nodeIdentity ? { did: nodeIdentity.did, name: nodeIdentity.name, endpoint: ADVERTISE } : null,
+      peers: PEERS,
+      height: registry.chain.length,
+      nodes: registry.nodeList(),
+      ledger: registry.verifyChain(),
+    };
+  }
+  if (p === "/api/net/entry" && req.method === "POST") {
+    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    return registry.ingest(body.entry as LedgerEntry);
+  }
+  if (p === "/api/net/sync" && req.method === "POST") {
+    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    const have = new Set((body.have as string[]) ?? []);
+    return { entries: registry.entriesAfter(have), height: registry.chain.length };
+  }
+  if (p === "/api/net/subentry" && req.method === "POST") {
+    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    const chain = (allChains() as Record<string, SubChain>)[String(body.chainId)];
+    if (!chain) return { ok: false, reason: "未知子链" };
+    return { ok: chain.addRemote(body.entry as SubEntry) };
+  }
+  if (p === "/api/net/subsync" && req.method === "POST") {
+    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    const chain = (allChains() as Record<string, SubChain>)[String(body.chainId)];
+    if (!chain) return { blocks: [], entries: [] };
+    // 已封块追赶：对方链尾之后的成品块（重启/掉线恢复用）
+    const tip = Number(body.tip ?? 0);
+    const blocks = chain.blocks.slice(tip, tip + 20);
+    const have = new Set((body.have as string[]) ?? []);
+    return { blocks, entries: chain.open.filter((e) => !have.has(e.id)).slice(0, 500) };
+  }
+  // 验证者远程签块：重算候选块全部字段，通过才用本节点私钥签块哈希
+  if (p === "/api/net/seal-approve" && req.method === "POST") {
+    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    const chain = (allChains() as Record<string, SubChain>)[String(body.chainId)];
+    if (!chain) return { ok: false, reason: "未知子链" };
+    const block = body.block as SubBlock;
+    const bad = chain.validateCandidate(block);
+    if (bad) return { ok: false, reason: bad };
+    return { ok: true, by: nodeIdentity.did, signatureValue: signBytes(block.blockHash, nodeIdentity.privateKey) };
+  }
+  // 成品块广播：验多签法定人数才接受；接受后转发其余节点
+  if (p === "/api/net/block" && req.method === "POST") {
+    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    const chain = (allChains() as Record<string, SubChain>)[String(body.chainId)];
+    if (!chain) return { ok: false, reason: "未知子链" };
+    const r = chain.acceptRemoteBlock(body.block as SubBlock, nodeKeys());
+    if (r.ok)
+      for (const n of registry.nodeList())
+        if (n.did !== nodeIdentity.did) fireAndForget(n.endpoint + "/api/net/block", { chainId: chain.id, block: body.block });
+    return r;
+  }
+
   throw new Error(`未知路由 ${req.method} ${p}`);
 }
 
@@ -1483,4 +1665,10 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
   }
 });
 
-server.listen(PORT, () => console.log(`Agent DID 原型运行于 http://localhost:${PORT}`));
+server.listen(PORT, () =>
+  console.log(
+    nodeIdentity
+      ? `多节点验证节点「${nodeIdentity.name}」(${nodeIdentity.did.slice(0, 20)}…) 运行于 http://localhost:${PORT}，peers=${PEERS.join(",")}`
+      : `Agent DID 原型运行于 http://localhost:${PORT}`
+  )
+);

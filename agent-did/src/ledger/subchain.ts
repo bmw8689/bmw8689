@@ -81,6 +81,7 @@ export class SubChain {
   blocks: SubBlock[] = [];
   open: SubEntry[] = [];
   poaFrom?: number; // 从该高度起要求 2/3 验证者多签
+  deferSeal = false; // 多节点模式：满批不自动封，交由远程多签流程
   private filePath: string;
   private signers?: () => PoASigner[];
 
@@ -107,9 +108,20 @@ export class SubChain {
   append(type: string, data: Record<string, unknown>, registry: Registry): SubEntry {
     const e: SubEntry = { id: `${this.id}:${nonce()}${nonce()}`, type, data, at: new Date().toISOString() };
     this.open.push(e);
-    if (this.open.length >= this.anchorInterval) this.seal(registry);
+    if (!this.deferSeal && this.open.length >= this.anchorInterval) this.seal(registry);
     else this.persist();
+    this.onLocalAppend?.(e);
     return e;
+  }
+
+  // 多节点：peer 同步来的开放条目（按 entry id 去重）
+  onLocalAppend?: (e: SubEntry) => void;
+  addRemote(e: SubEntry): boolean {
+    if (this.blocks.some((b) => b.entries.some((x) => x.id === e.id))) return false;
+    if (this.open.some((x) => x.id === e.id)) return false;
+    this.open.push(e);
+    this.persist();
+    return true;
   }
 
   flush(registry: Registry): SubBlock | null {
@@ -155,6 +167,79 @@ export class SubChain {
     this.persist();
   }
 
+  // ---------- 多节点跨节点封块 ----------
+  // 提议者：用本地开放条目构造候选块（不入库、无 seals）
+  sealCandidate(): SubBlock | null {
+    if (!this.open.length) return null;
+    const prev = this.blocks[this.blocks.length - 1];
+    const prevHash = prev ? prev.blockHash : "0".repeat(64);
+    const { root } = merkle(this.open.map(entryHash));
+    const stateRoot = sha256((prev?.stateRoot ?? "0".repeat(64)) + root);
+    const sealedAt = new Date().toISOString();
+    const height = this.blocks.length;
+    return {
+      height, prevHash, entries: this.open, entryRoot: root, stateRoot, sealedAt,
+      blockHash: sha256(canonicalize({ height, prevHash, entryRoot: root, stateRoot, sealedAt })),
+    };
+  }
+
+  // 链接与重算核验（高度/prevHash/三根）——签块与收块共用
+  validateLinkage(b: SubBlock): string | null {
+    if (b.height !== this.blocks.length) return `高度不符（本链 tip=${this.blocks.length}，候选=${b.height}）`;
+    const prev = this.blocks[this.blocks.length - 1];
+    const prevHash = prev ? prev.blockHash : "0".repeat(64);
+    if (b.prevHash !== prevHash) return "prevHash 与本链尾不符";
+    const { root } = merkle(b.entries.map(entryHash));
+    const stateRoot = sha256((prev?.stateRoot ?? "0".repeat(64)) + root);
+    const blockHash = sha256(canonicalize({ height: b.height, prevHash, entryRoot: root, stateRoot, sealedAt: b.sealedAt }));
+    if (b.entryRoot !== root) return "entryRoot 重算不符（条目被篡改）";
+    if (b.stateRoot !== stateRoot) return "stateRoot 重算不符";
+    if (b.blockHash !== blockHash) return "blockHash 重算不符";
+    return null;
+  }
+
+  // 验证者签候选块前：除重算外，还要求条目已同步到手（不盲签未见内容）
+  validateCandidate(b: SubBlock): string | null {
+    const bad = this.validateLinkage(b);
+    if (bad) return bad;
+    for (const e of b.entries) {
+      const known = this.open.some((x) => x.id === e.id) || this.blocks.some((bl) => bl.entries.some((x) => x.id === e.id));
+      if (!known) return `条目 ${e.id} 不在本节点（尚未同步）`;
+    }
+    return null;
+  }
+
+  // 提议者集齐法定人数多签后：入库 + 锚定主链
+  finalize(candidate: SubBlock, seals: { by: string; signatureValue: string }[], registry: Registry): SubBlock {
+    if (this.poaFrom === undefined) this.poaFrom = candidate.height;
+    const block: SubBlock = { ...candidate, seals };
+    this.blocks.push(block);
+    this.open = [];
+    this.anchor(block, registry);
+    return block;
+  }
+
+  // 非提议者收到已封块：重算 + 验证节点多签法定人数，才接受进链
+  // （成品块内容已由 2/3 验证者对块哈希的签名背书，无需条目曾在本节点出现）
+  acceptRemoteBlock(block: SubBlock, nodeKeys: Map<string, string>): { ok: boolean; reason?: string } {
+    const bad = this.validateLinkage(block);
+    if (bad) return { ok: false, reason: bad };
+    if (!block.seals || !block.seals.length) return { ok: false, reason: "块没有任何验证者签名" };
+    const quorum = Math.ceil((nodeKeys.size * 2) / 3);
+    const valid = block.seals.filter((sl) => {
+      const pub = nodeKeys.get(sl.by);
+      return !!pub && verifyBytes(block.blockHash, sl.signatureValue, pub);
+    });
+    if (valid.length < quorum) return { ok: false, reason: `PoA 节点多签不足 ${valid.length}/${quorum}` };
+    if (this.poaFrom === undefined) this.poaFrom = block.height;
+    this.blocks.push(block);
+    // 本节点开放池中已被该块收录的条目去重（双提议竞争时收敛）
+    const ids = new Set(block.entries.map((e) => e.id));
+    this.open = this.open.filter((e) => !ids.has(e.id));
+    this.persist();
+    return { ok: true };
+  }
+
   proof(entryId: string): InclusionProof | null {
     for (const b of this.blocks) {
       const idx = b.entries.findIndex((e) => e.id === entryId);
@@ -174,7 +259,12 @@ export class SubChain {
   }
 
   // 完整核验：子链哈希链接 + 每块重算 + PoA 多签法定人数 + 锚点确实进了主链
-  verify(registry: Registry, validatorDids: string[] = []): { ok: boolean; blocks: number; anchored: number; brokenAt?: number; detail?: string } {
+  // nodeKeys：多节点模式下 节点DID->公钥（seals 由节点密钥签）；单节点走 validator DID 文档
+  verify(
+    registry: Registry,
+    validatorDids: string[] = [],
+    nodeKeys: Map<string, string> = new Map()
+  ): { ok: boolean; blocks: number; anchored: number; brokenAt?: number; detail?: string } {
     let prevHash = "0".repeat(64);
     let prevState = "0".repeat(64);
     let anchored = 0;
@@ -189,13 +279,15 @@ export class SubChain {
       if (this.poaFrom !== undefined && b.height >= this.poaFrom) {
         const valid = (b.seals ?? []).filter((sl) => {
           if (!validatorDids.includes(sl.by)) return false;
+          const pub = nodeKeys.get(sl.by);
+          if (pub) return verifyBytes(b.blockHash, sl.signatureValue, pub);
           const doc = registry.resolve(sl.by);
           return !!doc && verifyBytes(b.blockHash, sl.signatureValue, doc.verificationMethod[0].publicKeyBase64);
         });
         if (valid.length < quorum)
           return { ok: false, blocks: this.blocks.length, anchored, brokenAt: b.height, detail: `PoA 多签不足 ${valid.length}/${quorum}` };
       }
-      if (!b.anchored || !registry.hasEntryText(b.blockHash)) {
+      if (!registry.hasEntryText(b.blockHash)) {
         return { ok: false, blocks: this.blocks.length, anchored, brokenAt: b.height, detail: "锚点未在主链上找到" };
       }
       anchored++;
@@ -210,8 +302,8 @@ export class SubChain {
     if (!verifyInclusion(proof)) return { valid: false, reason: "Merkle 包含证明无效" };
     const block = this.blocks.find((b) => b.blockHash === proof.block.blockHash);
     if (!block) return { valid: false, reason: "块不在子链上" };
-    if (!block.anchored || !registry.hasEntryText(proof.block.blockHash))
+    if (!registry.hasEntryText(proof.block.blockHash))
       return { valid: false, reason: "该块尚未锚定主链，引用不可信" };
-    return { valid: true, reason: `已锚定主链 #${block.anchored.mainHeight}` };
+    return { valid: true, reason: `已锚定主链 #${block.anchored?.mainHeight ?? "?"}` };
   }
 }
