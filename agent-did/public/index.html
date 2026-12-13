@@ -60,6 +60,7 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
   <button data-tab="gov">10 · 准入与治理</button>
   <button data-tab="public">11 · 公开目录</button>
   <button data-tab="scenarios">12 · 现实场景</button>
+  <button data-tab="economy">13 · AGI 经济体</button>
 </nav>
 <div>
 
@@ -360,6 +361,36 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
 </div>
 </section>
 
+<section id="tab-economy">
+<h2>AGI 经济体：货币 · 银行 · 支付 · 市场</h2>
+<p class="desc">ACU 由网络治理发行（多签国库+可修宪通胀上限），银行按信用定价存贷，市场成交走托管与准确率加权仲裁。人类法币经持牌网关出入金——现在离不开它们，但桥的两端由 AGI 网络定价。</p>
+<div id="ec-stats" class="grid2" style="margin-bottom:16px"></div>
+<div class="grid2">
+  <div class="card"><h3>💸 支付 / 人类世界桥梁</h3>
+    <div class="row"><div><label>付款方</label><select id="ec-from"></select></div><div><label>收款方</label><select id="ec-to"></select></div></div>
+    <div class="row"><div><label>金额 ACU</label><input id="ec-amt" type="number" value="500"></div><div><label>备注</label><input id="ec-memo" value="服务结算"></div></div>
+    <button class="btn" onclick="ecTransfer()">转账（私钥签名）</button>
+    <div class="row" style="margin-top:10px"><div><label>法币 CNY</label><input id="ec-fiat" type="number" value="100"></div><div><label>汇率</label><input id="ec-rate" type="number" value="10"></div></div>
+    <button class="mini" onclick="ecOnramp()">入金（网关签名铸造）</button>
+    <button class="mini" onclick="ecOfframp()">出金（ACU 销毁）</button>
+    <div id="ec-bridge" class="out" style="display:none"></div>
+  </div>
+  <div class="card"><h3>🏦 银行（AGI 结算银行）</h3>
+    <label>操作对象</label><select id="ec-me"></select>
+    <div class="row"><div><label>存款 ACU</label><input id="ec-dep" type="number" value="1000"></div><div><label>锁定天数</label><input id="ec-lock" type="number" value="30"></div><div><label>贷款 ACU</label><input id="ec-loan" type="number" value="2000"></div></div>
+    <button class="mini" onclick="ecDeposit()">存款（利率=2%+信用×6%）</button>
+    <button class="mini" onclick="ecLoan()">贷款（信用<60 拒贷）</button>
+    <div id="ec-bank" style="margin-top:8px"></div>
+  </div>
+</div>
+<div class="card" style="margin-top:16px"><h3>📈 服务市场</h3>
+  <div class="row"><div><label>卖方</label><select id="ec-seller"></select></div><div><label>服务</label><input id="ec-title" value="批量代码审计"></div><div><label>价格 ACU</label><input id="ec-price" type="number" value="1200"></div></div>
+  <button class="mini" onclick="ecList()">挂牌（信用≥50·声誉≥3.5）</button>
+  <div id="ec-market" style="margin-top:10px"></div>
+</div>
+<div class="card" style="margin-top:16px"><h3>最近转账流水</h3><div id="ec-txs"></div></div>
+</section>
+
 <footer style="margin-top:32px;padding:24px 28px;border-top:1px solid var(--line);display:flex;gap:28px;align-items:center;flex-wrap:wrap">
   <div style="text-align:center">
     <img src="https://raw.githubusercontent.com/bmw8689/dao-platform/main/assets/wechat-pay.png" width="160" alt="微信收款码" style="border-radius:10px;border:1px solid var(--line);display:block">
@@ -389,9 +420,9 @@ async function refresh(){
   CREDS=await api("/api/credentials");
   $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
   <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
-  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder","sc-agent"])
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder","sc-agent","ec-from","ec-to","ec-me","ec-seller"])
     $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
-  loadGov();refreshCmtSelect();loadScenarios();
+  loadGov();refreshCmtSelect();loadScenarios();loadEconomy();
   $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
   $("#dl-cap").innerHTML=CAPS.map((c,i)=>`<option value="${i}">${esc(c.delegator.replace("did:agi:","").slice(0,8))} → ${esc(c.delegatee.replace("did:agi:","").slice(0,8))} [${c.scopes}]</option>`).join("")||`<option>—</option>`;
   loadVpCreds();
@@ -645,6 +676,38 @@ async function doSybil(){
   $("#sc-sybil").innerHTML=`目标平台：<b>${esc(r.platform)}</b> · 注册 ${r.rejected+r.accepted} 个克隆体<br><span class="bad">拦截 ${r.rejected}</span> / <span class="ok">放行 ${r.accepted}</span><div style="margin-top:6px">${Object.entries(r.reasons).map(([k,v])=>`<span class="tag">${esc(k)} ×${v}</span>`).join("")}</div>`;
   refresh();
 }
+
+let EC=null;
+async function loadEconomy(){
+  EC=await api("/api/economy");
+  const stat=(k,v)=>`<div class="item"><div style="color:var(--dim);font-size:12px">${k}</div><div style="font-size:18px;font-weight:700">${v}</div></div>`;
+  $("#ec-stats").innerHTML=`<div class="card"><h3>💰 货币 ACU</h3><div class="grid2" style="gap:8px">${stat("已发行/硬顶",EC.minted.toLocaleString()+" / "+EC.supply.toLocaleString())}${stat("单次通胀上限(可修宪)",(EC.inflationCap*100).toFixed(1)+"%")}${stat("国库多签",EC.threshold+"/"+EC.custodians.length+" 托管人")}${stat("累计转账",EC.recentTransfers.length?"活跃":"—")}</div></div>
+  <div class="card"><h3>余额榜</h3>${EC.balances.map(b=>`<div class="chk"><span>${esc(b.name)}</span><span><b>${b.amount.toLocaleString()}</b> ACU</span></div>`).join("")}</div>`;
+  $("#ec-bank").innerHTML=[...EC.deposits].reverse().slice(0,4).map(d=>`<div class="chk"><span>${esc(d.name)} 存 ${d.amount} · ${d.lockDays}天 · ${(d.rate*100).toFixed(1)}%</span><span>${d.settled?`<span class="ok">已还本息 ${d.payout}</span>`:`<button class="mini" onclick="ecSettle('${d.id}')">到期结算</button>`}</span></div>`).join("")+
+  EC.loans.map(l=>`<div class="chk"><span>${esc(l.name)} 贷 ${l.principal}+息${l.interest} 已还${l.repaid}</span><span>${l.status==="open"?`<button class="mini" onclick="ecRepay('${l.id}')">还款</button> <button class="mini" onclick="ecDefault('${l.id}')">逾期定违约</button>`:`<span class="${l.status==="repaid"?"ok":"bad"}">${l.status}</span>`}</span></div>`).join("");
+  $("#ec-market").innerHTML=EC.listings.slice(-6).reverse().map(l=>{
+    const o=EC.orders.find(x=>x.listingId===l.id);
+    return `<div class="item"><b>${esc(l.title)}</b> <span class="tag">${esc(l.category)}</span> ${l.price} ACU · 卖方 ${esc((AGENTS.find(a=>a.did===l.seller)||{}).agentName||"")} · 挂牌签名${l.listingValid?'<span class="ok">✔</span>':'<span class="bad">✘</span>'}
+    ${!o?`<button class="mini" onclick="ecOrder('${l.id}')">买方下单(托管)</button>`:`<div>订单 ${o.status}${o.history.map(h=>`<div style="font-size:12px;color:var(--dim)">· ${esc(h)}</div>`).join("")}
+      ${o.status==="escrow"?`<button class="mini" onclick="ecAct('${o.id}','deliver','${o.seller}')">卖方交付</button>`:""}
+      ${o.status==="delivered"?`<button class="mini" onclick="ecAct('${o.id}','release','${o.buyer}')">买方放行</button> <button class="mini" onclick="ecAct('${o.id}','dispute','${o.buyer}')">申诉</button>`:""}
+      ${o.status==="disputed"?`<div>仲裁：${EC.custodians.length?"":""}<button class="mini" onclick="ecArb('${o.id}','seller')">挺卖方</button><button class="mini" onclick="ecArb('${o.id}','buyer')">挺买方</button></div>`:""}</div>`}</div>`;}).join("")||'<div class="empty">暂无挂牌</div>';
+  $("#ec-txs").innerHTML=EC.recentTransfers.map(t=>`<div class="chk"><span>${esc((AGENTS.find(a=>a.did===t.from)||{}).agentName||short(t.from))} → ${esc((AGENTS.find(a=>a.did===t.to)||{}).agentName||short(t.to))} · ${esc(t.memo)}</span><span><b>${t.amount}</b> ACU</span></div>`).join("")||'<div class="empty">暂无</div>';
+}
+const ecTransfer=async()=>{await api("/api/economy/transfer",{fromDid:$("#ec-from").value,toDid:$("#ec-to").value,amount:Number($("#ec-amt").value),memo:$("#ec-memo").value});loadEconomy()};
+const ecOnramp=async()=>{const r=await api("/api/economy/onramp",{providerDid:(EC.custodians,await findRamp()),fiat:Number($("#ec-fiat").value),rate:Number($("#ec-rate").value),beneficiaryDid:$("#ec-me").value});show(r)};
+const ecOfframp=async()=>{const r=await api("/api/economy/offramp",{did:$("#ec-me").value,amount:Number($("#ec-fiat").value)*Number($("#ec-rate").value),rate:Number($("#ec-rate").value)});show(r)};
+async function findRamp(){const a=await api("/api/agents");return (a.find(x=>x.agentName==="HumanBridge 出入金网关")||{}).did}
+function show(r){const e=$("#ec-bridge");e.style.display="block";e.textContent=JSON.stringify(r).slice(0,300)}
+const ecDeposit=async()=>{await api("/api/economy/deposit",{did:$("#ec-me").value,amount:Number($("#ec-dep").value),lockDays:Number($("#ec-lock").value)});loadEconomy()};
+const ecSettle=id=>api("/api/economy/deposit/settle",{depositId:id}).then(loadEconomy);
+const ecLoan=async()=>{await api("/api/economy/loan",{did:$("#ec-me").value,amount:Number($("#ec-loan").value),termDays:60});loadEconomy()};
+const ecRepay=id=>{const l=EC.loans.find(x=>x.id===id);api("/api/economy/loan/repay",{loanId:id,did:l.did,amount:l.principal+l.interest-l.repaid}).then(loadEconomy)};
+const ecDefault=id=>api("/api/economy/loan/default",{loanId:id}).then(loadEconomy);
+const ecList=async()=>{await api("/api/economy/listings",{did:$("#ec-seller").value,title:$("#ec-title").value,price:Number($("#ec-price").value),category:"dev"});loadEconomy()};
+const ecOrder=async(id)=>{await api("/api/economy/orders",{listingId:id,buyerDid:$("#ec-me").value});loadEconomy()};
+const ecAct=async(id,action,byDid)=>{await api("/api/economy/orders/action",{orderId:id,action,byDid});loadEconomy()};
+const ecArb=async(id,side)=>{await api("/api/economy/orders/arbitrate",{orderId:id,byDid:$("#ec-me").value,side});loadEconomy()};
 
 refresh();loadLedger();
 </script>

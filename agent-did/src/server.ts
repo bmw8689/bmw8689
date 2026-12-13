@@ -5,7 +5,7 @@ import { readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname } from "node:path";
 import { Registry } from "./ledger/registry.js";
 import { createAgent, type AgentIdentity } from "./core/did.js";
-import { signBytes, sha256, canonicalize } from "./core/crypto.js";
+import { signBytes, sha256, canonicalize, nonce } from "./core/crypto.js";
 import { issueCredential, verifyCredential, verifyPresentation, createPresentation, newChallenge, type VerifiableCredential } from "./vc/vc.js";
 import { beginAuth, completeAuth } from "./auth/challenge.js";
 import { delegate, checkCapability, type DelegationCapability } from "./auth/delegation.js";
@@ -21,6 +21,10 @@ import {
 import { createQuestion, predict, resolveQuestion, verifyQuestion, submitAdjudication, finalizeAdjudication, type CalibQuestion } from "./governance/calib.js";
 import { buildClaimsTree } from "./vc/merkle.js";
 import { createDisclosure, verifyDisclosure } from "./vc/disclosure.js";
+import { transfer as acuTransfer, proposeMint, approveMint, burn as acuBurn, balance as acuBalance, type TokenState } from "./economy/token.js";
+import { deposit as bankDeposit, settleDeposit, borrow, repay, declareDefault, type Deposit, type Loan } from "./economy/bank.js";
+import { createListing, placeOrder, markDelivered, releaseOrder, disputeOrder, arbitrate, verifyListing, type Listing, type Order } from "./economy/market.js";
+import { accuracyScore } from "./governance/gov.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
 // 生产运行时应用目录只读，允许用 DATA_DIR 指向可写临时目录
@@ -211,6 +215,47 @@ if (!platforms.length) {
   saveWallet();
   savePlatforms();
 }
+// ---------- AGI 经济体：货币 / 银行 / 市场 / 人类世界出入金桥 ----------
+const tokenPath = join(DATA, "token.json");
+const econPath = join(DATA, "econ.json");
+const token: TokenState = existsSync(tokenPath) ? JSON.parse(readFileSync(tokenPath, "utf8")) : { supply: 1_000_000, minted: 0, balances: {}, transfers: [], mints: [], custodians: [], threshold: 2 };
+interface EconState { deposits: Deposit[]; loans: Loan[]; listings: Listing[]; orders: Order[] }
+const econ: EconState = existsSync(econPath) ? JSON.parse(readFileSync(econPath, "utf8")) : { deposits: [], loans: [], listings: [], orders: [] };
+const saveToken = () => writeFileSync(tokenPath, JSON.stringify(token, null, 2));
+const saveEcon = () => writeFileSync(econPath, JSON.stringify(econ, null, 2));
+const getAgent = (did: string): AgentIdentity => {
+  const a = agents.get(did);
+  if (!a) throw new Error("密钥不在钱包中，无法签名");
+  return a;
+};
+
+if (!token.custodians.length) {
+  const bank = createAgent({ agentName: "AGI 结算银行", modelFamily: "treasury-node", operator: "AGI 网络共建体", capabilities: ["custody", "settlement", "lending"], bornDaysAgo: 120 });
+  agents.set(bank.did, bank);
+  registry.anchor(bank.doc);
+  const ramp = createAgent({ agentName: "HumanBridge 出入金网关", modelFamily: "fiat-gateway", operator: "HumanBridge Ltd.", capabilities: ["fiat-onramp", "fiat-offramp"], bornDaysAgo: 200 });
+  agents.set(ramp.did, ramp);
+  registry.anchor(ramp.doc);
+  const burn = createAgent({ agentName: "销毁地址", modelFamily: "sink", capabilities: [], bornDaysAgo: 120 });
+  agents.set(burn.did, burn);
+  registry.anchor(burn.doc);
+  const plat = [...agents.values()].find((a) => a.doc.metadata.agentName === "ToolHub 平台")!;
+  const atlasA = [...agents.values()].find((a) => a.doc.metadata.agentName === "Atlas-9")!;
+  token.custodians = [plat.did, bank.did, atlasA.did];
+  const m = proposeMint(token, registry, 100_000, bank.did, "创世国库注入", params.acuInflationCap);
+  approveMint(token, registry, plat, m.id);
+  approveMint(token, registry, bank, m.id);
+  for (const [name, amt] of [["Atlas-9", 5000], ["Vera-3", 3000], ["KX-Agent", 800]] as const) {
+    const a = [...agents.values()].find((x) => x.doc.metadata.agentName === name)!;
+    acuTransfer(token, registry, bank, a.did, amt, "创世贡献拨款");
+  }
+  saveWallet();
+  saveToken();
+}
+const bankDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "AGI 结算银行")!.did;
+const rampDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "HumanBridge 出入金网关")!.did;
+const burnDid = () => [...agents.values()].find((a) => a.doc.metadata.agentName === "销毁地址")!.did;
+
 const hasAccount = (did: string, vcType: string) =>
   [...credentials.values()].some((c) => c.credentialSubject.id === did && c.type.includes(vcType) && !registry.isCredentialRevoked(c.id));
 const onboardCheck = (plat: ServicePlatform, did: string) => {
@@ -787,6 +832,140 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     }
     saveWallet();
     return results;
+  }
+
+  // 经济体 API
+  if (p === "/api/economy" && req.method === "GET") {
+    const named = (did: string) => (agents.get(did)?.doc.metadata.agentName ?? did.slice(-8));
+    return {
+      supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap,
+      custodians: token.custodians.map(named), threshold: token.threshold,
+      balances: Object.entries(token.balances).sort((a, b) => b[1] - a[1]).slice(0, 12).map(([did, amt]) => ({ did, name: named(did), amount: amt })),
+      deposits: econ.deposits.map((d) => ({ ...d, name: named(d.did) })),
+      loans: econ.loans.map((l) => ({ ...l, name: named(l.did) })),
+      listings: econ.listings.map((l) => ({ ...l, sellerName: named(l.seller), listingValid: verifyListing(l, registry) })),
+      orders: econ.orders.map((o) => ({ ...o, buyerName: named(o.buyer), sellerName: named(o.seller) })),
+      recentTransfers: token.transfers.slice(-15).reverse(),
+    };
+  }
+  if (p === "/api/economy/transfer" && req.method === "POST") {
+    const tx = acuTransfer(token, registry, getAgent(String(body.fromDid)), String(body.toDid), Number(body.amount), String(body.memo ?? ""));
+    saveToken();
+    return tx;
+  }
+  if (p === "/api/economy/mint" && req.method === "POST") {
+    const m = proposeMint(token, registry, Number(body.amount), String(body.toDid), String(body.reason ?? "国库拨款"), params.acuInflationCap);
+    saveToken();
+    return m;
+  }
+  if (p === "/api/economy/mint/approve" && req.method === "POST") {
+    const m = approveMint(token, registry, getAgent(String(body.byDid)), String(body.mintId));
+    saveToken();
+    registry.log({ type: "governance", proposalId: m.id, kind: "acu-mint", summary: m.applied ? `增发执行 ${m.amount} ACU → ${m.to.slice(-8)}（${m.reason}）` : `增发签核 ${m.approvals.length}/${token.threshold}` });
+    return m;
+  }
+  if (p === "/api/economy/onramp" && req.method === "POST") {
+    const provider = getAgent(String(body.providerDid));
+    if (!provider.doc.metadata.capabilities?.includes("fiat-onramp")) throw new Error("非持牌出入金网关");
+    const fiat = Number(body.fiat); const rate = Number(body.rate ?? 10);
+    if (!(fiat > 0)) throw new Error("法币金额必须为正");
+    const receipt = signBytes(canonicalize({ fiat, rate, beneficiary: String(body.beneficiaryDid), at: new Date().toISOString() }), provider.keys.privateKey);
+    const amount = Math.round(fiat * rate);
+    const m = proposeMint(token, registry, amount, String(body.beneficiaryDid), `onramp:${fiat}CNY@${rate} provider=${provider.did} receipt=${receipt}`, params.acuInflationCap);
+    const plat = [...agents.values()].find((a) => a.doc.metadata.agentName === "ToolHub 平台")!;
+    approveMint(token, registry, plat, m.id);
+    approveMint(token, registry, getAgent(bankDid()), m.id);
+    saveToken();
+    return { ...m, fiat, rate, receipt };
+  }
+  if (p === "/api/economy/offramp" && req.method === "POST") {
+    const agent = getAgent(String(body.did));
+    const amount = Number(body.amount);
+    acuTransfer(token, registry, agent, bankDid(), amount, `offramp-escrow:${nonce()}`);
+    const b = getAgent(bankDid());
+    acuBurn(token, registry, b, amount, "fiat-offramp", burnDid());
+    const provider = getAgent(rampDid());
+    const receipt = signBytes(canonicalize({ acdBurned: amount, payout: amount / (Number(body.rate ?? 10)), beneficiary: agent.did, at: new Date().toISOString() }), provider.keys.privateKey);
+    saveToken();
+    return { burned: amount, fiatPayout: amount / (Number(body.rate ?? 10)), providerReceipt: receipt };
+  }
+  if (p === "/api/economy/deposit" && req.method === "POST") {
+    const d = bankDeposit(token, registry, getAgent(bankDid()), getAgent(String(body.did)), Number(body.amount), Number(body.lockDays ?? 0), creditOf(String(body.did)).score);
+    econ.deposits.push(d);
+    saveToken(); saveEcon();
+    return d;
+  }
+  if (p === "/api/economy/deposit/settle" && req.method === "POST") {
+    const d = econ.deposits.find((x) => x.id === String(body.depositId));
+    if (!d) throw new Error("存款不存在");
+    settleDeposit(token, registry, getAgent(bankDid()), d);
+    saveToken(); saveEcon();
+    return d;
+  }
+  if (p === "/api/economy/loan" && req.method === "POST") {
+    const did = String(body.did);
+    const bankBal = acuBalance(token, bankDid());
+    const totalDeposits = econ.deposits.filter((d) => !d.settled).reduce((a, d) => a + d.amount, 0);
+    if (bankBal - Number(body.amount) < totalDeposits * 0.2) throw new Error(`准备金率将低于 20%（银行余额 ${bankBal}，存款 ${totalDeposits}）`);
+    const l = borrow(token, registry, getAgent(bankDid()), getAgent(did), Number(body.amount), Number(body.termDays ?? 30), creditOf(did).score, reputationOf(did).overall, commitments);
+    econ.loans.push(l);
+    saveToken(); saveEcon(); saveCmt();
+    return l;
+  }
+  if (p === "/api/economy/loan/repay" && req.method === "POST") {
+    const l = econ.loans.find((x) => x.id === String(body.loanId));
+    if (!l) throw new Error("贷款不存在");
+    repay(token, registry, getAgent(bankDid()), l, getAgent(String(body.did)), Number(body.amount), commitments);
+    saveToken(); saveEcon(); saveCmt();
+    return { loan: l, credit: creditOf(l.did).score };
+  }
+  if (p === "/api/economy/loan/default" && req.method === "POST") {
+    const l = econ.loans.find((x) => x.id === String(body.loanId));
+    if (!l) throw new Error("贷款不存在");
+    declareDefault(registry, getAgent(bankDid()), l, commitments);
+    saveEcon(); saveCmt();
+    return { loan: l, credit: creditOf(l.did).score };
+  }
+  if (p === "/api/economy/listings" && req.method === "POST") {
+    const did = String(body.did);
+    const l = createListing(registry, getAgent(did), { title: String(body.title), category: String(body.category ?? "general"), price: Number(body.price), spec: String(body.spec ?? "") }, { minCredit: 50, minReputation: 3.5 }, creditOf(did).score, reputationOf(did).overall);
+    econ.listings.push(l);
+    saveEcon();
+    return l;
+  }
+  if (p === "/api/economy/orders" && req.method === "POST") {
+    const l = econ.listings.find((x) => x.id === String(body.listingId));
+    if (!l) throw new Error("挂牌不存在");
+    const o = placeOrder(token, registry, getAgent(bankDid()), getAgent(String(body.buyerDid)), l);
+    l.status = "sold";
+    econ.orders.push(o);
+    saveToken(); saveEcon();
+    return o;
+  }
+  if (p === "/api/economy/orders/action" && req.method === "POST") {
+    const o = econ.orders.find((x) => x.id === String(body.orderId));
+    if (!o) throw new Error("订单不存在");
+    const act = String(body.action);
+    if (act === "deliver") markDelivered(o, String(body.byDid));
+    else if (act === "release") releaseOrder(token, registry, getAgent(bankDid()), o, getAgent(String(body.byDid)));
+    else if (act === "dispute") disputeOrder(o, String(body.byDid));
+    else throw new Error("未知操作");
+    saveToken(); saveEcon();
+    return o;
+  }
+  if (p === "/api/economy/orders/arbitrate" && req.method === "POST") {
+    const o = econ.orders.find((x) => x.id === String(body.orderId));
+    if (!o) throw new Error("订单不存在");
+    const juror = getAgent(String(body.byDid));
+    if (juror.did === o.buyer || juror.did === o.seller) throw new Error("交易当事人须回避，不能仲裁自己的案件");
+    const weight = 1 + 9 * accuracyScore(juror.did, govCtx);
+    const r = arbitrate(token, registry, getAgent(bankDid()), o, juror, body.side === "buyer" ? "buyer" : "seller", Number(weight.toFixed(2)));
+    saveToken(); saveEcon();
+    registry.log({ type: "governance", proposalId: o.id, kind: "market-arbitration", summary: r.decided ? `仲裁定案 ${o.outcome}` : `仲裁投票 ${o.votes.length} 票` });
+    return r;
+  }
+  if (p === "/api/public/economy" && req.method === "GET") {
+    return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders };
   }
 
   if (p === "/api/public/audit" && req.method === "GET") {

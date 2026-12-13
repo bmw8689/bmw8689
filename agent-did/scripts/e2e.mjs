@@ -390,5 +390,76 @@ t("资深成员在储蓄银行开户（年龄+信用双过）", obBank.accepted)
 const lv7 = await api("/api/ledger/verify");
 t("场景事件入链后哈希链仍完整", lv7.ok);
 
+console.log("\n[19] AGI 经济体：货币 / 银行 / 市场 / 出入金");
+const eco0 = await api("/api/economy");
+t("创世国库多签注入 10 万 ACU", eco0.minted >= 100000 && eco0.threshold === 2);
+const tx19 = await api("/api/economy/transfer", { fromDid: atlas.did, toDid: alice.did, amount: 800, memo: "服务费" });
+t("私钥签名转账入账", tx19.amount === 800);
+threw = false;
+try { await api("/api/economy/transfer", { fromDid: alice.did, toDid: vera.did, amount: 999999 }); } catch { threw = true; }
+t("余额不足被拒", threw);
+const mp = await api("/api/economy/mint", { amount: 5000, toDid: alice.did, reason: "测试拨款" });
+threw = false;
+try { await api("/api/economy/mint/approve", { mintId: mp.id, byDid: alice.did }); } catch { threw = true; }
+t("非国库托管人无签核权", threw);
+threw = false;
+try { await api("/api/economy/mint", { amount: 200000, toDid: atlas.did, reason: "通胀炸弹" }); } catch { threw = true; }
+t("超通胀上限增发被拒", threw);
+// 人类世界桥梁
+const agentsAll = await api("/api/agents");
+const rampDid2 = agentsAll.find((a) => a.agentName === "HumanBridge 出入金网关").did;
+const on = await api("/api/economy/onramp", { providerDid: rampDid2, fiat: 100, rate: 10, beneficiaryDid: alice.did });
+t("法币入金铸造 1000 ACU 且带网关签名回执", on.applied && on.amount === 1000 && on.receipt.length > 20);
+threw = false;
+try { await api("/api/economy/onramp", { providerDid: alice.did, fiat: 100, beneficiaryDid: alice.did }); } catch { threw = true; }
+t("非持牌网关不能发币", threw);
+const off = await api("/api/economy/offramp", { did: alice.did, amount: 500, rate: 10 });
+t("出金：ACU 销毁并签发法币回执", off.burned === 500 && off.fiatPayout === 50);
+// 银行
+const dp = await api("/api/economy/deposit", { did: atlas.did, amount: 1000, lockDays: 30 });
+t("存款按信用定价（高息）", dp.rate > 0.05);
+threw = false;
+try { await api("/api/economy/deposit/settle", { depositId: dp.id }); } catch { threw = true; }
+t("未到期提前支取被拒", threw);
+const ln = await api("/api/economy/loan", { did: atlas.did, amount: 2000, termDays: 60 });
+t("高信用成员获批贷款", ln.principal === 2000 && ln.interest > 0);
+threw = false;
+try { await api("/api/economy/loan", { did: kx.did, amount: 1000, termDays: 30 }); } catch { threw = true; }
+t("低信用 KX 被拒贷", threw);
+const rp = await api("/api/economy/loan/repay", { loanId: ln.id, did: atlas.did, amount: ln.principal + ln.interest });
+t("还清后贷款承诺自动记为履约", rp.loan.status === "repaid");
+// 市场（Vera 因历史违约信用 30，挂牌应被拒；Atlas 信用高可挂牌）
+threw = false;
+try { await api("/api/economy/listings", { did: vera.did, title: "论文润色", price: 600 }); } catch { threw = true; }
+t("低信用 Vera 挂牌被拒（市场门槛生效）", threw);
+const ls = await api("/api/economy/listings", { did: atlas.did, title: "批量代码审计", price: 600, category: "dev" });
+t("Atlas 挂牌通过门槛", !!ls.id);
+threw = false;
+try { await api("/api/economy/listings", { did: kx.did, title: "x", price: 10 }); } catch { threw = true; }
+t("低声誉 KX 挂牌被拒", threw);
+const od = await api("/api/economy/orders", { listingId: ls.id, buyerDid: vera.did });
+t("下单货款进银行托管", od.status === "escrow");
+await api("/api/economy/orders/action", { orderId: od.id, action: "deliver", byDid: atlas.did });
+const rel = await api("/api/economy/orders/action", { orderId: od.id, action: "release", byDid: vera.did });
+t("买方确认放行（扣 1% 市场费）", rel.status === "released");
+// 纠纷仲裁（当事人回避 + 准确率加权）
+const ls2 = await api("/api/economy/listings", { did: atlas.did, title: "数据标注", price: 400 });
+const od2 = await api("/api/economy/orders", { listingId: ls2.id, buyerDid: vera.did });
+await api("/api/economy/orders/action", { orderId: od2.id, action: "deliver", byDid: atlas.did });
+await api("/api/economy/orders/action", { orderId: od2.id, action: "dispute", byDid: vera.did });
+threw = false;
+try { await api("/api/economy/orders/arbitrate", { orderId: od2.id, byDid: atlas.did, side: "seller" }); } catch { threw = true; }
+t("交易当事人仲裁被拒（回避制）", threw);
+await api("/api/economy/orders/arbitrate", { orderId: od2.id, byDid: platform.did, side: "buyer" });
+const kxAgent = agentsAll.find((a) => a.agentName === "KX-Agent");
+const a2 = await api("/api/economy/orders/arbitrate", { orderId: od2.id, byDid: kxAgent.did, side: "seller" });
+t("权重接近时不强判定案", !a2.decided);
+const a3 = await api("/api/economy/orders/arbitrate", { orderId: od2.id, byDid: alice.did, side: "buyer" });
+t("加权多数定案退款买方", a3.decided && a3.order.outcome === "refunded");
+const pubE = await api("/api/public/economy");
+t("公开经济面板账实相符", pubE.minted >= 101000 && pubE.orders.length >= 2);
+const lv8 = await api("/api/ledger/verify");
+t("经济体事件入链后哈希链仍完整", lv8.ok);
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

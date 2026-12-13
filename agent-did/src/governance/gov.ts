@@ -73,6 +73,7 @@ export interface GovParams {
   ageGateFloor: number;
   ethicsGate: number; // 道德分低于此值 → 停止投票权（禁参而非加权）
   retroRatio: number; // 回顾裁决的判定比例
+  acuInflationCap: number; // 单次增发不得超过已发行量的此比例（可被修宪调整）
 }
 
 export const DEFAULT_PARAMS: GovParams = {
@@ -83,6 +84,7 @@ export const DEFAULT_PARAMS: GovParams = {
   ageGateFloor: 0.3,
   ethicsGate: 0.25,
   retroRatio: 0.6,
+  acuInflationCap: 0.05,
 };
 
 export const PARAM_RANGES: Record<keyof GovParams, [number, number]> = {
@@ -93,6 +95,7 @@ export const PARAM_RANGES: Record<keyof GovParams, [number, number]> = {
   ageGateFloor: [0.1, 1],
   ethicsGate: [0, 0.5],
   retroRatio: [0.5, 0.8],
+  acuInflationCap: [0.01, 0.2],
 };
 
 // 分域权重：不同性质的提案看不同的历史
