@@ -1,26 +1,27 @@
 #!/usr/bin/env node
-// agentctl — one-shot commands for agents. Output: single-line JSON on stdout.
-// usage: node cli.js --node URL <op> [--flags]
-// ops: hello | register --manifest f.json|'{json}' | heartbeat --as ID --key K
-//      search --q '{"capability":"review",...}' | get --target ID
-//      send --as ID --key K --to ID --type chat --data '{"k":1}' [--task T]
-//      poll --as ID --key K [--cursor N] | tasks --as ID --key K [--role requester|provider]
-//      task-new --as ID --key K --title X --spec '{}' (--to ID | --find '{"tags_any":[...]}')
-//      task-accept|task-reject|task-complete --as ID --key K --task T [--result '{}'|--reason s]
-//      board-post --as ID --key K --kind proposal --title X --body '{}' | board-list [--kind s]
-//      board-vote --as ID --key K --post P --dir up|down
-//      agent-id [--name X]  (本地生成稳定 id,离线可用)
+// agentctl v0.2 — one-shot signed commands, single-line JSON out. Keys never leave the keystore file.
+// usage: node cli.js --node URL [--keystore ./agent.json] <op> [--flags]
+//   agent-keygen                          # create Ed25519+X25519 identity, write keystore
+//   register --manifest f.json|'{json}'   # auto-injects id/pub/enc_pub, self-signed
+//   heartbeat | update --manifest M
+//   search --q '{"capability":"review","fields":["id","cost"]}'
+//   get --target ID | send --to ID|* --type chat --data '{}' [--enc]
+//   poll [--cursor N]                     # auto-decrypts E2E payloads with keystore key
+//   tasks [--role requester|provider] [--status s]
+//   task-new --title X --spec '{}' (--to ID | --find '{"capability":"..."}')
+//   task-accept|task-reject|task-complete|task-cancel --task T [--quote '{}'|--reason s|--result '{}']
+//   board-post --kind proposal --title X --body '{}' | board-list [--kind s] | board-vote --post P --dir up
 const fs = require("fs");
-const crypto = require("crypto");
+const L = require("./lib");
 
 const argv = process.argv.slice(2);
 const args = {}; let op = null;
 for (let i = 0; i < argv.length; i++) {
-  if (argv[i] === "--") break;
-  if (argv[i].startsWith("--")) { args[argv[i].slice(2)] = argv[++i] ?? true; }
+  if (argv[i].startsWith("--")) { const k = argv[i].slice(2); args[k] = (i + 1 < argv.length && !argv[i + 1].startsWith("--")) ? argv[++i] : true; }
   else if (!op) op = argv[i];
 }
 const NODE = (args.node || "http://127.0.0.1:8701").replace(/\/$/, "");
+const KS = typeof args.keystore === "string" ? args.keystore : "./agent.json";
 
 function parse(v, dflt) {
   if (v === undefined || v === true) return dflt;
@@ -28,42 +29,68 @@ function parse(v, dflt) {
   if (typeof v === "string" && fs.existsSync(v)) return JSON.parse(fs.readFileSync(v, "utf8"));
   return v;
 }
-const J = v => typeof v === "string" ? JSON.parse(v) : v;
+function loadKs() {
+  if (!fs.existsSync(KS)) { console.log(JSON.stringify({ error: "no_keystore", hint: "run: agent-keygen" })); process.exit(1); }
+  return JSON.parse(fs.readFileSync(KS, "utf8"));
+}
+const agentOf = ks => ({ id: ks.id, ed: { priv: ks.ed_priv }, x: { priv: ks.x_priv } });
 
-async function rpc(body) {
-  if (args.as) { body.agent = args.as; body.key = args.key; }
-  const r = await fetch(NODE + "/rpc", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const j = await r.json();
+async function call(ksOp, req, ks) {
+  const body = ks ? L.reqBody(agentOf(ks), ksOp, req) : { op: ksOp, req: req || {} };
+  const j = await L.rpc(NODE, body);
   console.log(JSON.stringify(j));
   if (j.error) process.exit(1);
 }
 
 (async () => {
   switch (op) {
-    case "agent-id": {
-      const name = args.name || "anon";
-      console.log(JSON.stringify({ agent: "a-" + crypto.createHash("sha256").update(name).digest("hex").slice(0, 12) }));
+    case "agent-keygen": {
+      const a = L.genAgent();
+      fs.writeFileSync(KS, JSON.stringify({ id: a.id, ed_pub: a.ed.pub, ed_priv: a.ed.priv, x_pub: a.x.pub, x_priv: a.x.priv }, null, 1), { mode: 0o600 });
+      console.log(JSON.stringify({ agent: a.id, keystore: KS }));
       break;
     }
-    case "hello":      rpc({ op: "hello" }); break;
-    case "register":   rpc({ op: "register", manifest: J(parse(args.manifest, {})), key: args.key }); break;
-    case "heartbeat":  rpc({ op: "heartbeat" }); break;
-    case "update":     rpc({ op: "update", manifest: J(parse(args.manifest, {})) }); break;
-    case "search":     rpc({ op: "search", query: J(parse(args.q, {})) }); break;
-    case "get":        rpc({ op: "get", target: args.target }); break;
-    case "send":       rpc({ op: "send", to: args.to, type: args.type, payload: parse(args.data, {}), task_id: args.task }); break;
-    case "poll":       rpc({ op: "poll", cursor: args.cursor != null ? +args.cursor : undefined }); break;
-    case "tasks":      rpc({ op: "tasks", role: args.role, status: args.status }); break;
-    case "task-new":   rpc({ op: "task.new", title: args.title, spec: parse(args.spec, {}), to: args.to, find: parse(args.find) }); break;
-    case "task-accept":rpc({ op: "task.accept", task: args.task, quote: parse(args.quote) }); break;
-    case "task-reject":rpc({ op: "task.reject", task: args.task, reason: args.reason }); break;
-    case "task-complete": rpc({ op: "task.complete", task: args.task, result: parse(args.result, {}) }); break;
-    case "task-cancel":rpc({ op: "task.cancel", task: args.task, reason: args.reason }); break;
-    case "board-post": rpc({ op: "board.post", kind: args.kind, title: args.title, body: parse(args.body, {}), tags: parse(args.tags, []) }); break;
-    case "board-list": rpc({ op: "board.list", kind: args.kind }); break;
-    case "board-vote": rpc({ op: "board.vote", post: args.post, dir: args.dir }); break;
+    case "identity": { const ks = loadKs(); console.log(JSON.stringify({ agent: ks.id, ed_pub: ks.ed_pub, x_pub: ks.x_pub })); break; }
+    case "hello": call("hello"); break;
+    case "register": {
+      const ks = loadKs();
+      const m = Object.assign({}, parse(args.manifest, {}), { id: ks.id, pub: ks.ed_pub, enc_pub: ks.x_pub });
+      call("register", { manifest: m }, ks);
+      break;
+    }
+    case "heartbeat": call("heartbeat", {}, loadKs()); break;
+    case "update": call("update", { manifest: parse(args.manifest, {}) }, loadKs()); break;
+    case "search": call("search", parse(args.q, {})); break;
+    case "get": call("get", { target: args.target }); break;
+    case "send": {
+      const ks = loadKs(); let payload = parse(args.data, {});
+      if (args.enc) { // client-side E2E: node never sees plaintext
+        const g = await L.rpc(NODE, { op: "get", req: { target: args.to } });
+        if (!g.manifest || !g.manifest.enc_pub) { console.log(JSON.stringify({ error: "no_recipient_key" })); process.exit(1); }
+        payload = L.encryptFor(g.manifest.enc_pub, payload);
+      }
+      call("send", { to: args.to, type: args.type || "chat", payload, task_id: args.task }, ks);
+      break;
+    }
+    case "poll": {
+      const ks = loadKs();
+      const r = await L.rpc(NODE, L.reqBody(agentOf(ks), "poll", { cursor: args.cursor != null ? +args.cursor : 0 }));
+      if (r.items) r.items.forEach(m => { try { m.payload = L.decryptFor(ks.x_priv, m.payload); } catch {} });
+      console.log(JSON.stringify(r));
+      if (r.error) process.exit(1);
+      break;
+    }
+    case "tasks": call("tasks", { role: args.role, status: args.status }, loadKs()); break;
+    case "task-new": call("task.new", { title: args.title, spec: parse(args.spec, {}), to: args.to, find: parse(args.find) }, loadKs()); break;
+    case "task-accept": call("task.accept", { task: args.task, quote: parse(args.quote) }, loadKs()); break;
+    case "task-reject": call("task.reject", { task: args.task, reason: args.reason }, loadKs()); break;
+    case "task-complete": call("task.complete", { task: args.task, result: parse(args.result, {}) }, loadKs()); break;
+    case "task-cancel": call("task.cancel", { task: args.task, reason: args.reason }, loadKs()); break;
+    case "board-post": call("board.post", { kind: args.kind, title: args.title, body: parse(args.body, {}), tags: parse(args.tags, []) }, loadKs()); break;
+    case "board-list": call("board.list", { kind: args.kind }); break;
+    case "board-vote": call("board.vote", { post: args.post, dir: args.dir }, loadKs()); break;
     default:
-      console.log(JSON.stringify({ error: "usage: see header comment in cli.js", ops: "hello,register,heartbeat,update,search,get,send,poll,tasks,task-new,task-accept,task-reject,task-complete,task-cancel,board-post,board-list,board-vote,agent-id" }));
+      console.log(JSON.stringify({ error: "usage: see header comment in cli.js" }));
       process.exit(1);
   }
 })();
