@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#6c5ce7">
+<title>Nearby! · 附近网友</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 登录页 -->
+<div id="login" class="screen">
+  <div class="login-card">
+    <div class="logo">📍<span>Nearby!</span></div>
+    <p class="tagline">在地图上,遇见附近的有趣灵魂</p>
+    <input id="nick" maxlength="12" placeholder="给自己起个昵称">
+    <div class="avatar-picker" id="avatarPicker"></div>
+    <div class="row">
+      <select id="gender">
+        <option>保密</option><option>男</option><option>女</option>
+      </select>
+      <input id="age" type="number" min="16" max="80" placeholder="年龄">
+    </div>
+    <input id="bio" maxlength="60" placeholder="一句话介绍自己(可选)">
+    <button id="loginBtn" class="btn-primary">进入地图 🚀</button>
+    <p class="hint">允许定位后,你的头像会实时显示在地图上</p>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="main" class="screen hidden">
+  <header>
+    <div class="brand">📍 Nearby!</div>
+    <div class="online-count" id="onlineCount">在线 0</div>
+    <label class="switch" title="在线/离线">
+      <input type="checkbox" id="onlineToggle" checked>
+      <span class="slider"></span>
+    </label>
+    <button id="meBtn" class="me-btn"></button>
+  </header>
+
+  <div id="map"></div>
+
+  <div class="locate-fab" id="locateFab" title="回到我的位置">🎯</div>
+
+  <div class="nearby-panel">
+    <div class="panel-title">附近的人 <span id="nearCount"></span></div>
+    <div class="near-list" id="nearList"></div>
+  </div>
+</div>
+
+<!-- 资料弹层 -->
+<div id="profile" class="sheet hidden">
+  <div class="sheet-body">
+    <div class="sheet-grabber"></div>
+    <button class="sheet-close" id="profileClose">✕</button>
+    <div class="profile-head">
+      <div class="big-avatar" id="pAvatar"></div>
+      <div>
+        <div class="p-nick" id="pNick"></div>
+        <div class="p-meta" id="pMeta"></div>
+      </div>
+      <div class="p-dist" id="pDist"></div>
+    </div>
+    <p class="p-bio" id="pBio"></p>
+    <div class="p-actions">
+      <button class="btn-primary" id="waveBtn">👋 打个招呼</button>
+      <button class="btn-ghost" id="navBtn">🧭 带我去找 TA</button>
+    </div>
+    <div class="section-title">照片墙</div>
+    <div class="photo-grid" id="pPhotos"></div>
+    <div class="section-title">个人空间 <span class="sub">TA 的动态</span></div>
+    <div class="post-list" id="pPosts"></div>
+    <div id="myPostArea" class="hidden">
+      <div class="section-title">发条动态,展示在我的空间</div>
+      <div class="post-compose">
+        <input id="postInput" maxlength="140" placeholder="此刻在想什么?附近的人看得到">
+        <button id="postBtn">发送</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 靠近提醒 -->
+<div id="toast" class="toast hidden">
+  <div class="toast-avatar" id="toastAvatar"></div>
+  <div class="toast-text">
+    <div class="toast-title" id="toastTitle"></div>
+    <div class="toast-sub" id="toastSub"></div>
+  </div>
+  <button class="toast-btn" id="toastBtn">看看</button>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

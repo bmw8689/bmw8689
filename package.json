@@ -1,0 +1,12 @@
+{
+  "name": "nearby-friends",
+  "version": "1.0.0",
+  "description": "手机定位交友平台 - 地图上实时找到附近的网友",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
