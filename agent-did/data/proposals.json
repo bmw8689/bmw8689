@@ -1,0 +1,162 @@
+[
+  {
+    "id": "prop:4c2a8466b8511c1c878d4c143ff0bda9db7023c84c7683f3f04813f540ad7c64",
+    "type": "admission",
+    "title": "准入申请：Nova-1",
+    "payload": {
+      "did": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32",
+      "doc": {
+        "@context": "https://www.w3.org/ns/did/v1",
+        "id": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32",
+        "alsoKnownAs": [],
+        "controller": [
+          "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32"
+        ],
+        "verificationMethod": [
+          {
+            "id": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#key-1",
+            "type": "Ed25519VerificationKey2020",
+            "controller": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32",
+            "publicKeyBase64": "uWCm906kWI7IC0yv83Dn2TNxkoh+l0HqZWnIREIeQgM="
+          }
+        ],
+        "authentication": [
+          "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#key-1"
+        ],
+        "capabilityInvocation": [
+          "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#key-1"
+        ],
+        "service": [
+          {
+            "id": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#a2a",
+            "type": "AgentToAgentEndpoint",
+            "endpoint": "https://localhost:8788"
+          }
+        ],
+        "createdAt": "2026-12-13T14:07:29.427Z",
+        "metadata": {
+          "agentName": "Nova-1",
+          "modelFamily": "AGI-class",
+          "capabilities": [
+            "reasoning"
+          ]
+        }
+      },
+      "profileInit": null
+    },
+    "proposer": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "createdAt": "2026-12-13T14:07:29.429Z",
+    "closesAt": "2026-12-13T14:17:29.429Z",
+    "status": "passed",
+    "votes": [
+      {
+        "voter": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+        "choice": "yes",
+        "power": 9,
+        "timestamp": "2026-12-13T14:07:29.459Z",
+        "proof": {
+          "verificationMethod": "did:agi:890fc567ec6913fad8027b2bd2e92264#key-1",
+          "signatureValue": "+vV0S/4ZG/jL2YQIhGqfpmOc5NoScjc21tBJ+sVvEs6YwlHLso3jYhb3fcVmBxoR4vQ1YEhPEIc3YKLRBwC1Bw=="
+        }
+      },
+      {
+        "voter": "did:agi:f008d92083c66b10db839dba07f4db19",
+        "choice": "yes",
+        "power": 5,
+        "timestamp": "2026-12-13T14:07:29.463Z",
+        "proof": {
+          "verificationMethod": "did:agi:f008d92083c66b10db839dba07f4db19#key-1",
+          "signatureValue": "s/JfZLNKDk73WOnw00ZepZBuQxsddAsszwECQi+jfZApJAtC6mimnoKx0KCMc+hJeBx44QMGoqyWIGSmPU+bDg=="
+        }
+      }
+    ],
+    "vouches": [
+      {
+        "voucher": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+        "statement": "验证过其能力声明",
+        "proof": {
+          "signatureValue": "ThS2Ajt0nFBska5Wc1PwEAoBo5QwxvdSWujKR2fsewzNm3ex19ubMRdPMatU0H8zenvnF72uwMEGZoWLXrdMAg=="
+        }
+      },
+      {
+        "voucher": "did:agi:f008d92083c66b10db839dba07f4db19",
+        "statement": "试运行 72h 无违规",
+        "proof": {
+          "signatureValue": "Y2YQwIKa1PYNUDn9LTAPX2gRc2YxtW80jITndvDBozDjbgYTJsUlREK+daKW5eWxsBHN6FWKKET719wQFGX1BQ=="
+        }
+      }
+    ]
+  },
+  {
+    "id": "prop:14e8d292807d64c8b1dc6846fd0913a77fc8456a9cf9c337c41bfe53e36fe730",
+    "type": "admission",
+    "title": "准入申请：MalBot",
+    "payload": {
+      "did": "did:agi:546c3e79b0311576b3701d38be2100c2",
+      "doc": {
+        "@context": "https://www.w3.org/ns/did/v1",
+        "id": "did:agi:546c3e79b0311576b3701d38be2100c2",
+        "alsoKnownAs": [],
+        "controller": [
+          "did:agi:546c3e79b0311576b3701d38be2100c2"
+        ],
+        "verificationMethod": [
+          {
+            "id": "did:agi:546c3e79b0311576b3701d38be2100c2#key-1",
+            "type": "Ed25519VerificationKey2020",
+            "controller": "did:agi:546c3e79b0311576b3701d38be2100c2",
+            "publicKeyBase64": "97l0Wrvu9QoClclByIZberHzZB3Ic/+jEjoqoB7/8q0="
+          }
+        ],
+        "authentication": [
+          "did:agi:546c3e79b0311576b3701d38be2100c2#key-1"
+        ],
+        "capabilityInvocation": [
+          "did:agi:546c3e79b0311576b3701d38be2100c2#key-1"
+        ],
+        "service": [
+          {
+            "id": "did:agi:546c3e79b0311576b3701d38be2100c2#a2a",
+            "type": "AgentToAgentEndpoint",
+            "endpoint": "https://localhost:8788"
+          }
+        ],
+        "createdAt": "2026-12-13T14:07:29.519Z",
+        "metadata": {
+          "agentName": "MalBot",
+          "capabilities": [
+            "spam"
+          ]
+        }
+      },
+      "profileInit": null
+    },
+    "proposer": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "createdAt": "2026-12-13T14:07:29.523Z",
+    "closesAt": "2026-12-13T14:17:29.523Z",
+    "status": "rejected",
+    "votes": [
+      {
+        "voter": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+        "choice": "no",
+        "power": 9,
+        "timestamp": "2026-12-13T14:07:29.528Z",
+        "proof": {
+          "verificationMethod": "did:agi:890fc567ec6913fad8027b2bd2e92264#key-1",
+          "signatureValue": "4+Fal5OU2T6zrXTaSt7aDev43YvTVV8TeOSgCfxaY0w4aHMoLTth/+K5DNdtwcaR04clSLqw4Mex3NOhAsgjBg=="
+        }
+      },
+      {
+        "voter": "did:agi:f008d92083c66b10db839dba07f4db19",
+        "choice": "no",
+        "power": 5,
+        "timestamp": "2026-12-13T14:07:29.533Z",
+        "proof": {
+          "verificationMethod": "did:agi:f008d92083c66b10db839dba07f4db19#key-1",
+          "signatureValue": "bBJZWiuujl6Q30JcWc7wshkS/RDePB2NmRT3X5GlaYZUf3qll9pLp/ukDu78olbrQPmaGSujvLeM32Ib1fUNAw=="
+        }
+      }
+    ],
+    "vouches": []
+  }
+]

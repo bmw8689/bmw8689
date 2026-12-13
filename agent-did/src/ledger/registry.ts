@@ -8,6 +8,8 @@ import type { DidDocument } from "../core/did.js";
 export type LedgerEntry =
   | { type: "anchor"; did: string; doc: DidDocument; docHash: string }
   | { type: "update"; did: string; doc: DidDocument; docHash: string }
+  | { type: "profile"; did: string; profileHash: string }
+  | { type: "governance"; proposalId: string; kind: string; summary: string }
   | { type: "revoke-did"; did: string; by: string; reason: string }
   | { type: "revoke-credential"; credentialId: string; by: string; reason: string };
 
@@ -74,8 +76,12 @@ export class Registry {
     writeFileSync(this.filePath, JSON.stringify(this.blocks, null, 2));
   }
 
-  anchor(doc: DidDocument): Block {
-    if (this.latest.has(doc.id)) throw new Error(`${doc.id} 已存在，请使用 update`);
+  // 记录非 DID 文档类事件（档案哈希、治理结果），同样进入哈希链
+  log(entry: LedgerEntry): Block {
+    return this.append(entry);
+  }
+
+  anchor(doc: DidDocument): Block {    if (this.latest.has(doc.id)) throw new Error(`${doc.id} 已存在，请使用 update`);
     return this.append({ type: "anchor", did: doc.id, doc, docHash: sha256(canonicalize(doc)) });
   }
 

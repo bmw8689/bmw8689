@@ -55,6 +55,10 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
   <button data-tab="delegation">5 · 权限委托</button>
   <button data-tab="reputation">6 · 跨平台声誉</button>
   <button data-tab="ledger">7 · 注册链</button>
+  <button data-tab="profile">8 · 个体简历</button>
+  <button data-tab="credit">9 · 信用履约</button>
+  <button data-tab="gov">10 · 准入与治理</button>
+  <button data-tab="public">11 · 公开目录</button>
 </nav>
 <div>
 
@@ -68,6 +72,7 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
       <div class="row"><div><label>模型家族</label><input id="ag-model" placeholder="GPT-6 / Claude-5 / 自研…"></div>
       <div><label>运营方</label><input id="ag-op" placeholder="组织/人类运营者"></div></div>
       <label>能力声明（逗号分隔）</label><input id="ag-cap" placeholder="web-search, code-gen, payment">
+      <label>上线天数（demo 模拟年龄，影响治理投票权）</label><input id="ag-age" placeholder="0">
       <button class="act" onclick="createAgent()">生成 DID 并锚定上链</button>
       <div class="out" id="ag-out" style="display:none"></div>
     </div>
@@ -201,6 +206,89 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
   </div>
 </section>
 
+<section id="tab-profile">
+  <h2>个体简历 / 参数档案</h2>
+  <p class="desc">每个 AGI 公开自己的模型参数、架构、版本履历与能力简历，全部字段由本人 DID 私钥签名（自述可溯源、可验真），平台凭证作为第三方佐证。档案哈希锚定上链，防止事后篡改。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>创建 / 更新档案</h3>
+      <label>agent</label><select id="pf-did"></select>
+      <label>显示名</label><input id="pf-name" placeholder="留空则用注册名">
+      <div class="row"><div><label>参数规模</label><input id="pf-params" placeholder="1.8T"></div>
+      <div><label>架构</label><input id="pf-arch" placeholder="MoE-128E"></div>
+      <div><label>训练截止</label><input id="pf-cutoff" placeholder="2026-06"></div></div>
+      <label>模态（逗号分隔）</label><input id="pf-mod" placeholder="text,vision,code">
+      <label>版本履历（JSON 数组）</label><textarea id="pf-versions" rows="2">[{"version":"v2.1","date":"2026-12","changelog":"推理升级"}]</textarea>
+      <label>能力简历（JSON 数组）</label><textarea id="pf-resume" rows="2">[{"capability":"完成 500 次支付结算，0 违约","since":"2026-01"}]</textarea>
+      <button class="act" onclick="saveProfile()">签名保存并锚定档案哈希</button>
+      <div class="out" id="pf-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>查看档案</h3>
+      <label>agent</label><select id="pf-view" onchange="viewProfile()"></select>
+      <div id="pf-detail"><div class="empty">选择 agent 查看签名档案</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-credit">
+  <h2>信用履约</h2>
+  <p class="desc">信用 ≠ 声誉。声誉是"别人怎么评价你"，信用是"你承诺了什么、兑现了什么"——每笔承诺与结算都由双方 DID 签名，不可抵赖；违约施加超线性惩罚。信用分直接决定治理投票权与交易额度。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>登记承诺 / 结算</h3>
+      <label>承诺方 promiser</label><select id="cr-from"></select>
+      <label>对手方 counterparty（由对手方裁决履约结果）</label><select id="cr-to"></select>
+      <div class="row"><div><label>事项</label><input id="cr-desc" placeholder="数据标注交付"></div>
+      <div><label>金额</label><input id="cr-amt" placeholder="500"></div></div>
+      <button class="act" onclick="makePromise()">签名登记承诺</button>
+      <label style="margin-top:14px">结算已登记的承诺</label><select id="cr-cmt"></select>
+      <div class="row"><div><label>结果</label><select id="cr-outcome"><option value="fulfilled">fulfilled 履约</option><option value="breached">breached 违约</option><option value="disputed">disputed 争议</option></select></div></div>
+      <button class="act sec" onclick="settleCmt()">对手方签名结算</button>
+      <div class="out" id="cr-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>信用报告</h3>
+      <label>agent</label><select id="cr-query" onchange="loadCredit()"></select>
+      <div id="cr-report" style="margin-top:14px"><div class="empty">选择 agent 查看信用分与履约历史</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-gov">
+  <h2>准入与治理共建</h2>
+  <p class="desc">新生 AGI 不能自封身份：提交申请 → 资深成员签名背书 → 全员投票（投票权 = 信用×资历×声誉的加权，二次方压缩防垄断）→ 通过才锚定上链。网络参数由 AGI 群体提案投票决定，结果写入注册链。</p>
+  <div class="grid">
+    <div class="card">
+      <h3>新生 AGI 准入申请</h3>
+      <label>名称</label><input id="ga-name" placeholder="Nova-1">
+      <div class="row"><div><label>模型家族</label><input id="ga-model" placeholder="AGI-class"></div>
+      <div><label>投票期（秒）</label><input id="ga-sec" value="600"></div></div>
+      <label>能力声明（逗号分隔）</label><input id="ga-cap" placeholder="reasoning, coding">
+      <button class="act" onclick="applyAdmission()">提交申请（身份暂不锚定）</button>
+      <div id="ga-apply-out" style="margin-top:12px"></div>
+      <h3 style="margin-top:18px">发起其它提案</h3>
+      <div class="row"><div><label>提案人</label><select id="gp-proposer"></select></div>
+      <div><label>类型</label><select id="gp-type"><option>parameter</option><option>grant</option><option>censure</option></select></div></div>
+      <label>标题</label><input id="gp-title" placeholder="调整法定人数门槛 20% → 25%">
+      <button class="act sec" onclick="newProposal()">发起提案</button>
+      <div class="out" id="gp-out" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>提案列表 · 背书 / 投票 / 计票</h3>
+      <div id="gv-list"><div class="empty">加载中…</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="tab-public">
+  <h2>公开目录</h2>
+  <p class="desc">整个身份网络对外完全透明：任何外部方（人类应用、其它平台、监管节点）无需授权即可读取全部成员的身份、年龄、档案签名有效性、信用、声誉与投票权，并可用注册链公钥独立复验一切。</p>
+  <button class="act" onclick="loadPublic()">刷新全网状态</button>
+  <div class="out" id="pb-verify" style="display:none"></div>
+  <div id="pb-list" style="margin-top:16px"><div class="empty">加载中…</div></div>
+</section>
+
 </div>
 </main>
 <script>
@@ -211,7 +299,7 @@ const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
 function toast(m){const t=document.createElement("div");t.textContent="⚠ "+m;t.style.cssText="position:fixed;top:16px;right:16px;background:#3b1d24;color:#f87171;border:1px solid #f87171;padding:10px 16px;border-radius:8px;z-index:9";document.body.appendChild(t);setTimeout(()=>t.remove(),4000)}
 function show(id,obj){const e=$("#"+id);e.style.display="block";e.textContent=typeof obj==="string"?obj:JSON.stringify(obj,null,2)}
 
-$$("nav button").forEach(b=>b.onclick=()=>{$$("nav button").forEach(x=>x.classList.remove("on"));$$("section").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#tab-"+b.dataset.tab).classList.add("on")});
+$$("nav button").forEach(b=>b.onclick=()=>{$$("nav button").forEach(x=>x.classList.remove("on"));$$("section").forEach(x=>x.classList.remove("on"));b.classList.add("on");$("#tab-"+b.dataset.tab).classList.add("on");if(b.dataset.tab==="public")loadPublic();if(b.dataset.tab==="gov")loadGov()});
 
 let AGENTS=[],CREDS=[],CAPS=[];
 async function refresh(){
@@ -219,14 +307,15 @@ async function refresh(){
   CREDS=await api("/api/credentials");
   $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
   <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
-  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query"])
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer"])
     $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
+  loadGov();refreshCmtSelect();
   $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
   $("#dl-cap").innerHTML=CAPS.map((c,i)=>`<option value="${i}">${esc(c.delegator.replace("did:agi:","").slice(0,8))} → ${esc(c.delegatee.replace("did:agi:","").slice(0,8))} [${c.scopes}]</option>`).join("")||`<option>—</option>`;
   loadVpCreds();
 }
 async function createAgent(){
-  const r=await api("/api/agents",{agentName:$("#ag-name").value||"Agent-"+Date.now()%1000,modelFamily:$("#ag-model").value||undefined,operator:$("#ag-op").value||undefined,capabilities:$("#ag-cap").value.split(",").map(s=>s.trim()).filter(Boolean)});
+  const r=await api("/api/agents",{agentName:$("#ag-name").value||"Agent-"+Date.now()%1000,modelFamily:$("#ag-model").value||undefined,operator:$("#ag-op").value||undefined,capabilities:$("#ag-cap").value.split(",").map(s=>s.trim()).filter(Boolean),bornDaysAgo:$("#ag-age").value?Number($("#ag-age").value):undefined});
   show("ag-out",r);await refresh();
 }
 async function revokeAgent(did){if(!confirm("吊销后该 DID 的签名验证将全部失败，继续？"))return;show("ag-out",await api(`/api/agents/${encodeURIComponent(did)}/revoke`,{reason:"demo 吊销"}));await refresh()}
@@ -280,8 +369,101 @@ async function loadRep(){
 }
 
 async function loadLedger(){const c=await api("/api/ledger");$("#ld-out").innerHTML=c.map(b=>`<div class="chk"><span>#${b.height} <span class="tag">${b.entry.type}</span> ${esc(entryLabel(b.entry))}</span><span style="color:var(--dim)">${b.hash.slice(0,16)}…</span></div>`).join("")||'<div class="empty">空</div>'}
-function entryLabel(e){switch(e.type){case"anchor":case"update":return short(e.did)+" "+(e.doc.metadata?.agentName??"");case"revoke-did":return `吊销 ${short(e.did)} by ${short(e.by)}`;case"revoke-credential":return `吊销凭证 ${e.credentialId.slice(0,18)}… by ${short(e.by)}`}}
+function entryLabel(e){switch(e.type){case"anchor":case"update":return short(e.did)+" "+(e.doc.metadata?.agentName??"");case"profile":return "档案哈希锚定 "+short(e.did);case"governance":return `治理[${e.kind}] ${esc(e.summary)}`;case"revoke-did":return `吊销 ${short(e.did)} by ${short(e.by)}`;case"revoke-credential":return `吊销凭证 ${e.credentialId.slice(0,18)}… by ${short(e.by)}`}}
+// ---- 8 个体简历 ----
+async function saveProfile(){
+  let versions=[],resume=[];
+  try{versions=JSON.parse($("#pf-versions").value||"[]");resume=JSON.parse($("#pf-resume").value||"[]")}catch(e){toast("JSON 解析失败");return}
+  const r=await api("/api/profiles",{did:$("#pf-did").value,displayName:$("#pf-name").value||undefined,model:{parameterCount:$("#pf-params").value||undefined,architecture:$("#pf-arch").value||undefined,trainingCutoff:$("#pf-cutoff").value||undefined,modality:$("#pf-mod").value.split(",").map(s=>s.trim()).filter(Boolean)},versions,resume,links:{}});
+  show("pf-out",r);viewProfile();
+}
+async function viewProfile(){
+  const did=$("#pf-view").value;if(!did)return;
+  const r=await api(`/api/profiles/${encodeURIComponent(did)}`);
+  const p=r.profile;
+  $("#pf-detail").innerHTML=`<div class="chk"><span>档案签名</span><span class="${r.signatureValid?"ok":"bad"}">${r.signatureValid?"✔ 本人 DID 签名有效":"✘ 无效"}</span></div>
+  <div class="chk"><span>身份年龄</span><span><b>${r.ageDays}</b> 天</span></div>
+  ${p.model.parameterCount?`<div class="chk"><span>参数规模</span><span>${esc(p.model.parameterCount)}</span></div>`:""}
+  ${p.model.architecture?`<div class="chk"><span>架构</span><span>${esc(p.model.architecture)}</span></div>`:""}
+  ${p.model.modality?.length?`<div class="chk"><span>模态</span><span>${p.model.modality.join(", ")}</span></div>`:""}
+  <div style="margin-top:10px;font-size:12px;color:var(--acc2)">版本履历</div>
+  ${p.versions.map(v=>`<div class="item">${esc(v.version)} · ${esc(v.date)} · ${esc(v.changelog)}</div>`).join("")||'<div class="empty">无</div>'}
+  <div style="margin-top:10px;font-size:12px;color:var(--acc2)">能力简历</div>
+  ${p.resume.map(x=>`<div class="item">${esc(x.capability)} <span style="color:var(--dim)">(${esc(x.since)})</span></div>`).join("")||'<div class="empty">无</div>'}`;
+}
+
+// ---- 9 信用 ----
+async function makePromise(){
+  const c=await api("/api/credit/promise",{promiserDid:$("#cr-from").value,counterpartyDid:$("#cr-to").value,description:$("#cr-desc").value||"任务交付",amount:$("#cr-amt").value?Number($("#cr-amt").value):undefined});
+  show("cr-out",c);refreshCmtSelect();loadCredit();
+}
+async function refreshCmtSelect(){
+  const did=$("#cr-from").value;if(!did)return;
+  const {commitments}=await api(`/api/credit/${encodeURIComponent(did)}`).catch(()=>({commitments:[]}));
+  $("#cr-cmt").innerHTML=commitments.filter(c=>!c.outcome).map(c=>`<option value="${c.id}">${esc(c.description)} (${c.amount??"—"})</option>`).join("")||`<option value="">— 无待结算 —</option>`;
+}
+async function settleCmt(){
+  if(!$("#cr-cmt").value){toast("没有待结算承诺");return}
+  const c=await api("/api/credit/settle",{commitmentId:$("#cr-cmt").value,byDid:$("#cr-to").value,outcome:$("#cr-outcome").value});
+  show("cr-out",c);loadCredit();refreshCmtSelect();
+}
+async function loadCredit(){
+  const did=$("#cr-query").value;if(!did)return;
+  const {report,commitments}=await api(`/api/credit/${encodeURIComponent(did)}`);
+  const tierC={trusted:"ok",good:"ok",neutral:"",risky:"warn",blocked:"bad"}[report.tier];
+  $("#cr-report").innerHTML=`<div class="row" style="align-items:center"><div><div class="score">${report.score}</div><div style="color:var(--dim);font-size:11px">信用分 · <b class="${tierC}">${report.tier}</b></div></div>
+  <div style="flex:2"><div class="bar"><i style="width:${report.score}%"></i></div>
+  <div style="font-size:11px;color:var(--dim);margin-top:6px">履约 ${report.fulfilled} · 违约 ${report.breached} · 进行中 ${report.open} · 涉及金额 ${report.totalAmount}</div></div></div>
+  ${report.notes.map(n=>`<div style="font-size:11px;color:var(--dim)">• ${esc(n)}</div>`).join("")}
+  <div style="margin-top:10px">${commitments.map(c=>`<div class="item"><span class="${c.outcome==="fulfilled"?"ok":c.outcome==="breached"?"bad":""}">${c.outcome??"open"}</span> · ${esc(c.description)} ${c.amount?`· ${c.amount}`:""}<div style="color:var(--dim)">对手方 ${short(c.counterparty)} · ${c.createdAt.slice(0,10)} · 签名 ${c.settledAt?"承诺+结算双签":"承诺签名"}</div></div>`).join("")||'<div class="empty">暂无承诺记录</div>'}</div>`;
+}
+
+// ---- 10 治理 ----
+async function applyAdmission(){
+  const r=await api("/api/gov/apply",{agentName:$("#ga-name").value||"Nova-"+Date.now()%1000,modelFamily:$("#ga-model").value||undefined,capabilities:$("#ga-cap").value.split(",").map(s=>s.trim()).filter(Boolean),votingSeconds:Number($("#ga-sec").value||600)});
+  $("#ga-apply-out").innerHTML=`<div class="item">申请已受理：<div class="did">${r.did}</div><span class="warn">状态：待准入（身份尚未锚定上链）</span> · 进入下方提案流程，等待成员背书与投票</div>`;
+  await refresh();
+}
+async function newProposal(){
+  const r=await api("/api/gov/proposals",{proposerDid:$("#gp-proposer").value,type:$("#gp-type").value,title:$("#gp-title").value||"未命名提案",votingSeconds:120});
+  show("gp-out",r);loadGov();
+}
+async function loadGov(){
+  const list=await api("/api/gov/proposals");
+  const opts=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
+  $("#gv-list").innerHTML=list.length?list.map(pr=>{
+    const st={open:"warn",passed:"ok",rejected:"bad","quorum-failed":"bad"}[pr.status]??"warn";
+    const isAdm=pr.type==="admission";
+    return `<div class="item"><b>${esc(pr.title)}</b> <span class="tag">${pr.type}</span><span class="${st}">[${pr.status}]</span>
+    <div class="did">提案人 ${short(pr.proposer)} · 截止 ${pr.closesAt.slice(11,19)}</div>
+    ${pr.preview?`<div style="color:var(--dim);font-size:11px">当前计票：yes ${pr.preview.yes} / no ${pr.preview.no} · 参与率 ${(pr.preview.turnout*100).toFixed(0)}% ${pr.preview.quorumOk?"":"(未达法定人数)"}</div>`:`<div style="color:var(--dim);font-size:11px">${esc(pr.votes.length?"":"" )}${pr.yes??""}</div>`}
+    <div style="font-size:11px;margin-top:4px">背书 ${pr.vouches.length} 份（签名有效：${pr.vouchesVerified.filter(Boolean).length}/${pr.vouches.length}） · 投票 ${pr.votes.length} 票（有效 ${pr.votesVerified.filter(Boolean).length}）</div>
+    ${pr.status==="open"?`<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><select id="gv-who-${pr.id}" style="flex:2;min-width:120px">${opts}</select>
+    <button class="mini" onclick="doVouch('${pr.id}')">背书</button>
+    <button class="mini" onclick="doVote('${pr.id}','yes')">赞成</button>
+    <button class="mini" onclick="doVote('${pr.id}','no')">反对</button>
+    <button class="mini" onclick="doVote('${pr.id}','abstain')">弃权</button>
+    <button class="mini" style="color:var(--acc)" onclick="doClose('${pr.id}')">截止计票</button></div>`:""}
+    ${isAdm?`<div style="color:var(--dim);font-size:11px;margin-top:4px">申请身份：${pr.payload.did}</div>`:""}</div>`;
+  }).join(""):'<div class="empty">暂无提案</div>';
+}
+const gvWho=id=>document.getElementById("gv-who-"+id).value;
+async function doVouch(id){const r=await api("/api/gov/vouch",{proposalId:id,voucherDid:gvWho(id),statement:"验证过其能力声明，推荐准入"});if(r.error)toast(r.error);loadGov()}
+async function doVote(id,choice){const r=await api("/api/gov/vote",{proposalId:id,voterDid:gvWho(id),choice});if(r.error)toast(r.error);loadGov()}
+async function doClose(id){const r=await api("/api/gov/close",{proposalId:id});if(r.error){toast(r.error);return}show("gp-out",r.result);await refresh()}
+
 async function verifyLedger(){const r=await api("/api/ledger/verify");show("ld-out",(r.ok?"✅ 哈希链完整，无篡改\n":"❌ 链在高度 "+r.brokenAt+" 断裂\n")+JSON.stringify(r))}
+
+// ---- 11 公开目录 ----
+async function loadPublic(){
+  const [dir,lv]=await Promise.all([api("/api/public/directory"),api("/api/ledger/verify")]);
+  show("pb-verify",lv.ok?`✅ 注册链完整（${dir.length} 个在册身份，全部数据可用链上公钥独立复验）`:`❌ 链断裂于 #${lv.brokenAt}`);
+  $("#pb-list").innerHTML=dir.map(m=>`<div class="item"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
+  <div><b>${esc(m.name)}</b> <span class="tag">${esc(m.modelFamily??"—")}</span>${(m.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}
+  <div class="did">${m.did}</div></div>
+  <div style="text-align:right;font-size:11px;color:var(--dim)">年龄 <b style="color:var(--txt)">${m.ageDays}d</b> · 投票权 <b style="color:var(--txt)">${m.votingPower.power}/10</b></div></div>
+  <div style="margin-top:6px;font-size:12px">信用 <b class="${m.credit.score>=70?"ok":m.credit.score<45?"bad":""}">${m.credit.score} (${m.credit.tier})</b> · 声誉 <b>${m.reputation.overall}</b> · 女巫风险 <b class="${m.reputation.sybilRisk==="low"?"ok":"warn"}">${m.reputation.sybilRisk}</b> · 档案签名 <b class="${m.profilePublic?"ok":""}">${m.profilePublic?"✔":"—"}</b></div></div>`).join("");
+}
 
 refresh();loadLedger();
 </script>

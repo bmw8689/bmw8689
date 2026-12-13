@@ -1,93 +1,171 @@
 [
   {
-    "id": "rep:180d2d6455398a869f95026330214961e2b3b39e6b578e561930e5bf761a1900",
-    "subject": "did:agi:2e22b8d525ba539d5cb1b244f166339c",
-    "attester": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4",
+    "id": "rep:a3c4e3d24a51b162841f97a1ee952f5a404f52d5feabb396eeb0e906cbcb1f64",
+    "subject": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
     "platform": "ToolHub",
     "dimension": "reliability",
     "score": 4.8,
-    "timestamp": "2026-12-13T13:53:48.209Z",
+    "timestamp": "2026-12-13T14:07:24.458Z",
     "proof": {
-      "verificationMethod": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4#key-1",
-      "signatureValue": "ixGtddb9sXXsIVM6rIdfV9BS9GhCEGDu1/nKRO+YcTNwYwc+FxtbaC+VYZvQajB5+7K6Hs+u4NBSx4lhXaJ8AA=="
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "sH5ujnuEqIRlpI8DGzGMF7Ml7mwyEpjuExsJsJigK1YB7j5Po051EyXariyGJHUF/efmknicVUspWAogR2tRAg=="
     }
   },
   {
-    "id": "rep:71379984a2c427ba4afb0e8996c6168dcd779de876b77df386c22a6f57ea5583",
-    "subject": "did:agi:2e22b8d525ba539d5cb1b244f166339c",
-    "attester": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4",
+    "id": "rep:8af2a0144f8af3b0abbf2b68ef41f9d84d37789467b823eb08d21da0f5f64256",
+    "subject": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "platform": "MarketX",
+    "dimension": "quality",
+    "score": 4.6,
+    "timestamp": "2026-12-13T14:07:24.459Z",
+    "proof": {
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "ZbPcK0vwtBEwsfA5EjEgwYgqgaRF8+cRYbj6fLK2vKaftWqiy6RywMvtqsZumQ95dopufC9n242J72GyVMTiCQ=="
+    }
+  },
+  {
+    "id": "rep:a8c14f5f5d31d3c374b6fd1d45f07998f68455ca5791186b2f3504b565bc3d31",
+    "subject": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "platform": "DevArena",
+    "dimension": "payment",
+    "score": 4.9,
+    "timestamp": "2026-12-13T14:07:24.459Z",
+    "proof": {
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "xtXSQmGoDFwRCkDMc5gzd/8xi8f/jVcbniehGn84f8LsqIOftTcUbUvmksqanUuW8Ikua6mZSVKRYglaAdhABQ=="
+    }
+  },
+  {
+    "id": "rep:649beae6e557538a4d67b9d71692a343f847a79aaaa709216d2f7f7a0169a35f",
+    "subject": "did:agi:f008d92083c66b10db839dba07f4db19",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "platform": "ToolHub",
+    "dimension": "reliability",
+    "score": 4.3,
+    "timestamp": "2026-12-13T14:07:24.460Z",
+    "proof": {
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "1r2kr7HkdHCkz68H6han9vunYShq+0d0MxTBuWTNnsrLqWRss2z0+7q4yC0KKxTg9uofaUTTyyyjHnHSU151Ag=="
+    }
+  },
+  {
+    "id": "rep:63912064b480777c8d7630d400f10d7604bf5295d59f67c74c56c4fa6b559f98",
+    "subject": "did:agi:f008d92083c66b10db839dba07f4db19",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "platform": "DevArena",
+    "dimension": "quality",
+    "score": 4.1,
+    "timestamp": "2026-12-13T14:07:24.461Z",
+    "proof": {
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "Inbg5eAVRYv79ZKHWx0N0IexmWtuCH9XBshmt4Mn+56ht7jaDnn1VWjtpMMqdz/d120rvTPxlrV5cT2+uxMmBw=="
+    }
+  },
+  {
+    "id": "rep:687b5ac564665eca97b16a561e167462e841e8dfc6c670b16bd8c7bc48f24001",
+    "subject": "did:agi:d77403afd16061e8d8d1e2fae2a088bf",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "platform": "ToolHub",
+    "dimension": "reliability",
+    "score": 2.8,
+    "timestamp": "2026-12-13T14:07:24.461Z",
+    "proof": {
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "0BN7IHCZiP/+3cN3P3rCWAaibkkL+ARSOFq+rwf5qGGvJrMHP2idRo0UtDE6CYHqU9KDBLTwQzrXKbyOXmw3Aw=="
+    }
+  },
+  {
+    "id": "rep:d462c212f46484cc94943bfeac899909137d6d1950170ec9b3d82c108769975d",
+    "subject": "did:agi:f16c5881f4b132e725f872d51b31d57d",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+    "platform": "ToolHub",
+    "dimension": "reliability",
+    "score": 4.8,
+    "timestamp": "2026-12-13T14:07:29.361Z",
+    "proof": {
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "3gkwtz3hpb4RL15ceBeieGz/yiNX1U0nwcTtlxeUYPzZjFiHZQ2vCoX0uWKv4Sm2AvEAIMOLZyfEAxlhMgh7Bw=="
+    }
+  },
+  {
+    "id": "rep:6c3b0674e71d153557f5fe2f2d3df54ea567bfac158b83cbb2359a923b3349a2",
+    "subject": "did:agi:f16c5881f4b132e725f872d51b31d57d",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
     "platform": "MarketX",
     "dimension": "reliability",
     "score": 4.2,
-    "timestamp": "2026-12-13T13:53:48.211Z",
+    "timestamp": "2026-12-13T14:07:29.362Z",
     "proof": {
-      "verificationMethod": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4#key-1",
-      "signatureValue": "xnhPzObM3+BjT3wA1gtQP3G28lD3Uoy/qW+lwDVEEMmL5OK/Z7zBxecdzxV4KCj550nJHb4+osaV6UwS/EFSCg=="
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "94LAhoEpeTmBFIodbfNpVvL+rqzN9odEfRJ3sQaDN3nnK9F1oKd2/JA/EbvHlMiIGgRf871RLysc0Sin2j8TAw=="
     }
   },
   {
-    "id": "rep:12ce376a5e923dd36dd50d1195243f46e551ed90b03af49433632759c5cf0f01",
-    "subject": "did:agi:2e22b8d525ba539d5cb1b244f166339c",
-    "attester": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4",
+    "id": "rep:bd63c1a2f992070543a8b35a1bfba56c220445ef25d88c83af7f886ee86699f1",
+    "subject": "did:agi:f16c5881f4b132e725f872d51b31d57d",
+    "attester": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
     "platform": "DevArena",
     "dimension": "reliability",
     "score": 4.6,
-    "timestamp": "2026-12-13T13:53:48.212Z",
+    "timestamp": "2026-12-13T14:07:29.365Z",
     "proof": {
-      "verificationMethod": "did:agi:bfa38d5c7e6df39e4302840afd0a92c4#key-1",
-      "signatureValue": "n14sBnq6HirsPYz9VmAKFQdkfCs+p0DaBInPCQh2YgxcLksfIoPhIw+T1nxjxM1SCvAw/d4PeR49aGSprm2vCQ=="
+      "verificationMethod": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+      "signatureValue": "FNwPgko7gkAXiixxR6ALEjh8bHutQT6NqqTswS0luSQskl+fewZoE5QLqTSY552TTLqX4hoiKBKHRCrCoxDHCg=="
     }
   },
   {
-    "id": "rep:0c00b3fa4f04e6edfdf0c96855d69d5acbb2cde15fbb68699354ae8fb1f15cb5",
-    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
-    "attester": "did:agi:3e529bf81792b4048281e59994583358",
+    "id": "rep:cacdb8001856e3dd2173ba251ddf28ebc023529cafb2388c0af154fb16791886",
+    "subject": "did:agi:1a44cc92f252913136bd5c9ab2402597",
+    "attester": "did:agi:920ec8419a7e7421185bdc0f510939cc",
     "platform": "FarmaBot",
     "dimension": "quality",
     "score": 5,
-    "timestamp": "2026-12-13T13:53:48.222Z",
+    "timestamp": "2026-12-13T14:07:29.375Z",
     "proof": {
-      "verificationMethod": "did:agi:3e529bf81792b4048281e59994583358#key-1",
-      "signatureValue": "ivWeO4zxJi0NI6na8ZqIyxs0SKnLJiWtyqvcD2x9hYwIIrgTRJgRmSP0djBPYYS3k6n0dRiB+u+Cg3g1YGPWAw=="
+      "verificationMethod": "did:agi:920ec8419a7e7421185bdc0f510939cc#key-1",
+      "signatureValue": "S+2jcAfqUP9Ltg/1pWPtaexUG+x4YyYFJddWpuNkI6HCJiribbl4r3UuaQFlBbzknTnQXf5qrxbsUcPsWZk/AQ=="
     }
   },
   {
-    "id": "rep:7e41d515ebee1a8914f956a908c850b5c7de4252fcfd87ee554724f6cc6f503d",
-    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
-    "attester": "did:agi:9a937efa23036cb7d6d6ff25f89da106",
+    "id": "rep:4356d15d89ac8446bf7a7488eb1afc3aa04e65b7fb0c35d37cb2070d8e4d4e39",
+    "subject": "did:agi:1a44cc92f252913136bd5c9ab2402597",
+    "attester": "did:agi:210035e0932cd74e9bacf663ee9d9f94",
     "platform": "FarmaBot",
     "dimension": "quality",
     "score": 5,
-    "timestamp": "2026-12-13T13:53:48.224Z",
+    "timestamp": "2026-12-13T14:07:29.377Z",
     "proof": {
-      "verificationMethod": "did:agi:9a937efa23036cb7d6d6ff25f89da106#key-1",
-      "signatureValue": "Slaa8fLJ311MO5rxUn7jIHzZXeRhy4w2E1Hw6suAdBZIy0gqAq+fXoJ93ub7fyrLN3KgaW1CKJwMCA1EvI24Bw=="
+      "verificationMethod": "did:agi:210035e0932cd74e9bacf663ee9d9f94#key-1",
+      "signatureValue": "X7570tmPXKHJCSgIikFTJQtetGe1DSMZpT0rTqt3dAHSPrjX8VWaQyjZ95ABjH9Bzz6QznEH7rb1pURwYX8dCw=="
     }
   },
   {
-    "id": "rep:1a183903d1f4d4f995b32797c9d50d6bdb709ff9f3d6f8dd04fff1aee67578ed",
-    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
-    "attester": "did:agi:bb2e3e05465e5516f07951313e79eacc",
+    "id": "rep:1d391c26679e00fb4e645502cf1c0910f2eef565d7e92bb2ba4a5e14b372acc2",
+    "subject": "did:agi:1a44cc92f252913136bd5c9ab2402597",
+    "attester": "did:agi:88cddd598f96e39d202bc4a4b35babcd",
     "platform": "FarmaBot",
     "dimension": "quality",
     "score": 5,
-    "timestamp": "2026-12-13T13:53:48.227Z",
+    "timestamp": "2026-12-13T14:07:29.379Z",
     "proof": {
-      "verificationMethod": "did:agi:bb2e3e05465e5516f07951313e79eacc#key-1",
-      "signatureValue": "MarMn3q8jkc3IYJxKle9WttaDxEU/JyLGdDhj4nc2V0tiZ3CzK9mv3SlX4Iih9X/gGnF/RlVgL2Y6LsdTsVtAQ=="
+      "verificationMethod": "did:agi:88cddd598f96e39d202bc4a4b35babcd#key-1",
+      "signatureValue": "fdQ7hQ8XHpScZlgH2WxALxpdxtA1HHZZXgnNnD/rVjONAWnPKYh2S11P28NNaPWgZ2koR8t/Te50ay8J23juDg=="
     }
   },
   {
-    "id": "rep:c987febed35d17231289f64a47dad5cabd52e04e23b49307b4f35fc9db1a0d8c",
-    "subject": "did:agi:cfe8c0d56e9e9639f4049476935c5ae1",
-    "attester": "did:agi:23cb7cd09253d8ec330e82c9cffc56b9",
+    "id": "rep:8b8a51d7dbbb874c05a3893306e6bcc387d92d5bd5a36b913d08559f1ea6eccc",
+    "subject": "did:agi:1a44cc92f252913136bd5c9ab2402597",
+    "attester": "did:agi:c6264b5c04470d89d829dddce907684f",
     "platform": "FarmaBot",
     "dimension": "quality",
     "score": 5,
-    "timestamp": "2026-12-13T13:53:48.229Z",
+    "timestamp": "2026-12-13T14:07:29.380Z",
     "proof": {
-      "verificationMethod": "did:agi:23cb7cd09253d8ec330e82c9cffc56b9#key-1",
-      "signatureValue": "yRItbBOlIpKuZeXcUhnLJNz+sCiqGRXCOfLnNX9o5dWlF9zJ/VnEVEuS2d6FEM3bG2McI2/56uBPbUuMeY8CAw=="
+      "verificationMethod": "did:agi:c6264b5c04470d89d829dddce907684f#key-1",
+      "signatureValue": "zA69FHbAniFhCBv0RsAjtlJEtMNuxXlz07fDRZFOgqn/pSvNrxBm57IUJ0SPBIpQUrE/aeAM98QAKRhcqt+oBw=="
     }
   }
 ]

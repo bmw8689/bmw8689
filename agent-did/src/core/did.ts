@@ -47,10 +47,12 @@ export function createAgent(opts: {
   operator?: string;
   capabilities?: string[];
   endpoint?: string;
+  bornDaysAgo?: number; // demo 用：模拟"年龄"（身份上线天数）
 }): AgentIdentity {
   const keys = generateKeyPair();
   const did = didFromPublicKey(keys.publicKey);
   const vmId = `${did}#key-1`;
+  const createdAt = new Date(Date.now() - (opts.bornDaysAgo ?? 0) * 86400_000).toISOString();
   const doc: DidDocument = {
     "@context": "https://www.w3.org/ns/did/v1",
     id: did,
@@ -73,7 +75,7 @@ export function createAgent(opts: {
         endpoint: opts.endpoint ?? "https://localhost:8788",
       },
     ],
-    createdAt: new Date().toISOString(),
+    createdAt,
     metadata: {
       agentName: opts.agentName,
       modelFamily: opts.modelFamily,

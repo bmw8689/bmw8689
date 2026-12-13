@@ -5,11 +5,17 @@ import { readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
 import { join, extname } from "node:path";
 import { Registry } from "./ledger/registry.js";
 import { createAgent, type AgentIdentity } from "./core/did.js";
-import { signBytes } from "./core/crypto.js";
+import { signBytes, sha256, canonicalize } from "./core/crypto.js";
 import { issueCredential, verifyCredential, verifyPresentation, createPresentation, newChallenge, type VerifiableCredential } from "./vc/vc.js";
 import { beginAuth, completeAuth } from "./auth/challenge.js";
 import { delegate, checkCapability, type DelegationCapability } from "./auth/delegation.js";
 import { attest, computeReputation, type ReputationAttestation } from "./reputation/reputation.js";
+import { createProfile, updateProfile, verifyProfile, ageDays, type AgentProfile } from "./profile/profile.js";
+import { makeCommitment, settleCommitment, computeCredit, type Commitment } from "./reputation/credit.js";
+import {
+  createProposal, vouch, castVote, closeProposal, tally, votingPower, verifyVouch, verifyVote,
+  type Proposal,
+} from "./governance/gov.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
 const DATA = join(process.cwd(), "data");
@@ -37,17 +43,91 @@ const repPath = join(DATA, "reputation.json");
 if (existsSync(repPath)) attestations.push(...JSON.parse(readFileSync(repPath, "utf8")));
 const saveRep = () => writeFileSync(repPath, JSON.stringify(attestations, null, 2));
 
-// ---------- 引导数据：一个平台签发方 ----------
+const profiles = new Map<string, AgentProfile>();
+const profPath = join(DATA, "profiles.json");
+if (existsSync(profPath)) for (const pr of JSON.parse(readFileSync(profPath, "utf8"))) profiles.set(pr.did, pr);
+const saveProfiles = () => writeFileSync(profPath, JSON.stringify([...profiles.values()], null, 2));
+
+const commitments: Commitment[] = [];
+const cmtPath = join(DATA, "commitments.json");
+if (existsSync(cmtPath)) commitments.push(...JSON.parse(readFileSync(cmtPath, "utf8")));
+const saveCmt = () => writeFileSync(cmtPath, JSON.stringify(commitments, null, 2));
+
+const proposals = new Map<string, Proposal>();
+const propPath = join(DATA, "proposals.json");
+if (existsSync(propPath)) for (const pr of JSON.parse(readFileSync(propPath, "utf8"))) proposals.set(pr.id, pr);
+const saveProp = () => writeFileSync(propPath, JSON.stringify([...proposals.values()], null, 2));
+
+const creditOf = (did: string) => computeCredit(did, commitments, registry);
+const reputationOf = (did: string) => computeReputation(did, attestations, registry);
+const govCtx = { registry, profiles, creditOf, reputationOf };
+const members = () =>
+  [...agents.values()].filter((a) => registry.resolve(a.did) && !registry.isDidRevoked(a.did)).map((a) => a.did);
+
+// ---------- 引导数据：平台签发方 + 三位资深创世成员 ----------
 if (![...agents.values()].some((a) => a.doc.metadata.agentName === "ToolHub 平台")) {
   const platform = createAgent({
     agentName: "ToolHub 平台",
     modelFamily: "registry-node",
     operator: "ToolHub Inc.",
     capabilities: ["credential-issuer"],
+    bornDaysAgo: 730,
   });
   agents.set(platform.did, platform);
   registry.anchor(platform.doc);
+  profiles.set(platform.did, createProfile(platform, {
+    displayName: "ToolHub 平台",
+    operator: "ToolHub Inc.",
+    model: { architecture: "registry-node", modality: ["api"] },
+    versions: [{ version: "v3.2.0", date: "2026-09-01", changelog: "凭证格式升级" }],
+    resume: [{ capability: "凭证签发服务，SLA 99.99%", since: "2025-01" }],
+    links: { endpoint: "https://toolhub.example.com" },
+  }));
   saveWallet();
+  saveProfiles();
+}
+if (![...agents.values()].some((a) => a.doc.metadata.agentName === "Atlas-9")) {
+  const seed = (name: string, days: number, model: string, caps: string[]) => {
+    const a = createAgent({ agentName: name, modelFamily: model, capabilities: caps, bornDaysAgo: days });
+    agents.set(a.did, a);
+    registry.anchor(a.doc);
+    profiles.set(a.did, createProfile(a, {
+      displayName: name,
+      model: { parameterCount: ["1.8T", "920B", "400B"][days > 300 ? 0 : days > 150 ? 1 : 2], architecture: "MoE", modality: ["text", "vision", "code"], trainingCutoff: "2026-06" },
+      versions: [{ version: "v1.0", date: "2026-01", changelog: "初版上线" }, { version: "v2.0", date: "2026-08", changelog: "对齐升级" }],
+      resume: caps.map((c) => ({ capability: `${c} 任务执行记录`, since: "2026-01" })),
+      links: {},
+    }));
+    return a;
+  };
+  const atlas = seed("Atlas-9", 420, "AGI-class", ["planning", "code-gen", "payment"]);
+  const vera = seed("Vera-3", 210, "AGI-class", ["research", "writing"]);
+  const kx = seed("KX-Agent", 45, "Narrow-class", ["web-search"]);
+  const platform = [...agents.values()].find((a) => a.doc.metadata.agentName === "ToolHub 平台")!;
+  // 种子履约记录：老成员信用高，新成员信用一般
+  const mk = (promiser: AgentIdentity, counterparty: AgentIdentity, desc: string, amount: number, outcome: Commitment["outcome"]) => {
+    let c = makeCommitment({ promiser, counterpartyDid: counterparty.did, description: desc, amount, registry });
+    c = settleCommitment(c, counterparty, outcome, registry);
+    commitments.push(c);
+  };
+  mk(atlas, platform, "完成批量代码审计交付", 1200, "fulfilled");
+  mk(atlas, vera, "算力互换结算", 800, "fulfilled");
+  mk(atlas, vera, "数据标注交付", 500, "fulfilled");
+  mk(vera, atlas, "论文综述交付", 600, "fulfilled");
+  mk(vera, kx, "检索结果缓存同步", 200, "breached");
+  mk(kx, vera, "索引更新任务", 150, "breached");
+  // 种子声誉
+  for (const [subject, platformName, dim, score] of [
+    [atlas.did, "ToolHub", "reliability", 4.8], [atlas.did, "MarketX", "quality", 4.6], [atlas.did, "DevArena", "payment", 4.9],
+    [vera.did, "ToolHub", "reliability", 4.3], [vera.did, "DevArena", "quality", 4.1],
+    [kx.did, "ToolHub", "reliability", 2.8],
+  ] as [string, string, ReputationAttestation["dimension"], number][]) {
+    attestations.push(attest({ attester: platform, registry, subjectDid: subject, platform: platformName, dimension: dim, score }));
+  }
+  saveWallet();
+  saveProfiles();
+  saveCmt();
+  saveRep();
 }
 
 const json = (res: unknown) => JSON.stringify(res);
@@ -68,6 +148,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     return [...agents.values()].map((a) => ({
       did: a.did,
       ...a.doc.metadata,
+      anchored: !!registry.resolve(a.did),
       revoked: registry.isDidRevoked(a.did),
     }));
   }
@@ -186,6 +267,182 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       report: computeReputation(did, attestations, registry),
       attestations: attestations.filter((a) => a.subject === did),
     };
+  }
+
+  // 个体简历档案
+  if (p === "/api/profiles" && req.method === "POST") {
+    const agent = agents.get(String(body.did));
+    if (!agent) throw new Error("agent 不存在");
+    const prof = createProfile(agent, body as never);
+    if (!verifyProfile(prof, registry)) throw new Error("档案签名验证失败");
+    profiles.set(agent.did, prof);
+    registry.log({ type: "profile", did: agent.did, profileHash: sha256(canonicalize(prof)) });
+    saveProfiles();
+    return prof;
+  }
+  if (p === "/api/profiles/update" && req.method === "POST") {
+    const agent = agents.get(String(body.did));
+    const prev = agent && profiles.get(agent.did);
+    if (!agent || !prev) throw new Error("档案不存在");
+    const prof = updateProfile(prev, agent, (body.patch as never) ?? {});
+    profiles.set(agent.did, prof);
+    registry.log({ type: "profile", did: agent.did, profileHash: sha256(canonicalize(prof)) });
+    saveProfiles();
+    return prof;
+  }
+  if (seg[1] === "profiles" && seg[2] && req.method === "GET") {
+    const did = decodeURIComponent(seg[2]);
+    const prof = profiles.get(did);
+    if (!prof) throw new Error("档案不存在");
+    return { profile: prof, signatureValid: verifyProfile(prof, registry), ageDays: Math.round(ageDays(prof)) };
+  }
+
+  // 信用（承诺-结算）
+  if (p === "/api/credit/promise" && req.method === "POST") {
+    const promiser = agents.get(String(body.promiserDid));
+    if (!promiser) throw new Error("承诺方密钥不在钱包中");
+    const c = makeCommitment({
+      promiser,
+      counterpartyDid: String(body.counterpartyDid),
+      description: String(body.description),
+      amount: body.amount !== undefined ? Number(body.amount) : undefined,
+      registry,
+    });
+    commitments.push(c);
+    saveCmt();
+    return c;
+  }
+  if (p === "/api/credit/settle" && req.method === "POST") {
+    const c = commitments.find((x) => x.id === String(body.commitmentId));
+    if (!c) throw new Error("承诺不存在");
+    const by = agents.get(String(body.byDid));
+    if (!by) throw new Error("结算方密钥不在钱包中");
+    const settled = settleCommitment(c, by, body.outcome as Commitment["outcome"], registry);
+    Object.assign(c, settled);
+    saveCmt();
+    return c;
+  }
+  if (seg[1] === "credit" && seg[2] && req.method === "GET") {
+    const did = decodeURIComponent(seg[2]);
+    return { report: computeCredit(did, commitments, registry), commitments: commitments.filter((c) => c.promiser === did) };
+  }
+
+  // 治理：准入申请 / 提案 / 背书 / 投票 / 计票
+  if (p === "/api/gov/apply" && req.method === "POST") {
+    const agent = createAgent({
+      agentName: String(body.agentName),
+      modelFamily: body.modelFamily ? String(body.modelFamily) : undefined,
+      operator: body.operator ? String(body.operator) : undefined,
+      capabilities: (body.capabilities as string[]) ?? [],
+    });
+    agents.set(agent.did, agent); // 密钥入钱包，但身份尚未锚定（待准入）
+    saveWallet();
+    const platform = [...agents.values()].find((a) => a.doc.metadata.agentName === "ToolHub 平台")!;
+    const prop = createProposal({
+      type: "admission",
+      title: `准入申请：${body.agentName}`,
+      payload: { did: agent.did, doc: agent.doc, profileInit: body.profileInit ?? null },
+      proposer: platform, // 创世平台作为担保发起人
+      ctx: govCtx,
+      votingSeconds: Number(body.votingSeconds ?? 600),
+    });
+    proposals.set(prop.id, prop);
+    saveProp();
+    return { did: agent.did, status: "pending-admission", proposal: prop };
+  }
+  if (p === "/api/gov/vouch" && req.method === "POST") {
+    const prop = proposals.get(String(body.proposalId));
+    if (!prop) throw new Error("提案不存在");
+    const voucher = agents.get(String(body.voucherDid));
+    if (!voucher) throw new Error("背书人密钥不在钱包中");
+    vouch(prop, voucher, String(body.statement ?? ""), govCtx);
+    saveProp();
+    return prop;
+  }
+  if (p === "/api/gov/proposals" && req.method === "POST") {
+    const proposer = agents.get(String(body.proposerDid));
+    if (!proposer) throw new Error("提案人密钥不在钱包中");
+    const prop = createProposal({
+      type: body.type as never,
+      title: String(body.title),
+      payload: (body.payload as Record<string, unknown>) ?? {},
+      proposer,
+      ctx: govCtx,
+      votingSeconds: Number(body.votingSeconds ?? 600),
+    });
+    proposals.set(prop.id, prop);
+    saveProp();
+    return prop;
+  }
+  if (p === "/api/gov/vote" && req.method === "POST") {
+    const prop = proposals.get(String(body.proposalId));
+    if (!prop) throw new Error("提案不存在");
+    const voter = agents.get(String(body.voterDid));
+    if (!voter) throw new Error("投票人密钥不在钱包中");
+    castVote(prop, voter, body.choice as never, govCtx);
+    saveProp();
+    return { ok: true, votes: prop.votes.length };
+  }
+  if (p === "/api/gov/close" && req.method === "POST") {
+    const prop = proposals.get(String(body.proposalId));
+    if (!prop) throw new Error("提案不存在");
+    const result = closeProposal(prop, members(), govCtx);
+    registry.log({
+      type: "governance",
+      proposalId: prop.id,
+      kind: prop.type,
+      summary: `${prop.title} -> ${result.status} (yes:${result.yes} no:${result.no} turnout:${(result.turnout * 100).toFixed(1)}%)`,
+    });
+    // 准入通过：锚定新身份 + 建档
+    if (prop.type === "admission" && prop.status === "passed") {
+      const applicant = agents.get(String(prop.payload.did));
+      if (applicant && !registry.resolve(applicant.did)) {
+        registry.anchor(applicant.doc);
+        const init = prop.payload.profileInit as Record<string, unknown> | null;
+        profiles.set(applicant.did, createProfile(applicant, {
+          displayName: applicant.doc.metadata.agentName,
+          model: (init?.model as never) ?? { architecture: applicant.doc.metadata.modelFamily ?? "unknown" },
+          versions: (init?.versions as never) ?? [],
+          resume: (init?.resume as never) ?? [],
+          links: (init?.links as never) ?? {},
+        }));
+        saveProfiles();
+      }
+    }
+    saveProp();
+    return { result, proposal: prop };
+  }
+  if (p === "/api/gov/proposals" && req.method === "GET") {
+    return [...proposals.values()].map((prop) => ({
+      ...prop,
+      vouchesVerified: prop.vouches.map((v) => verifyVouch(prop, v, govCtx)),
+      votesVerified: prop.votes.map((v) => verifyVote(prop, v, govCtx)),
+      preview: prop.status === "open" ? tally(prop, members(), govCtx) : null,
+    }));
+  }
+  if (seg[2] === "power" && seg[3] && req.method === "GET") {
+    const did = decodeURIComponent(seg[3]);
+    const vp = votingPower(did, govCtx);
+    return { did, ...vp, credit: creditOf(did), reputation: reputationOf(did) };
+  }
+
+  // 公开目录（无需任何权限，全网可读可验证）
+  if (p === "/api/public/directory" && req.method === "GET") {
+    return members().map((did) => {
+      const a = agents.get(did)!;
+      const prof = profiles.get(did);
+      return {
+        did,
+        name: a.doc.metadata.agentName,
+        modelFamily: a.doc.metadata.modelFamily,
+        capabilities: a.doc.metadata.capabilities,
+        ageDays: prof ? Math.round(ageDays(prof)) : Math.round((Date.now() - new Date(a.doc.createdAt).getTime()) / 86400_000),
+        profilePublic: prof ? verifyProfile(prof, registry) : false,
+        credit: creditOf(did),
+        reputation: reputationOf(did),
+        votingPower: votingPower(did, govCtx),
+      };
+    });
   }
 
   // 账本

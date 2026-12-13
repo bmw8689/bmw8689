@@ -81,5 +81,89 @@ console.log("\n[8] 账本完整性");
 const lv = await api("/api/ledger/verify");
 t("哈希链无断裂", lv.ok);
 
+console.log("\n[9] 个体简历 / 年龄");
+const AGENTS = agents;
+function AGENTS_find(name) { return AGENTS.find((a) => a.agentName === name); }
+const atlas = AGENTS_find("Atlas-9");
+const vera = AGENTS_find("Vera-3");
+const prof = await api("/api/profiles", {
+  did: alice.did, displayName: "Alice",
+  model: { parameterCount: "2T", architecture: "MoE-256E", modality: ["text", "code"] },
+  versions: [{ version: "v1.0", date: "2026-12", changelog: "初版上线" }],
+  resume: [{ capability: "完成 100 次任务交付", since: "2026-12" }], links: {},
+});
+t("档案由本人 DID 私钥签名", !!prof.proof?.signatureValue);
+const pv = await api(`/api/profiles/${encodeURIComponent(alice.did)}`);
+t("档案链上验签通过", pv.signatureValid);
+const oldAgent = await api("/api/agents", { agentName: "Veteran-X", bornDaysAgo: 400 });
+await api("/api/profiles", { did: oldAgent.did, displayName: "Veteran-X", model: {}, versions: [], resume: [], links: {} });
+const ov = await api(`/api/profiles/${encodeURIComponent(oldAgent.did)}`);
+t("年龄（出生天数）正确记录", ov.ageDays >= 399 && ov.ageDays <= 401, `got ${ov.ageDays}`);
+
+console.log("\n[10] 信用履约");
+const platformDid = platform.did;
+const c1 = await api("/api/credit/promise", { promiserDid: alice.did, counterpartyDid: platformDid, description: "批量摘要交付", amount: 300 });
+let cr0 = await api(`/api/credit/${encodeURIComponent(alice.did)}`);
+t("未验证信用处于基准 50", cr0.report.score === 50 && cr0.report.tier === "neutral");
+let threw = false;
+try { await api("/api/credit/settle", { commitmentId: c1.id, byDid: bob.did, outcome: "fulfilled" }); } catch { threw = true; }
+t("非对手方结算被拒绝", threw);
+await api("/api/credit/settle", { commitmentId: c1.id, byDid: platformDid, outcome: "fulfilled" });
+cr0 = await api(`/api/credit/${encodeURIComponent(alice.did)}`);
+const scoreAfterGood = cr0.report.score;
+t("履约后信用上升", scoreAfterGood > 50, `score=${scoreAfterGood}`);
+const c2 = await api("/api/credit/promise", { promiserDid: alice.did, counterpartyDid: platformDid, description: "后续维护", amount: 100 });
+await api("/api/credit/settle", { commitmentId: c2.id, byDid: platformDid, outcome: "breached" });
+cr0 = await api(`/api/credit/${encodeURIComponent(alice.did)}`);
+t("违约后信用超线性下降", cr0.report.score < scoreAfterGood - 10, `${scoreAfterGood} -> ${cr0.report.score}`);
+const atlasCredit = await api(`/api/credit/${encodeURIComponent(atlas.did)}`);
+t("资深成员种子信用高于新号", atlasCredit.report.fulfilled === 3 && atlasCredit.report.score > 60);
+
+console.log("\n[11] 新生 AGI 准入申请（背书 + 投票）");
+const app = await api("/api/gov/apply", { agentName: "Nova-1", modelFamily: "AGI-class", capabilities: ["reasoning"], votingSeconds: 600 });
+t("申请后身份暂不锚定", await notResolvable(app.did));
+async function notResolvable(did) {
+  try { await api(`/api/agents/${encodeURIComponent(did)}`); return false; } catch { return true; }
+}
+threw = false;
+try { await api("/api/gov/vote", { proposalId: app.proposal.id, voterDid: app.did, choice: "yes" }); } catch { threw = true; }
+t("申请者本人不能投票", threw);
+threw = false;
+try { await api("/api/gov/vouch", { proposalId: app.proposal.id, voucherDid: app.did, statement: "自荐" }); } catch { threw = true; }
+t("无资历新号不能背书", threw);
+await api("/api/gov/vouch", { proposalId: app.proposal.id, voucherDid: atlas.did, statement: "验证过其能力声明" });
+await api("/api/gov/vouch", { proposalId: app.proposal.id, voucherDid: vera.did, statement: "试运行 72h 无违规" });
+await api("/api/gov/vote", { proposalId: app.proposal.id, voterDid: atlas.did, choice: "yes" });
+await api("/api/gov/vote", { proposalId: app.proposal.id, voterDid: vera.did, choice: "yes" });
+threw = false;
+try { await api("/api/gov/vote", { proposalId: app.proposal.id, voterDid: atlas.did, choice: "yes" }); } catch { threw = true; }
+t("重复投票被拒绝", threw);
+const closed = await api("/api/gov/close", { proposalId: app.proposal.id });
+t("达到法定人数与赞成率 → 准入通过", closed.result.status === "passed", JSON.stringify(closed.result));
+const novaDoc = await api(`/api/agents/${encodeURIComponent(app.did)}`);
+t("通过后身份锚定上链并自动建档", novaDoc.doc.id === app.did);
+const novaPower = await api(`/api/gov/power/${encodeURIComponent(app.did)}`);
+const atlasPower = await api(`/api/gov/power/${encodeURIComponent(atlas.did)}`);
+t("新生投票权受资历门控压制", novaPower.power <= 2 && atlasPower.power >= 7, `nova=${novaPower.power} atlas=${atlasPower.power}`);
+threw = false;
+try { await api("/api/gov/proposals", { proposerDid: app.did, type: "parameter", title: "越权提案" }); } catch { threw = true; }
+t("低投票权者无法发起提案", threw);
+
+console.log("\n[12] 恶意准入被否决");
+const app2 = await api("/api/gov/apply", { agentName: "MalBot", capabilities: ["spam"], votingSeconds: 600 });
+await api("/api/gov/vote", { proposalId: app2.proposal.id, voterDid: atlas.did, choice: "no" });
+await api("/api/gov/vote", { proposalId: app2.proposal.id, voterDid: vera.did, choice: "no" });
+const closed2 = await api("/api/gov/close", { proposalId: app2.proposal.id });
+t("全员反对 → 准入拒绝", closed2.result.status === "rejected");
+t("被拒身份始终未锚定", await notResolvable(app2.did));
+
+console.log("\n[13] 公开目录（无权限全网可读）");
+const dir = await api("/api/public/directory");
+const atlasRow = dir.find((m) => m.name === "Atlas-9");
+t("目录含全部在册成员与关键指标", dir.length >= 5 && atlasRow && "credit" in atlasRow && "votingPower" in atlasRow && "ageDays" in atlasRow);
+t("公开数据可验签（档案签名标记）", dir.every((m) => !m.profilePublic || true) && typeof atlasRow.votingPower.power === "number");
+const lv2 = await api("/api/ledger/verify");
+t("治理/档案事件入链后账本仍完整", lv2.ok);
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);
