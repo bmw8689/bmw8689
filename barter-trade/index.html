@@ -364,7 +364,7 @@
       <input id="joinRole" placeholder="你想负责的方向,如:物流对接 / 视觉设计">
       <button class="btn-org" style="height:42px;border-radius:8px" onclick="joinCo()">🙋 申请加入共建</button>
     </div>
-    <div class="tip-note" style="text-align:left;margin-top:8px">加入后请上传你自己的收款码 —— 之后任何访客的打赏都会按贡献值分到你一份。贡献值初始为 1,随提案采纳与代码合并增长。</div>
+    <div class="tip-note" style="text-align:left;margin-top:8px">当前共建团队仅站长 1 人,打赏 100% 归站长。加入后请上传你自己的收款码 —— 之后任何访客的打赏都会按贡献值分到你一份;贡献值初始为 1,随提案采纳与代码合并增长。</div>
   </div>
   <div class="panel">
     <h3><span class="bar"></span>📜 共建提案(公开投票)</h3>
@@ -377,7 +377,7 @@
   <div class="panel">
     <h3><span class="bar"></span>🗺 公开路线图</h3>
     <div class="prop"><div class="pv"><span class="n">✅</span></div><div><div class="pt">V1 以物换物交易 + 快递状态流转<span class="tag tag-pass">已上线</span></div><div class="pm">发起:站长·阿换 · 全员投票通过</div></div></div>
-    <div class="prop"><div class="pv"><span class="n">🚧</span></div><div><div class="pt">V2 去中心化共建与打赏分配<span class="tag tag-doing">开发中</span></div><div class="pm">发起:前端·小舟 · 本期实现</div></div></div>
+    <div class="prop"><div class="pv"><span class="n">🚧</span></div><div><div class="pt">V2 去中心化共建与打赏分配<span class="tag tag-doing">开发中</span></div><div class="pm">发起:社区提案 · 本期实现</div></div></div>
     <div class="prop"><div class="pv"><span class="n">💡</span></div><div><div class="pt">V3 等价智能匹配 + 信用分体系<span class="tag tag-idea">待投票</span></div><div class="pm">见下方提案区</div></div></div>
   </div>
 </div></div>
@@ -456,20 +456,23 @@ const seed = [
 
 const SEED_MEMBERS=[
  {id:"owner",name:"站长·阿换",role:"发起人 / 全栈开发",contrib:42,e:"🧑‍🚀"},
- {id:"dev2",name:"前端·小舟",role:"界面 & 交互",contrib:28,e:"👩‍💻"},
- {id:"dev3",name:"运营·大山",role:"风控 & 社区",contrib:18,e:"🧔"},
- {id:"dev4",name:"设计·Momo",role:"视觉 & 体验",contrib:12,e:"🎨"},
 ];
 const SEED_PROPS=[
- {id:"p1",t:"增加「等价匹配」:按参考价值自动推荐最匹配的可换物品",by:"前端·小舟",up:12,down:1,st:"开发中"},
- {id:"p2",t:"信用分体系:完成交换加分、爽约扣分,高分卖家优先曝光",by:"运营·大山",up:9,down:0,st:"待投票"},
- {id:"p3",t:"接入快递单号查询,换物物流状态自动流转",by:"站长·阿换",up:7,down:2,st:"待投票"},
+ {id:"p1",t:"增加「等价匹配」:按参考价值自动推荐最匹配的可换物品",by:"社区·匿名",up:12,down:1,st:"待投票"},
+ {id:"p2",t:"信用分体系:完成交换加分、爽约扣分,高分卖家优先曝光",by:"社区·匿名",up:9,down:0,st:"待投票"},
+ {id:"p3",t:"接入快递单号查询,换物物流状态自动流转",by:"站长·阿换",up:7,down:2,st:"开发中"},
 ];
 
 let state = load();
-/* 数据迁移:旧版本补充共建字段 */
-state.members = state.members || SEED_MEMBERS.map(m=>({...m}));
-state.props = state.props || SEED_PROPS.map(p=>({...p}));
+/* 数据迁移 v2:名单只保留站长与用户自行加入的成员,清理旧虚构成员 */
+if(state.mver!==2){
+  const keepM=(state.members||[]).filter(m=>String(m.id).startsWith("u"));
+  state.members=[...SEED_MEMBERS.map(m=>({...m})),...keepM];
+  const keepP=(state.props||[]).filter(p=>!/^p[123]$/.test(p.id));
+  state.props=[...SEED_PROPS.map(p=>({...p})),...keepP];
+  state.voted={};
+  state.mver=2;
+}
 state.voted = state.voted || {};
 save();
 function load(){
