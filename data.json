@@ -1,0 +1,149 @@
+{
+  "users": {
+    "e424325877a88ca8": {
+      "id": "e424325877a88ca8",
+      "username": "alice",
+      "salt": "12897a942cc5ba006007babf1426eae0",
+      "passHash": "6962fe0a6694800fc28c116f48e22612f7ff045bd380878029aa40074ffa46f7f5ceb3883fcd838c7f598af7a75bf13f3d92ddf5ac298efc79f32e8a0d8f8bcb",
+      "role": "member",
+      "createdAt": 1797132128598
+    },
+    "6e8c2baaf10a4d8f": {
+      "id": "6e8c2baaf10a4d8f",
+      "username": "bob",
+      "salt": "53392b7d56d4787cae8c26f1ab40e489",
+      "passHash": "38d2c4a59a7088e89b107062d0a9fe7f5572a22b9c5492006faebc56420ea1156e28380766ee7bb17a2d06ea248bdbbf8e7035ec1cbb7f246ed5bc85bc589d7a",
+      "role": "member",
+      "createdAt": 1797132128687
+    }
+  },
+  "sessions": {
+    "8d1ee543ba842db4c75c5a77c6c8e1e65e0ba21824592ef3": "e424325877a88ca8",
+    "4f4b66d4e175509f6bc07114728441a6a4b26148354abf75": "6e8c2baaf10a4d8f"
+  },
+  "projects": {
+    "36af9538f51fe504": {
+      "id": "36af9538f51fe504",
+      "title": "开源量子钱包",
+      "desc": "共同开发区块链多签钱包",
+      "goal": "融资 10 ETH 走链上多签",
+      "owner": "e424325877a88ca8",
+      "manager": "6e8c2baaf10a4d8f",
+      "members": [
+        "e424325877a88ca8",
+        "6e8c2baaf10a4d8f"
+      ],
+      "status": "active",
+      "createdAt": 1797132128743
+    }
+  },
+  "comments": {
+    "36af9538f51fe504": [
+      {
+        "id": "31d96f08078a343d",
+        "userId": "6e8c2baaf10a4d8f",
+        "text": "建议先用 Rust 实现签名模块",
+        "createdAt": 1797132128829
+      }
+    ]
+  },
+  "proposals": {
+    "2b34532fb3385c71": {
+      "id": "2b34532fb3385c71",
+      "createdBy": "e424325877a88ca8",
+      "scope": "project",
+      "projectId": "36af9538f51fe504",
+      "type": "hire",
+      "title": "招聘全栈工程师",
+      "desc": "",
+      "options": [
+        "同意",
+        "反对"
+      ],
+      "candidateUserId": null,
+      "status": "closed",
+      "createdAt": 1797132128833,
+      "days": 7,
+      "closedAt": 1797132128923,
+      "result": {
+        "counts": [
+          1,
+          0
+        ],
+        "total": 1,
+        "winner": 0,
+        "passed": true
+      }
+    },
+    "368a62cecdc8905f": {
+      "id": "368a62cecdc8905f",
+      "createdBy": "6e8c2baaf10a4d8f",
+      "scope": "project",
+      "projectId": "36af9538f51fe504",
+      "type": "manager",
+      "title": "选举新管理人",
+      "desc": "",
+      "options": [
+        "选举 @bob 为管理人",
+        "维持现状"
+      ],
+      "candidateUserId": "6e8c2baaf10a4d8f",
+      "status": "closed",
+      "createdAt": 1797132129092,
+      "days": 7,
+      "closedAt": 1797132129180,
+      "result": {
+        "counts": [
+          2,
+          0
+        ],
+        "total": 2,
+        "winner": 0,
+        "passed": true
+      }
+    },
+    "f2bac15e5a60ff96": {
+      "id": "f2bac15e5a60ff96",
+      "createdBy": "e424325877a88ca8",
+      "scope": "platform",
+      "projectId": null,
+      "type": "plan",
+      "title": "平台优先开发移动端",
+      "desc": "",
+      "options": [
+        "同意",
+        "反对"
+      ],
+      "candidateUserId": null,
+      "status": "open",
+      "createdAt": 1797132129268,
+      "days": 3
+    }
+  },
+  "votes": {
+    "2b34532fb3385c71": {
+      "6e8c2baaf10a4d8f": 0
+    },
+    "368a62cecdc8905f": {
+      "e424325877a88ca8": 0,
+      "6e8c2baaf10a4d8f": 0
+    },
+    "f2bac15e5a60ff96": {}
+  },
+  "tips": [
+    {
+      "id": "38de0ee96a4171c6",
+      "userId": "6e8c2baaf10a4d8f",
+      "chain": "BTC",
+      "txHash": "abc123def456",
+      "note": "感谢开发组",
+      "createdAt": 1797132129272
+    }
+  ],
+  "tipAddresses": {
+    "BTC": "bc1q-example-replace-with-your-multisig-address",
+    "ETH": "0xExampleReplaceWithYourSafeMultisigAddress0000000000",
+    "USDT_TRC20": "TExampleReplaceWithAddress0000000000",
+    "note": "开发组共同加密账户（建议多签钱包），资金由社区共同管理，平台不经手任何用户资金。"
+  }
+}

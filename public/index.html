@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>共投社 · 去中心化协作平台</title>
+<style>
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;--dim:#8b949e;--acc:#3fb950;--acc2:#58a6ff;--warn:#d29922;--danger:#f85149}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;border-bottom:1px solid var(--border);background:var(--card);position:sticky;top:0;z-index:10}
+.logo{font-size:20px;font-weight:700}.logo span{color:var(--acc)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;color:var(--dim);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.on,nav button:hover{color:var(--text);background:#21262d;border-color:var(--border)}
+main{max-width:1000px;margin:0 auto;padding:24px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+h2{font-size:17px;margin-bottom:12px}h3{font-size:15px;margin-bottom:6px}
+.dim{color:var(--dim);font-size:13px;line-height:1.6}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;border:1px solid var(--border);color:var(--dim);margin-right:6px}
+.tag.g{color:var(--acc);border-color:var(--acc)}.tag.b{color:var(--acc2);border-color:var(--acc2)}.tag.y{color:var(--warn);border-color:var(--warn)}
+input,textarea,select{width:100%;background:#0d1117;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:9px 12px;font-size:14px;margin-bottom:10px;font-family:inherit}
+textarea{resize:vertical;min-height:70px}
+.btn{background:var(--acc);color:#04140a;border:none;padding:9px 18px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600}
+.btn.sec{background:#21262d;color:var(--text);border:1px solid var(--border)}
+.btn.blue{background:var(--acc2);color:#03121f}.btn.sm{padding:5px 12px;font-size:13px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar{height:8px;background:#21262d;border-radius:99px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--acc2)}
+.comment{border-top:1px solid var(--border);padding:10px 0}.comment b{color:var(--acc2);font-weight:600}
+.proposal{border-left:3px solid var(--acc2);padding-left:14px;margin-bottom:14px}
+.proposal.closed{border-left-color:var(--dim)}
+.opt{display:flex;gap:10px;align-items:center;margin:6px 0}
+.opt .bar{flex:1}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#21262d;border:1px solid var(--border);padding:10px 20px;border-radius:8px;display:none;z-index:99}
+.addr{font-family:monospace;background:#0d1117;padding:8px 10px;border-radius:6px;word-break:break-all;font-size:13px;border:1px solid var(--border)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:50}
+.modal.show{display:flex}.modal .card{width:min(420px,92vw);margin:0}
+.back{color:var(--acc2);cursor:pointer;font-size:13px;margin-bottom:12px;display:inline-block}
+.stat{font-size:22px;font-weight:700;color:var(--acc)}
+footer{text-align:center;color:var(--dim);font-size:12px;padding:30px;line-height:1.8}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">共投社<span> · 去中心化财团</span></div>
+  <nav id="nav"></nav>
+  <div class="row" id="authbox"></div>
+</header>
+<main id="main"></main>
+<div id="toast"></div>
+
+<div class="modal" id="authModal">
+  <div class="card">
+    <h2 id="authTitle">登录</h2>
+    <input id="aUser" placeholder="用户名" maxlength="20">
+    <input id="aPass" type="password" placeholder="密码（至少 6 位）">
+    <div class="row">
+      <button class="btn" onclick="doAuth()">确认</button>
+      <span class="dim" style="cursor:pointer" onclick="toggleAuth()">切换注册 / 登录</span>
+      <button class="btn sec" onclick="closeModal()">取消</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let token = localStorage.getItem('dao_token') || '';
+let me = null, isLogin = false, tab = 'plaza', curProject = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = t => new Date(t).toLocaleString('zh-CN', {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',2600); }
+async function api(path, method='GET', body){
+  const r = await fetch(path, {method, headers:{'Content-Type':'application/json','Authorization':'Bearer '+token}, body: body?JSON.stringify(body):undefined});
+  const d = await r.json();
+  if(!r.ok){ toast(d.error||'请求失败'); throw new Error(d.error); }
+  return d;
+}
+
+// ---------- 认证 ----------
+function renderAuth(){
+  $('#authbox').innerHTML = me
+    ? `<span class="tag g">@${esc(me.username)}</span><button class="btn sec sm" onclick="logout()">退出</button>`
+    : `<button class="btn sm" onclick="openModal()">登录 / 注册</button>`;
+}
+let regMode = false;
+function openModal(){ $('#authModal').classList.add('show'); }
+function closeModal(){ $('#authModal').classList.remove('show'); }
+function toggleAuth(){ regMode=!regMode; $('#authTitle').textContent = regMode?'注册新账号':'登录'; }
+async function doAuth(){
+  const username=$('#aUser').value.trim(), password=$('#aPass').value;
+  const d = await api(regMode?'/api/register':'/api/login','POST',{username,password});
+  token=d.token; localStorage.setItem('dao_token',token); me=d.user;
+  closeModal(); renderAuth(); render(); toast('欢迎，@'+me.username);
+}
+async function logout(){ await api('/api/logout','POST'); token='';me=null;localStorage.removeItem('dao_token');renderAuth();render(); }
+async function tryResume(){ if(!token) return; try{ me=(await api('/api/me')).user; }catch{ token='';localStorage.removeItem('dao_token'); } }
+
+// ---------- 导航 ----------
+const TABS = [['plaza','项目广场'],['gov','平台治理'],['members','社区成员'],['tips','打赏开发组']];
+function renderNav(){
+  $('#nav').innerHTML = TABS.map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${n}</button>`).join('');
+}
+function go(t,p){ tab=t; curProject=p||null; renderNav(); render(); }
+
+// ---------- 视图 ----------
+async function render(){
+  const m=$('#main');
+  if(tab==='plaza') return viewPlaza(m);
+  if(tab==='detail') return viewDetail(m);
+  if(tab==='gov') return viewGov(m);
+  if(tab==='members') return viewMembers(m);
+  if(tab==='tips') return viewTips(m);
+}
+
+async function viewPlaza(m){
+  const {projects} = await api('/api/projects');
+  m.innerHTML = `
+  <div class="card">
+    <h2>发起投资项目</h2>
+    <p class="dim">任何人可发起项目，公开征集成员共同开发。项目方向、管理人、招聘、资金使用等一切事项由成员共同投票决定。资金链上流转，平台不经手。</p>
+    <div style="margin-top:10px">
+      <input id="pTitle" placeholder="项目名称" maxlength="60">
+      <textarea id="pDesc" placeholder="项目介绍：做什么、为什么、怎么做"></textarea>
+      <input id="pGoal" placeholder="投资目标 / 愿景（可选）">
+      <button class="btn" onclick="createProject()">发起项目</button>
+    </div>
+  </div>
+  <h2 style="margin:18px 0 12px">项目广场（${projects.length}）</h2>
+  <div class="grid">${projects.map(p=>`
+    <div class="card" style="margin:0">
+      <h3><a style="color:var(--acc2);cursor:pointer" onclick="go('detail','${p.id}')">${esc(p.title)}</a></h3>
+      <p class="dim">${esc(p.desc).slice(0,90)||'暂无介绍'}</p>
+      <div style="margin-top:10px">
+        <span class="tag b">成员 ${p.memberCount}</span>
+        <span class="tag">讨论 ${p.commentCount}</span>
+        <span class="tag ${p.openProposals?'g':''}">投票中 ${p.openProposals}</span>
+      </div>
+      <button class="btn sm" style="margin-top:12px" onclick="joinProject('${p.id}')">${p.members.includes(me?.id)?'已是成员':'加入项目'}</button>
+    </div>`).join('')||'<p class="dim">还没有项目，来发起第一个吧。</p>'}
+  </div>`;
+}
+async function createProject(){
+  await api('/api/projects','POST',{title:$('#pTitle').value.trim(),desc:$('#pDesc').value.trim(),goal:$('#pGoal').value.trim()});
+  toast('项目已发起'); render();
+}
+async function joinProject(id){
+  if(!me) return openModal();
+  await api(`/api/projects/${id}/join`,'POST'); toast('已加入项目'); render();
+}
+
+async function viewDetail(m){
+  const {project:p, comments, members, proposals} = await api(`/api/projects/${p_()}/detail`);
+  const isMember = me && p.members.includes(me.id);
+  const uname = id => members.find(x=>x.id===id)?.username || dbCache[id] || id.slice(0,6);
+  m.innerHTML = `
+  <span class="back" onclick="go('plaza')">← 返回项目广场</span>
+  <div class="card"><h2>${esc(p.title)}</h2>
+    <p class="dim">${esc(p.desc)}</p>
+    ${p.goal?`<p class="dim" style="margin-top:6px">🎯 ${esc(p.goal)}</p>`:''}
+    <div style="margin-top:12px" class="row">
+      <span class="tag g">管理人 @${esc(uname(p.manager))}</span>
+      <span class="tag b">成员 ${p.memberCount}</span>
+      ${isMember?'<span class="tag">你是成员</span>':(me?`<button class="btn sm" onclick="joinProject('${p.id}');render()">加入项目</button>`:'')}
+    </div>
+    <p class="dim" style="margin-top:8px">成员：${members.map(x=>'@'+esc(x.username)).join('、')}</p>
+  </div>
+
+  <div class="card"><h2>发起提案（共同投票决定）</h2>
+   ${isMember?`
+    <div class="row">
+      <select id="prType" style="width:auto" onchange="typeChange()">
+        ${Object.entries({plan:'项目规划',manager:'管理人选举',hire:'招聘/成员任命',invest:'投资/资金使用',other:'其他事项'}).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}
+      </select>
+      <input id="prDays" type="number" value="7" min="1" max="30" style="width:110px" title="投票天数">
+    </div>
+    <div id="candBox" style="display:none">
+      <select id="prCand">${members.map(x=>`<option value="${x.id}">@${esc(x.username)}</option>`).join('')}</select>
+    </div>
+    <input id="prTitle" placeholder="提案标题" maxlength="100">
+    <textarea id="prDesc" placeholder="提案说明（可选）"></textarea>
+    <input id="prOpts" placeholder="自定义选项，用逗号分隔（默认：同意,反对）">
+    <button class="btn blue" onclick="createProposal('project','${p.id}')">发起投票</button>
+   `:'<p class="dim">加入项目后即可发起提案与投票。</p>'}
+  </div>
+
+  <div class="card"><h2>项目提案（${proposals.length}）</h2>
+    ${proposals.map(pr=>propCard(pr, isMember)).join('')||'<p class="dim">暂无提案</p>'}
+  </div>
+
+  <div class="card"><h2>讨论区（${comments.length}）</h2>
+    ${comments.map(c=>`<div class="comment"><b>@${esc(c.username||'?')}</b> <span class="dim">${fmt(c.createdAt)}</span><div style="margin-top:4px;white-space:pre-wrap">${esc(c.text)}</div></div>`).join('')||'<p class="dim">还没有讨论</p>'}
+    <div style="margin-top:12px">
+      <textarea id="cText" placeholder="${me?'说说你的想法…':'登录后参与讨论'}" maxlength="2000"></textarea>
+      <button class="btn sm" onclick="addComment('${p.id}')">发表</button>
+    </div>
+  </div>`;
+  window._pid = p.id;
+  dbCache = Object.fromEntries(members.map(x=>[x.id,x.username]));
+}
+let dbCache = {};
+function p_(){ return window._pid || curProject; }
+function typeChange(){ $('#candBox').style.display = $('#prType').value==='manager'?'block':'none'; }
+
+function propCard(pr, canVote){
+  const typeName = {plan:'项目规划',manager:'管理人选举',hire:'招聘',invest:'投资/资金',other:'其他'}[pr.type]||pr.type;
+  const myVote = pr.myVote;
+  const total = pr.totalVotes;
+  return `<div class="proposal ${pr.status}">
+    <div class="row"><span class="tag ${pr.status==='open'?'g':'y'}">${pr.status==='open'?'投票中':'已截止'}</span>
+      <span class="tag b">${typeName}</span>
+      <b>${esc(pr.title)}</b></div>
+    ${pr.desc?`<p class="dim">${esc(pr.desc)}</p>`:''}
+    ${pr.options.map((o,i)=>{
+      const c=(pr.counts&&pr.counts[i])||0, pct=total?Math.round(c/total*100):0;
+      const win = pr.result && pr.result.winner===i;
+      return `<div class="opt"><div class="bar" style="flex:1"><i style="width:${pct}%;${win?'background:var(--acc)':''}"></i></div>
+        <span style="min-width:150px">${esc(o)} · ${c} 票 (${pct}%)</span>
+        ${pr.status==='open'&&canVote?`<button class="btn sm ${win?'':'sec'}" onclick="vote('${pr.id}',${i})">投票</button>`:''}
+      </div>`;}).join('')}
+    <div class="row dim"><span>共 ${total} 票</span>
+      ${pr.result?`<span class="tag ${pr.result.passed?'g':''}">${pr.result.passed?'✅ 提案通过':'❌ 未通过'}</span>`:''}
+      ${pr.status==='open'&&me?`<button class="btn sec sm" onclick="closeProp('${pr.id}')">结束投票</button>`:''}
+    </div>
+  </div>`;
+}
+async function createProposal(scope, projectId){
+  if(!me) return openModal();
+  const options = $('#prOpts').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+  const body = {scope, projectId, type:$('#prType').value, title:$('#prTitle').value.trim(),
+    desc:$('#prDesc').value.trim(), options, candidateUserId:$('#prType').value==='manager'?$('#prCand').value:undefined,
+    days:$('#prDays').value};
+  if(!body.title) return toast('请填写提案标题');
+  await api('/api/proposals','POST',body); toast('提案已发起'); render();
+}
+async function vote(id,opt){ await api(`/api/proposals/${id}/vote`,'POST',{option:opt}); toast('已计票'); render(); }
+async function closeProp(id){ await api(`/api/proposals/${id}/close`,'POST'); render(); }
+async function addComment(pid){
+  if(!me) return openModal();
+  await api(`/api/projects/${pid}/comments`,'POST',{text:$('#cText').value}); render();
+}
+
+async function viewGov(m){
+  const {proposals} = await api('/api/proposals');
+  const g = proposals.filter(x=>x.scope==='platform');
+  m.innerHTML = `
+  <div class="card"><h2>平台治理 · 全体投票</h2>
+    <p class="dim">平台方向、规则、开发优先级等公共事项由所有注册用户共同投票决定。平台代码公开、共同开发。</p>
+    ${me?`<div style="margin-top:10px">
+      <input id="gTitle" placeholder="平台级提案标题" maxlength="100">
+      <textarea id="gDesc" placeholder="提案说明"></textarea>
+      <input id="gOpts" placeholder="自定义选项，逗号分隔（默认：同意,反对）">
+      <button class="btn blue" onclick="createProposal('platform',null)">发起平台投票</button>
+    </div>`:'<p class="dim" style="margin-top:8px">登录后可发起/参与平台投票。</p>'}
+  </div>
+  <div class="card"><h2>平台提案（${g.length}）</h2>
+    ${g.map(pr=>propCard(pr, !!me)).join('')||'<p class="dim">暂无平台级提案</p>'}
+  </div>`;
+  // 平台提案选项输入复用 prType 等字段不存在时兜底
+}
+// 平台提案发起（无类型选择器）
+const _cp = createProposal;
+createProposal = async function(scope, projectId){
+  if(scope==='platform'){
+    if(!me) return openModal();
+    const body={scope:'platform',type:'other',title:$('#gTitle').value.trim(),desc:$('#gDesc').value.trim(),
+      options:$('#gOpts').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean),days:7};
+    if(!body.title) return toast('请填写提案标题');
+    await api('/api/proposals','POST',body); toast('平台提案已发起'); render(); return;
+  }
+  return _cp(scope, projectId);
+};
+
+async function viewMembers(m){
+  const {members} = await api('/api/members');
+  m.innerHTML = `<div class="card"><h2>社区成员（${members.length}）</h2>
+    <p class="dim">公开透明的社区名录。</p>
+    <div class="grid" style="margin-top:14px">${members.map(u=>`
+      <div class="card" style="margin:0"><b>@${esc(u.username)}</b>
+      <p class="dim">加入时间：${new Date(u.createdAt).toLocaleDateString('zh-CN')}</p></div>`).join('')}</div>
+  </div>`;
+}
+
+async function viewTips(m){
+  const {addresses, tips} = await api('/api/tips');
+  m.innerHTML = `
+  <div class="card"><h2>打赏平台开发组 💚</h2>
+    <p class="dim">${esc(addresses.note||'')}</p>
+    <p class="dim" style="margin-top:6px">⚠️ 资金<b>完全不经过本平台</b>：你直接在链上转账到以下开发组共同加密账户（建议多签），平台无法触碰任何用户资金。</p>
+    <div style="margin-top:14px">
+      ${Object.entries(addresses).filter(([k])=>k!=='note').map(([chain,addr])=>`
+        <p class="dim" style="margin-top:8px">${chain}</p>
+        <div class="addr" onclick="navigator.clipboard&&navigator.clipboard.writeText('${addr}');toast('已复制 ${chain} 地址')">${esc(addr)} 📋</div>`).join('')}
+    </div>
+  </div>
+  <div class="card"><h2>登记我的打赏（可选，公开致谢）</h2>
+    <div class="row">
+      <select id="tChain" style="width:auto">${Object.keys(addresses).filter(k=>k!=='note').map(c=>`<option>${c}</option>`).join('')}</select>
+      <input id="tHash" placeholder="链上交易哈希 TxHash" style="flex:1;min-width:220px;margin:0">
+    </div>
+    <input id="tNote" placeholder="留言（可选）" style="margin-top:10px">
+    <button class="btn" style="margin-top:6px" onclick="submitTip()">登记致谢</button>
+  </div>
+  <div class="card"><h2>社区打赏墙（${tips.length}）</h2>
+    ${tips.map(t=>`<div class="comment"><b>@${esc(t.username||'匿名')}</b> <span class="tag">${esc(t.chain)}</span> <span class="dim">${fmt(t.createdAt)}</span>
+      <div class="dim" style="margin-top:4px">tx: ${esc(t.txHash.slice(0,24))}… ${esc(t.note||'')}</div></div>`).join('')||'<p class="dim">还没有记录</p>'}
+  </div>`;
+}
+async function submitTip(){
+  if(!me) return openModal();
+  await api('/api/tips','POST',{chain:$('#tChain').value,txHash:$('#tHash').value.trim(),note:$('#tNote').value.trim()});
+  toast('已登记，感谢支持！'); render();
+}
+
+// ---------- 启动 ----------
+(async()=>{ await tryResume(); renderAuth(); renderNav(); render(); })();
+</script>
+</body>
+</html>
