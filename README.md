@@ -1,5 +1,8 @@
 # 你好,我是 bmw8689 👋
 
+[![微信打赏](https://img.shields.io/badge/%E5%BE%AE%E4%BF%A1%E6%89%93%E8%B5%8F-%E7%82%B9%E5%87%BB%E6%94%AF%E6%8C%81-2ea44f?style=for-the-badge)](#支持我)
+
+
 独立开发者,正在做一个**去中心化聊天平台**:
 
 > ### [dchat](https://github.com/bmw8689/dchat) — 开源 · AGPL-3.0 · P2P 直连
