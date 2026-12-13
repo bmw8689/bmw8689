@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>换换网 - 以物换物 · 各取所需</title>
+<style>
+  :root{
+    --tb-orange:#FF5000; --tb-red:#FF4400; --tb-yellow:#FFB900;
+    --bg:#f4f4f4; --card:#fff; --text:#333; --sub:#999; --line:#eee;
+    --green:#00b578; --blue:#1677ff;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"PingFang SC","Microsoft YaHei",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+  a{text-decoration:none;color:inherit}
+  button{font-family:inherit;cursor:pointer;border:none}
+  .container{max-width:1180px;margin:0 auto;padding:0 12px}
+
+  /* ===== 顶部条 ===== */
+  .topbar{background:#f5f5f5;font-size:12px;color:#666;border-bottom:1px solid #e8e8e8}
+  .topbar .container{display:flex;justify-content:space-between;height:32px;align-items:center}
+  .topbar .links span{margin-left:14px;cursor:pointer}
+  .topbar .links span:hover{color:var(--tb-orange)}
+  .topbar .hl{color:var(--tb-orange)}
+
+  /* ===== 头部搜索 ===== */
+  header{background:#fff}
+  .header-in{display:flex;align-items:center;gap:24px;padding:16px 0}
+  .logo{display:flex;flex-direction:column;align-items:center;user-select:none;cursor:pointer}
+  .logo .name{font-size:30px;font-weight:800;color:var(--tb-orange);letter-spacing:2px;line-height:1}
+  .logo .name b{color:var(--tb-red)}
+  .logo .slogan{font-size:11px;color:var(--sub);margin-top:4px;letter-spacing:1px}
+  .searchbox{flex:1;max-width:700px}
+  .searchbar{display:flex;border:2px solid var(--tb-orange);border-radius:20px;overflow:hidden;height:42px;background:#fff}
+  .searchbar input{flex:1;border:none;outline:none;padding:0 18px;font-size:14px}
+  .searchbar button{width:100px;background:var(--tb-orange);color:#fff;font-size:16px;border-radius:0 18px 18px 0}
+  .searchbar button:hover{background:var(--tb-red)}
+  .hotwords{margin-top:6px;font-size:12px;color:var(--sub);display:flex;gap:14px;flex-wrap:wrap}
+  .hotwords span{cursor:pointer}
+  .hotwords span:hover{color:var(--tb-orange)}
+  .header-cart{position:relative;cursor:pointer;background:#fff7f2;border:1px solid #ffd8c2;border-radius:18px;padding:8px 18px 8px 14px;color:var(--tb-orange);font-size:13px;display:flex;align-items:center;gap:6px}
+  .header-cart .cnt{position:absolute;top:-7px;right:8px;background:var(--tb-red);color:#fff;font-size:11px;border-radius:9px;padding:1px 6px}
+
+  /* ===== 导航 ===== */
+  nav.mainnav{background:#fff;border-bottom:2px solid var(--tb-orange)}
+  .nav-in{display:flex;align-items:center;height:42px;gap:4px}
+  .nav-cat-all{background:var(--tb-orange);color:#fff;font-size:15px;padding:0 22px;height:42px;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}
+  .nav-in .item{padding:0 18px;height:42px;display:flex;align-items:center;font-size:15px;cursor:pointer;color:#444}
+  .nav-in .item:hover,.nav-in .item.on{color:var(--tb-orange);font-weight:600}
+  .nav-in .right{margin-left:auto;display:flex;gap:2px}
+
+  /* ===== 主体布局 ===== */
+  .home{display:flex;gap:12px;margin-top:12px}
+  .sidebar{width:200px;background:#fff;border-radius:8px;padding:10px 0;flex-shrink:0;height:fit-content;position:sticky;top:12px}
+  .sidebar h3{font-size:14px;padding:6px 16px;color:var(--sub);font-weight:600}
+  .sidebar .cat{display:flex;justify-content:space-between;padding:9px 16px;cursor:pointer;font-size:14px}
+  .sidebar .cat:hover{background:#fff7f2;color:var(--tb-orange)}
+  .sidebar .cat.on{background:#fff2ea;color:var(--tb-orange);font-weight:600;border-right:3px solid var(--tb-orange)}
+  .sidebar .cat .n{font-size:12px;color:#bbb}
+  .maincol{flex:1;min-width:0}
+
+  /* banner */
+  .banner{background:linear-gradient(100deg,#ff8a3d,#ff5000 55%,#ff2442);border-radius:10px;color:#fff;padding:26px 34px;display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .banner h2{font-size:26px;margin-bottom:8px}
+  .banner p{opacity:.92;font-size:14px}
+  .banner .btns{display:flex;gap:10px}
+  .banner button{background:#fff;color:var(--tb-orange);font-size:15px;font-weight:700;padding:10px 22px;border-radius:22px}
+  .banner button.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.8)}
+
+  /* 排序条 */
+  .sortbar{background:#fff;border-radius:8px 8px 0 0;padding:10px 16px;display:flex;gap:22px;align-items:center;font-size:14px}
+  .sortbar span{cursor:pointer;color:#666}
+  .sortbar span.on{color:var(--tb-orange);font-weight:700}
+  .sortbar .count{margin-left:auto;color:var(--sub);font-size:12px}
+
+  /* 商品网格 */
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;background:#fff;border-radius:0 0 8px 8px;padding:12px}
+  .card{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;cursor:pointer;transition:.18s;display:flex;flex-direction:column}
+  .card:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,.1);border-color:#ffc9ad}
+  .thumb{height:170px;display:flex;align-items:center;justify-content:center;font-size:64px;position:relative}
+  .thumb .offtag{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;padding:2px 8px;border-radius:3px}
+  .thumb .offtag.big{background:#7c4dff}
+  .thumb .cond{position:absolute;bottom:8px;right:8px;background:rgba(255,255,255,.9);font-size:11px;padding:2px 7px;border-radius:8px;color:#666}
+  .card .info{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .card .t{font-size:14px;line-height:1.4;height:2.8em;overflow:hidden}
+  .card .want{font-size:12px;color:#8a5a00;background:#fff8e8;border-radius:4px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .card .row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:auto}
+  .refval{font-size:12px;color:var(--sub)}
+  .refval b{color:var(--tb-red);font-size:15px;font-weight:700}
+  .card .shop{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:4px}
+  .card .btn{background:linear-gradient(90deg,#ff8a3d,var(--tb-orange));color:#fff;border-radius:14px;padding:5px 14px;font-size:13px}
+
+  /* ===== 弹窗 ===== */
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;z-index:100;overflow:auto;padding:40px 12px}
+  .mask.show{display:flex}
+  .modal{background:#fff;border-radius:12px;width:860px;max-width:100%;position:relative;animation:pop .18s ease}
+  @keyframes pop{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+  .modal .close{position:absolute;top:12px;right:14px;font-size:22px;color:#999;background:none;z-index:2}
+  .modal .close:hover{color:#333}
+
+  /* 详情 */
+  .detail{display:flex;gap:24px;padding:24px}
+  .detail .dimg{width:340px;height:340px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:130px;flex-shrink:0;position:relative}
+  .detail .dinfo{flex:1;min-width:0}
+  .detail h2{font-size:20px;line-height:1.4;margin-bottom:8px}
+  .detail .meta{font-size:12px;color:var(--sub);display:flex;gap:16px;margin-bottom:14px}
+  .pricebox{background:#fff7f2;border-radius:8px;padding:14px 16px;margin-bottom:14px}
+  .pricebox .lab{font-size:12px;color:var(--sub)}
+  .pricebox .val{font-size:26px;color:var(--tb-red);font-weight:800}
+  .pricebox .val small{font-size:13px;font-weight:400;color:var(--sub)}
+  .kv{font-size:13px;margin:7px 0;color:#555}
+  .kv b{color:#222;display:inline-block;min-width:70px}
+  .wantlist{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .wantlist .w{background:#fff8e8;color:#8a5a00;border-radius:14px;padding:4px 12px;font-size:12px}
+  .desc{font-size:13px;color:#666;line-height:1.7;background:#fafafa;border-radius:8px;padding:12px;margin:12px 0;max-height:120px;overflow:auto}
+  .dactions{display:flex;gap:12px;margin-top:16px}
+  .big-btn{flex:1;height:48px;border-radius:24px;font-size:17px;font-weight:700}
+  .big-btn.primary{background:linear-gradient(90deg,#ff8a3d,var(--tb-red));color:#fff}
+  .big-btn.outline{background:#fff;border:1.5px solid var(--tb-orange);color:var(--tb-orange)}
+  .big-btn:disabled{opacity:.5;cursor:not-allowed}
+  .offline-tip{margin-top:14px;background:#f3edff;border:1px solid #e0d4ff;color:#5b21b6;border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.6}
+
+  /* 发起换物 */
+  .exch{padding:24px}
+  .exch h3{font-size:18px;margin-bottom:4px}
+  .exch .sub{font-size:12px;color:var(--sub);margin-bottom:16px}
+  .vs{display:flex;gap:16px;align-items:stretch}
+  .vs .side{flex:1;border:1.5px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+  .vs .side.target{border-color:#ffd8c2;background:#fffbf7}
+  .vs .side h4{font-size:13px;color:var(--sub);margin-bottom:10px}
+  .vs .side h4 em{font-style:normal;color:var(--tb-orange)}
+  .vs .mid{display:flex;align-items:center;font-size:22px;font-weight:800;color:var(--tb-orange)}
+  .mini{display:flex;gap:10px;align-items:center}
+  .mini .m-img{width:64px;height:64px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:32px;flex-shrink:0}
+  .mini .m-t{font-size:14px;font-weight:600}
+  .mini .m-s{font-size:12px;color:var(--sub);margin-top:3px}
+  .mypicks{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:280px;overflow:auto;padding-right:4px}
+  .pick{border:1.5px solid var(--line);border-radius:8px;padding:8px;display:flex;gap:8px;align-items:center;cursor:pointer;font-size:12px}
+  .pick:hover{border-color:#ffb380}
+  .pick.on{border-color:var(--tb-orange);background:#fff7f2}
+  .pick .p-img{width:44px;height:44px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+  .pick .p-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px}
+  .pick .none{color:var(--sub)}
+  .msg-in{width:100%;border:1px solid #ddd;border-radius:8px;padding:10px;font-size:13px;margin-top:14px;resize:vertical;min-height:64px;font-family:inherit;outline:none}
+  .msg-in:focus{border-color:var(--tb-orange)}
+  .exch .foot{display:flex;justify-content:flex-end;gap:12px;margin-top:16px}
+  .btn-grey{background:#f5f5f5;border-radius:22px;height:44px;padding:0 26px;font-size:15px}
+  .btn-org{background:linear-gradient(90deg,#ff8a3d,var(--tb-red));color:#fff;border-radius:22px;height:44px;padding:0 30px;font-size:15px;font-weight:700}
+
+  /* ===== 订单 / 我的 ===== */
+  .page{display:none;margin-top:12px}
+  .page.show{display:block}
+  .panel{background:#fff;border-radius:10px;padding:18px 20px;margin-bottom:12px}
+  .panel h3{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+  .panel h3 .bar{width:4px;height:16px;background:var(--tb-orange);border-radius:2px}
+  .order{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px}
+  .order .o-head{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);border-bottom:1px dashed var(--line);padding-bottom:10px;margin-bottom:12px}
+  .order .o-head .st{font-weight:700}
+  .st-0{color:#ff8a00}.st-1{color:var(--blue)}.st-2{color:#7c4dff}.st-3{color:var(--green)}.st-4{color:#999}
+  .o-body{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .o-arrow{font-size:20px;color:var(--tb-orange);font-weight:800}
+  .o-actions{margin-left:auto;display:flex;gap:8px}
+  .o-actions button{border-radius:16px;padding:7px 16px;font-size:13px}
+  .oa-primary{background:var(--tb-orange);color:#fff}
+  .oa-outline{background:#fff;border:1px solid #ddd;color:#555}
+  .oa-outline:hover{border-color:var(--tb-orange);color:var(--tb-orange)}
+  .track{display:flex;margin-top:14px;font-size:12px;color:var(--sub)}
+  .track .step{flex:1;text-align:center;position:relative;padding-top:18px}
+  .track .step::before{content:"";position:absolute;top:4px;left:50%;width:10px;height:10px;border-radius:50%;background:#ddd;transform:translateX(-50%)}
+  .track .step::after{content:"";position:absolute;top:8px;left:calc(50% + 8px);width:calc(100% - 16px);height:2px;background:#ddd}
+  .track .step:last-child::after{display:none}
+  .track .step.done{color:var(--tb-orange)}
+  .track .step.done::before{background:var(--tb-orange)}
+  .track .step.done::after{background:var(--ffb380)}
+  .empty{text-align:center;color:var(--sub);padding:40px 0;font-size:13px}
+  .empty .e{font-size:44px;margin-bottom:8px}
+
+  /* 我的货架 */
+  .shelf-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .shelf-item{border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;gap:10px;align-items:center}
+  .shelf-item .s-img{width:60px;height:60px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0}
+  .shelf-item .s-t{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .shelf-item .s-s{font-size:11px;color:var(--sub);margin-top:3px}
+  .add-form{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:10px;align-items:end}
+  .add-form label{font-size:12px;color:var(--sub);display:block;margin-bottom:5px}
+  .add-form input,.add-form select{width:100%;border:1px solid #ddd;border-radius:6px;padding:9px 10px;font-size:13px;outline:none;font-family:inherit}
+  .add-form input:focus,.add-form select:focus{border-color:var(--tb-orange)}
+  .emoji-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;grid-column:1/-1}
+  .emoji-pick span{font-size:22px;cursor:pointer;padding:4px;border-radius:6px;border:1.5px solid transparent}
+  .emoji-pick span.on{border-color:var(--tb-orange);background:#fff7f2}
+
+  /* toast */
+  #toast{position:fixed;top:18%;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.78);color:#fff;padding:12px 24px;border-radius:8px;font-size:14px;z-index:300;display:none;max-width:80%;text-align:center}
+
+  footer{background:#fff;margin-top:30px;padding:26px 0;text-align:center;color:var(--sub);font-size:12px;line-height:2}
+  footer b{color:#666}
+</style>
+</head>
+<body>
+
+<!-- 顶部条 -->
+<div class="topbar"><div class="container">
+  <div>🔥 换换网 · 让闲置流动起来,不花钱也能各取所需</div>
+  <div class="links">
+    <span class="hl">亲,欢迎回来</span><span>退出</span>
+  </div>
+</div></div>
+
+<!-- 头部 -->
+<header><div class="container header-in">
+  <div class="logo" onclick="go('home')">
+    <div class="name">换<b>换</b>网</div>
+    <div class="slogan">以物换物 · 各取所需</div>
+  </div>
+  <div class="searchbox">
+    <div class="searchbar">
+      <input id="q" placeholder="搜索你想要的物品,如:相机 / 自行车 / 手机" onkeydown="if(event.key==='Enter')doSearch()">
+      <button onclick="doSearch()">搜 索</button>
+    </div>
+    <div class="hotwords">热搜:
+      <span onclick="quick('相机')">相机</span><span onclick="quick('自行车')">自行车</span>
+      <span onclick="quick('手机')">手机</span><span onclick="quick('游戏机')">游戏机</span>
+      <span onclick="quick('二手车')">二手车</span><span onclick="quick('公寓')">公寓</span>
+    </div>
+  </div>
+  <div class="header-cart" onclick="go('mine')">
+    🔄 我的换物 <span class="cnt" id="cartCnt">0</span>
+  </div>
+</div></header>
+
+<!-- 导航 -->
+<nav class="mainnav"><div class="container nav-in" id="nav"></div></nav>
+
+<!-- ============ 首页 ============ -->
+<div class="page show" id="page-home"><div class="container home">
+  <aside class="sidebar"><h3>📂 全部分类</h3><div id="cats"></div></aside>
+  <div class="maincol">
+    <div class="banner">
+      <div>
+        <h2>不卖,只换!🤝</h2>
+        <p>用你的闲置,换他需要的 —— 线下寄快递即可完成交换;汽车、房产等大件支持线下当面交易。</p>
+      </div>
+      <div class="btns">
+        <button onclick="go('mine');document.getElementById('addTitle').focus()">+ 发布我的闲置</button>
+        <button class="ghost" onclick="go('mine')">我的换物订单</button>
+      </div>
+    </div>
+    <div class="sortbar">
+      <span class="on" data-sort="new" onclick="setSort(this)">最新</span>
+      <span data-sort="hot" onclick="setSort(this)">人气</span>
+      <span data-sort="val" onclick="setSort(this)">价值从高到低</span>
+      <span id="curCatName">全部宝贝</span>
+      <span class="count" id="resCount"></span>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div></div>
+
+<!-- ============ 我的 ============ -->
+<div class="page" id="page-mine"><div class="container">
+  <div class="panel">
+    <h3><span class="bar"></span>📦 发布我的闲置(供他人来换)</h3>
+    <div class="add-form">
+      <div><label>物品名称 *</label><input id="addTitle" placeholder="例:九成新索尼微单 A6400"></div>
+      <div><label>分类</label><select id="addCat"></select></div>
+      <div><label>参考价值(元)</label><input id="addVal" type="number" placeholder="仅用于衡量等价交换"></div>
+      <div><label>成色</label><select id="addCond"><option>全新</option><option>九成新</option><option>八成新</option><option>有使用痕迹</option></select></div>
+      <div style="grid-column:1/-1"><label>我想换(对方提供什么,逗号分隔) *</label><input id="addWant" placeholder="例:Switch游戏机, 蓝牙耳机"></div>
+      <div style="grid-column:1/-1"><label>物品描述</label><input id="addDesc" placeholder="补充说明物品情况、交换要求等"></div>
+      <div class="emoji-pick" id="emojiPick"></div>
+      <div style="grid-column:1/-1;text-align:right"><button class="btn-org" onclick="addItem()">🚀 立即发布</button></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h3><span class="bar"></span>🗂 我的货架</h3>
+    <div class="shelf-grid" id="shelf"></div>
+  </div>
+  <div class="panel">
+    <h3><span class="bar"></span>🔄 我发起的换物</h3>
+    <div id="ordersOut"></div>
+  </div>
+  <div class="panel">
+    <h3><span class="bar"></span>📥 别人找我换的</h3>
+    <div id="ordersIn"></div>
+  </div>
+</div></div>
+
+<!-- ============ 详情弹窗 ============ -->
+<div class="mask" id="maskDetail"><div class="modal">
+  <button class="close" onclick="hide('maskDetail')">✕</button>
+  <div class="detail" id="detailBody"></div>
+</div></div>
+
+<!-- ============ 发起换物弹窗 ============ -->
+<div class="mask" id="maskExch"><div class="modal">
+  <button class="close" onclick="hide('maskExch')">✕</button>
+  <div class="exch" id="exchBody"></div>
+</div></div>
+
+<div id="toast"></div>
+
+<footer><div class="container">
+  <b>换换网 · 以物换物平台</b><br>
+  交易规则:双方线上达成换物协议 → 各自线下寄出快递(大件商品线下当面交付/过户)→ 确认收货 → 换物完成<br>
+  平台不收取现金,仅撮合物品交换 · 演示数据保存在本机浏览器
+</div></footer>
+
+<script>
+/* ================= 数据 ================= */
+const CATS = ["数码电子","服饰鞋包","家居好物","图书文娱","运动户外","母婴玩具","美妆个护","乐器设备","车辆交通","房产置业"];
+const EMOJIS = ["📷","📱","💻","🎧","🚲","🎸","👟","🧸","📚","🎮","⌚","🛋️","🍳","🚗","🏠","⛺","🎹","🧴","👗","🏀"];
+const GRADS = ["linear-gradient(135deg,#ffe3c8,#ffc9a3)","linear-gradient(135deg,#d8ecff,#b7d4ff)","linear-gradient(135deg,#e6f7e0,#c2ecc2)","linear-gradient(135deg,#f3e0ff,#dcc4ff)","linear-gradient(135deg,#fff3c4,#ffe58a)","linear-gradient(135deg,#ffdfe8,#ffc0d3)"];
+
+const seed = [
+ {t:"索尼微单 A6400 双镜头套装",c:"数码电子",e:"📷",v:5200,cond:"九成新",shop:"光影记录者",want:["Switch游戏机","大疆无人机","投影仪"],hot:98,d:"自用两年,快门不到8000,箱说全,附16-50和55-210双镜头。因为改玩胶片所以出换。希望换到娱乐设备类,价值相近优先。"},
+ {t:"iPhone 14 Pro 256G 暗紫色",c:"数码电子",e:"📱",v:4800,cond:"九成新",shop:"数码老王",want:["MacBook Air","iPad Pro+Apple Pencil","微单相机"],hot:120,d:"国行,电池健康91%,无拆无修,贴膜带壳使用。想换生产力工具,可以小差价补一件小物。"},
+ {t:"捷安特 ATX860 山地车",c:"运动户外",e:"🚲",v:2100,cond:"八成新",shop:"骑行阿哲",want:["公路车","露营全套装备","Kindle"],hot:66,d:"2023年购入,骑行约600公里,刚做过保养。搬家没地方放,诚心换骑行或户外类装备。"},
+ {t:"Fender 电吉他 Player II",c:"乐器设备",e:"🎸",v:6800,cond:"全新",shop:"六弦琴行",want:["摩托车","电动滑板车","高端游戏PC"],hot:88,d:"全新未拆封,朋友送了把重复的。想换出行工具,支持验货后交换。"},
+ {t:"MUJI 4.5尺实木书桌",c:"家居好物",e:"🛋️",v:1500,cond:"八成新",shop:"简居生活家",want:["人体工学椅","升降桌","咖啡机"],hot:41,d:"橡木材质,使用两年,有轻微划痕不影响。自提优先,同城可协商物流。"},
+ {t:"《三体》全集 典藏版 + 流浪地球2设定集",c:"图书文娱",e:"📚",v:420,cond:"九成新",shop:"书虫小站",want:["任何正版小说5本以上","Kindle","出版社盲盒"],hot:35,d:"读过一遍,保存完好无笔记。寻找同样爱书之人交换。"},
+ {t:"Nintendo Switch OLED 白色",c:"数码电子",e:"🎮",v:1750,cond:"九成新",shop:"游戏仓库",want:["PS5","健身环+塞尔达全DLC","相机"],hot:110,d:"港版OLED,含三个实体卡带。吃灰半年,想换台次世代主机。"},
+ {t:"小米全屋智能音箱套装(5件)",c:"家居好物",e:"🔊",v:900,cond:"全新",shop:"米粉阿伟",want:["空气炸锅","扫地机","投影仪"],hot:29,d:"搬家多出来的,全新未激活。可整套换或拆换。"},
+ {t:"2019款 大众高尔夫 1.4T 自动挡",c:"车辆交通",e:"🚗",v:86000,cond:"有使用痕迹",shop:"车主陈女士",want:["新能源电车使用权","两居室半年房租抵扣","商铺合伙份额"],hot:150,d:"一手车,8万公里,保养记录全,无事故。🚗 大件商品:不走快递,双方约定看车、第三方检测后线下过户交易。"},
+ {t:"海景公寓 45㎡ 可短租可换住",c:"房产置业",e:"🏠",v:450000,cond:"九成新",shop:"旅居房东Lin",want:["市区小户型交换居住权","乡村院落长租权","房车"],hot:132,d:"三亚湾附近,精装修拎包入住。🏠 大件资产:支持异地房屋互换居住权/产权置换,线下签约、公证办理。"},
+ {t:"戴森 V12 吸尘器",c:"家居好物",e:"🧹",v:2300,cond:"九成新",shop:"家电互换社",want:["洗地机","破壁机","露营车"],hot:57,d:"使用不到一年,配件齐全。家里升级了扫地机所以换。"},
+ {t:"始祖鸟 Beta LT 冲锋衣 墨黑 M码",c:"服饰鞋包",e:"🧥",v:3800,cond:"八成新",shop:"山系青年",want:["The North Face 羽绒服","滑雪板套装","登山帐篷"],hot:74,d:"专柜购入,穿过五六次,无破损。换户外装备,成色好优先。"},
+ {t:"乐高 保时捷911 10295 已拼好",c:"母婴玩具",e:"🧱",v:1400,cond:"九成新",shop:"积木控",want:["高达模型MG/RG","乐高新系列","手办展示柜"],hot:48,d:"含说明书和原箱,无缺件。腾地方,找同好交换。"},
+ {t:"雅马哈 U1 立式钢琴",c:"乐器设备",e:"🎹",v:16000,cond:"八成新",shop:"琴弦上的猫",want:["三角钢琴置换","汽车","全屋家具"],hot:63,d:"2018年产,音色状态好。🎹 大件:同城线下自提搬运,运费双方协商。"},
+ {t:"SK-II 神仙水 230ml 两瓶",c:"美妆个护",e:"🧴",v:2100,cond:"全新",shop:"免税囤货小铺",want:["戴森吹风机","美容仪","大牌口红套装"],hot:52,d:"免税店购入,日期新鲜,支持专柜验货。"},
+ {t:"迪卡侬露营全套(帐篷+天幕+桌椅)",c:"运动户外",e:"⛺",v:1800,cond:"八成新",shop:"周末野外",want:["山地车","桨板SUP","投影仪"],hot:44,d:"一整套,去过4次营地,清洗晾干后收纳。打包换走更划算。"},
+ {t:"MacBook Air M2 13寸 8+256",c:"数码电子",e:"💻",v:5500,cond:"九成新",shop:"程序猿小刘",want:["显示器+主机","相机镜头","摩托头盔+骑行服"],hot:96,d:"自用写代码,循环次数120,成色好。换桌面设备或兴趣装备。"},
+ {t:"好孩子婴儿推车 高景观可坐可躺",c:"母婴玩具",e:"🍼",v:1200,cond:"八成新",shop:"宝妈优选",want:["安全座椅","婴儿床","绘本大礼包"],hot:31,d:"宝宝长大用不上了,已消毒清洗。换其他母婴闲置。"},
+];
+
+let state = load();
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem("barter_v1"));
+    if(s && s.items && s.items.length) return s;
+  }catch(e){}
+  const items = seed.map((x,i)=>({id:"s"+i,...x,mine:false,mineSold:false}));
+  const mine = [
+    {id:"m1",t:"闲置 AirPods Pro 2",c:"数码电子",e:"🎧",v:1100,cond:"九成新",shop:"我",want:["蓝牙耳机竞品","视频会员年卡","书"],hot:0,d:"耳塞换过,功能完好。",mine:true},
+    {id:"m2",t:"九号电动滑板车 F40",c:"车辆交通",e:"🛴",v:2600,cond:"八成新",shop:"我",want:["山地车","摩托车驾照代金","露营装备"],hot:0,d:"通勤代步,续航良好,电池健康。",mine:true},
+    {id:"m3",t:"《人类群星闪耀时》等文史书 12本",c:"图书文娱",e:"📖",v:360,cond:"九成新",shop:"我",want:["小说","漫画全套","Kindle"],hot:0,d:"都是正版,无笔记划线。",mine:true},
+  ];
+  return {items:[...mine,...items], orders:[], sort:"new", cat:"全部", kw:""};
+}
+function save(){localStorage.setItem("barter_v1",JSON.stringify(state))}
+function resetDemo(){localStorage.removeItem("barter_v1");location.reload()}
+
+/* ================= 工具 ================= */
+const $=id=>document.getElementById(id);
+function hide(id){$(id).classList.remove("show")}
+function show(id){$(id).classList.add("show")}
+function toast(msg){const t=$("toast");t.textContent=msg;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2200)}
+function grad(id){let h=0;for(const c of id)h=(h*31+c.charCodeAt(0))>>>0;return GRADS[h%GRADS.length]}
+function isBig(it){return it.c==="车辆交通"||it.c==="房产置业"}
+function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+/* ================= 导航/分类 ================= */
+function renderNav(){
+  $("nav").innerHTML = `<div class="nav-cat-all" onclick="go('home')">☰ 所有分类</div>` +
+    ["首页","我的换物","换物攻略","同城交换","信用商城"].map((n,i)=>
+      `<div class="item ${i===0?'on':''}" onclick="${i===0?"go('home')":i===1?"go('mine')":"toast('演示站点:该频道即将上线')"}">${n}</div>`).join("") +
+    `<div class="right"><div class="item" onclick="resetDemo()">♻️ 重置演示数据</div></div>`;
+}
+function renderCats(){
+  const cnt=c=>state.items.filter(x=>x.mine&&!x.mineSold&&(!c||x.c===c)).length;
+  const total=state.items.filter(x=>!x.mineSold).length;
+  $("cats").innerHTML = [`<div class="cat ${state.cat==='全部'?'on':''}" onclick="setCat('全部')"><span>🏠 全部宝贝</span><span class="n">${total}</span></div>`]
+    .concat(CATS.map(c=>`<div class="cat ${state.cat===c?'on':''}" onclick="setCat('${c}')"><span>${c}${c==='车辆交通'||c==='房产置业'?' 🏷️':''}</span><span class="n">${state.items.filter(x=>!x.mineSold&&x.c===c).length}</span></div>`)).join("");
+  $("addCat").innerHTML = CATS.map(c=>`<option>${c}</option>`).join("");
+}
+
+/* ================= 首页商品 ================= */
+function filtered(){
+  let arr = state.items.filter(x=>!x.mineSold);
+  if(state.cat!=="全部") arr=arr.filter(x=>x.c===state.cat);
+  if(state.kw){const k=state.kw.toLowerCase();arr=arr.filter(x=>(x.t+x.c+x.want.join("")+x.shop+x.d).toLowerCase().includes(k))}
+  if(state.sort==="hot") arr=[...arr].sort((a,b)=>b.hot-a.hot);
+  else if(state.sort==="val") arr=[...arr].sort((a,b)=>b.v-a.v);
+  return arr;
+}
+function renderGrid(){
+  const arr=filtered();
+  $("curCatName").textContent = (state.cat!=="全部"?state.cat:"全部宝贝")+(state.kw?` · 搜索「${esc(state.kw)}」`:"");
+  $("resCount").textContent=`共 ${arr.length} 件可换物品`;
+  $("grid").innerHTML = arr.map(it=>`
+    <div class="card" onclick="openDetail('${it.id}')">
+      <div class="thumb" style="background:${grad(it.id)}">
+        ${it.e}
+        ${isBig(it)?`<span class="offtag big">🏷️ 大件·线下交易</span>`:`<span class="offtag">📦 快递交换</span>`}
+        <span class="cond">${it.cond}</span>
+      </div>
+      <div class="info">
+        <div class="t">${esc(it.t)}</div>
+        <div class="want">想换:${it.want.map(esc).join(" / ")}</div>
+        <div class="row">
+          <div>
+            <div class="refval">参考价 <b>¥${it.v.toLocaleString()}</b></div>
+            <div class="shop">${esc(it.shop)} · 🔥${it.hot}</div>
+          </div>
+          <button class="btn" onclick="event.stopPropagation();openDetail('${it.id}')">我要换</button>
+        </div>
+      </div>
+    </div>`).join("") || `<div class="empty" style="grid-column:1/-1"><div class="e">🔍</div>没有找到相关物品,换个关键词试试</div>`;
+}
+function setCat(c){state.cat=c;save();renderCats();renderGrid()}
+function setSort(el){state.sort=el.dataset.sort;save();document.querySelectorAll(".sortbar span[data-sort]").forEach(s=>s.classList.toggle("on",s===el));renderGrid()}
+function doSearch(){state.kw=$("q").value.trim();save();go("home");renderGrid()}
+function quick(k){$("q").value=k;doSearch()}
+
+/* ================= 详情 ================= */
+let curItem=null;
+function openDetail(id){
+  curItem=state.items.find(x=>x.id===id); if(!curItem)return;
+  const it=curItem;
+  $("detailBody").innerHTML=`
+    <div class="dimg" style="background:${grad(it.id)}">${it.e}<span class="cond" style="position:absolute;bottom:12px;right:12px;background:rgba(255,255,255,.92);font-size:12px;padding:3px 10px;border-radius:10px;color:#666">${it.cond}</span></div>
+    <div class="dinfo">
+      <h2>${esc(it.t)}</h2>
+      <div class="meta"><span>分类:${it.c}</span><span>卖家:${esc(it.shop)}</span><span>🔥 人气 ${it.hot}</span><span>📍 同城优先</span></div>
+      <div class="pricebox">
+        <div class="lab">交易方式:<b style="color:var(--tb-orange)">以物换物(不收现金)</b> · 参考价值仅供等价比对</div>
+        <div class="val">¥${it.v.toLocaleString()} <small>≈ 等值物品交换</small></div>
+      </div>
+      <div class="kv"><b>对方想换:</b></div>
+      <div class="wantlist">${it.want.map(w=>`<span class="w">🔄 ${esc(w)}</span>`).join("")}</div>
+      <div class="desc">${esc(it.d)}</div>
+      <div class="kv"><b>换物流程:</b>${isBig(it)?"线上达成意向 → 线下看货/验车/验房 → 第三方评估 → 当面签约交付/过户":"线上达成意向 → 双方各自寄出快递 → 物流签收 → 双方确认 → 完成"}</div>
+      ${isBig(it)?`<div class="offline-tip">⚠️ <b>大件商品线下交易</b>:${it.c==="车辆交通"?"车辆类物品不通过快递,平台建议约定第三方检测机构验车后,当面办理过户手续。":"房产类资产支持互换居住权或产权置换,请务必线下签约并办理公证。"}平台仅提供撮合信息,请注意交易安全。</div>`:""}
+      <div class="dactions">
+        ${it.mine
+          ? `<button class="big-btn outline" disabled>这是你发布的物品</button>`
+          : `<button class="big-btn primary" onclick="openExch()">🤝 用我的物品和TA换</button>
+             <button class="big-btn outline" onclick="toast('已加入收藏,降价换物时会提醒你')">❤️ 收藏</button>`}
+      </div>
+    </div>`;
+  show("maskDetail");
+}
+
+/* ================= 发起换物 ================= */
+let picked=null, exchTarget=null;
+function openExch(){
+  exchTarget=curItem; picked=null;
+  const mine=state.items.filter(x=>x.mine&&!x.mineSold);
+  const compatible = it => !exchTarget.want.length || exchTarget.want.some(w=>it.t.includes(w)||w.includes(it.t)||it.c===exchTarget.c||true); // 演示:全部可选,给出匹配提示
+  $("exchBody").innerHTML=`
+    <h3>发起换物申请</h3>
+    <div class="sub">选择你愿意交换的闲置物品,提交后等待对方确认。双方确认后各自线下寄出快递${isBig(exchTarget)?",大件商品转为线下当面交付":""}。</div>
+    <div class="vs">
+      <div class="side target">
+        <h4>对方的物品(你将获得)</h4>
+        <div class="mini"><div class="m-img" style="background:${grad(exchTarget.id)}">${exchTarget.e}</div>
+          <div><div class="m-t">${esc(exchTarget.t)}</div><div class="m-s">参考价 ¥${exchTarget.v.toLocaleString()} · ${exchTarget.cond} · ${esc(exchTarget.shop)}</div></div></div>
+        <div class="kv" style="margin-top:10px"><b>TA想换:</b>${exchTarget.want.map(w=>`<span class="w" style="background:#fff8e8;color:#8a5a00;border-radius:12px;padding:2px 10px;font-size:12px">${esc(w)}</span>`).join(" ")}</div>
+      </div>
+      <div class="mid">⇄</div>
+      <div class="side">
+        <h4>选择<em>我的物品</em>用于交换</h4>
+        <div class="mypicks">${mine.length?mine.map(it=>`
+          <div class="pick" data-id="${it.id}" onclick="pickItem(this)">
+            <div class="p-img" style="background:${grad(it.id)}">${it.e}</div>
+            <div style="min-width:0"><div class="p-t">${esc(it.t)}</div><div class="m-s">¥${it.v.toLocaleString()} · ${it.cond}</div>
+            ${exchTarget.want.some(w=>it.t.includes(w)||w.includes(it.t))?`<div style="color:var(--green);font-size:11px">✓ 命中对方心愿</div>`:`<div style="color:#bbb;font-size:11px">对方未点名,靠诚意打动TA</div>`}</div>
+          </div>`).join(""):`<div class="none" style="grid-column:1/-1;color:var(--sub);padding:20px;text-align:center">货架空空,先去「我的换物」发布闲置吧</div>`}</div>
+      </div>
+    </div>
+    <textarea class="msg-in" id="exchMsg" placeholder="给对方的留言,例如:我的物品九成新,可补一件小物,快递费我承担一半~"></textarea>
+    <div class="foot">
+      <button class="btn-grey" onclick="hide('maskExch')">取消</button>
+      <button class="btn-org" onclick="submitExch()">提交换物申请</button>
+    </div>`;
+  hide("maskDetail");show("maskExch");
+}
+function pickItem(el){document.querySelectorAll(".pick").forEach(p=>p.classList.remove("on"));el.classList.add("on");picked=el.dataset.id}
+function submitExch(){
+  if(!picked){toast("请先选择你要交换的物品");return}
+  const mine=state.items.find(x=>x.id===picked);
+  const order={
+    id:"E"+Date.now().toString().slice(-8),
+    outId:mine.id, outT:mine.t, outE:mine.e, outV:mine.v,
+    inId:exchTarget.id, inT:exchTarget.t, inE:exchTarget.e, inV:exchTarget.v,
+    shop:exchTarget.shop, big:isBig(exchTarget), msg:$("exchMsg").value.trim(),
+    status:0, time:new Date().toLocaleString("zh-CN",{hour12:false})
+  };
+  state.orders.unshift(order); save();
+  hide("maskExch");
+  toast(`✅ 换物申请已发送!等待「${order.shop}」确认`);
+  go("mine");renderOrders();
+  // 模拟对方稍后确认
+  setTimeout(()=>{
+    const o=state.orders.find(x=>x.id===order.id);
+    if(o&&o.status===0){o.status=1;save();renderOrders();toast(`🎉「${o.shop}」同意了你的换物申请,请寄出快递`)}
+  },4000);
+}
+
+/* ================= 订单 ================= */
+const STEPS=["等待对方确认","对方已同意 · 请寄出快递","双方已寄出 · 快递在途","已签收 · 确认换物","换物完成"];
+function statusLabel(s){return `<span class="st st-${s}">● ${STEPS[s]}</span>`}
+function trackHTML(o){
+  const cur = o.big? [0,1,3,4] : [0,1,2,3,4];
+  const labels = o.big? ["达成意向","线下约定","当面交付完成","过户/交接完成"] : STEPS;
+  const map = o.big? (s=> s>=4?3 : s>=3?2 : s>=1?1:0) : (s=>s);
+  const idx=map(o.status);
+  return `<div class="track">${labels.map((l,i)=>`<div class="step ${i<=idx?'done':''}">${l}</div>`).join("")}</div>`;
+}
+function renderOrders(){
+  $("cartCnt").textContent=state.orders.filter(o=>o.status<4).length;
+  const card=o=>{
+    let btns="";
+    if(o.status===0) btns=`<button class="oa-outline" onclick="cancelOrder('${o.id}')">撤销申请</button>`;
+    if(o.status===1) btns=`<button class="oa-primary" onclick="shipOut('${o.id}')">📦 我已寄出快递${o.big?"(已线下约定交付)":""}</button>`;
+    if(o.status===2) btns=`<button class="oa-outline" onclick="toast('物流单号已同步给对方,耐心等待签收')">查物流</button><button class="oa-primary" onclick="confirmRecv('${o.id}')">✅ 我收到货了</button>`;
+    if(o.status===3) btns=`<button class="oa-primary" onclick="finish('${o.id}')">确认换物完成</button>`;
+    if(o.status===4) btns=`<span style="color:var(--green);font-size:13px">🤝 交换愉快!可互评信用</span>`;
+    return `<div class="order">
+      <div class="o-head"><span>换物单号 ${o.id} · ${o.time} ${o.big?'· 🏷️ 大件线下交易':''}</span>${statusLabel(o.status)}</div>
+      <div class="o-body">
+        <div class="mini"><div class="m-img" style="background:${grad(o.outId)};font-size:26px">${o.outE}</div><div><div class="m-t" style="font-size:13px">${esc(o.outT)}</div><div class="m-s">我寄出 · ¥${o.outV.toLocaleString()}</div></div></div>
+        <div class="o-arrow">⇄</div>
+        <div class="mini"><div class="m-img" style="background:${grad(o.inId)};font-size:26px">${o.inE}</div><div><div class="m-t" style="font-size:13px">${esc(o.inT)}</div><div class="m-s">来自 ${esc(o.shop)} · ¥${o.inV.toLocaleString()}</div></div></div>
+        <div class="o-actions">${btns}</div>
+      </div>
+      ${o.msg?`<div class="kv" style="margin-top:10px;color:var(--sub);font-size:12px">💬 我的留言:${esc(o.msg)}</div>`:""}
+      ${trackHTML(o)}
+    </div>`;
+  };
+  const out=state.orders, inn=state.orders.filter(o=>o.status>=1&&o.status<=2).map(o=>({...o,id:o.id+"-peer",shop:"我",mirror:true}));
+  $("ordersOut").innerHTML = out.length? out.map(card).join("") : `<div class="empty"><div class="e">📭</div>还没有换物订单,去首页挑一件心动物品发起交换吧</div>`;
+  $("ordersIn").innerHTML = inn.length? inn.map(o=>`<div class="order">
+      <div class="o-head"><span>换物单号 ${o.id.replace("-peer","")} · 来自买家申请</span>${statusLabel(o.status)}</div>
+      <div class="o-body">
+        <div class="mini"><div class="m-img" style="background:${grad(o.inId)};font-size:26px">${o.inE}</div><div><div class="m-t" style="font-size:13px">${esc(o.inT)}</div><div class="m-s">我的物品</div></div></div>
+        <div class="o-arrow">⇄</div>
+        <div class="mini"><div class="m-img" style="background:${grad(o.outId)};font-size:26px">${o.outE}</div><div><div class="m-t" style="font-size:13px">${esc(o.outT)}</div><div class="m-s">对方想寄给你 · ¥${o.outV.toLocaleString()}</div></div></div>
+        <div class="o-actions"><span style="color:var(--sub);font-size:12px">(演示:对方视角,随你的申请自动流转)</span></div>
+      </div>${trackHTML(o)}</div>`).join("") : `<div class="empty"><div class="e">📥</div>暂时没有人找你换物</div>`;
+}
+function cancelOrder(id){const o=state.orders.find(x=>x.id===id);if(o){o.status=4;o.cancel=true;save();renderOrders();toast("申请已撤销")}}
+function shipOut(id){const o=state.orders.find(x=>x.id===id);if(!o)return;o.status=2;save();renderOrders();toast(o.big?"已确认线下交付安排":"📦 快递已寄出!模拟对方运输中…");
+  setTimeout(()=>{const x=state.orders.find(y=>y.id===id);if(x&&x.status===2){x.status=3;save();renderOrders();toast("对方快递已签收,你可以确认完成换物")}},3500)}
+function confirmRecv(id){shipOut(id)}
+function finish(id){const o=state.orders.find(x=>x.id===id);if(o){o.status=4;const it=state.items.find(i=>i.id===o.outId);if(it)it.mineSold=true;save();renderOrders();renderShelf();renderGrid();toast("🎉 换物完成!你的「"+o.outT+"」已下架,新物品已入库(演示)")}}
+
+/* ================= 我的货架 & 发布 ================= */
+let chosenEmoji=EMOJIS[0];
+function renderShelf(){
+  const mine=state.items.filter(x=>x.mine);
+  $("shelf").innerHTML = mine.length? mine.map(it=>`
+    <div class="shelf-item" style="${it.mineSold?'opacity:.5':''}">
+      <div class="s-img" style="background:${grad(it.id)}">${it.e}</div>
+      <div style="min-width:0;flex:1">
+        <div class="s-t">${esc(it.t)}</div>
+        <div class="s-s">${it.c} · ¥${it.v.toLocaleString()} · ${it.cond}</div>
+        <div class="s-s">想换:${it.want.map(esc).join("/")||"—"}</div>
+        ${it.mineSold?`<div style="color:var(--green);font-size:11px">✓ 已换出</div>`:`<div style="color:var(--sub);font-size:11px">在售·等人来换</div>`}
+      </div>
+      ${it.mineSold?"":`<button class="oa-outline" style="border-radius:12px;padding:4px 10px;font-size:12px" onclick="delItem('${it.id}')">删除</button>`}
+    </div>`).join("") : `<div class="empty" style="grid-column:1/-1"><div class="e">🗂</div>货架还是空的,发布第一件闲置吧</div>`;
+  $("emojiPick").innerHTML=EMOJIS.map(e=>`<span class="${e===chosenEmoji?'on':''}" onclick="pickEmoji('${e}',this)">${e}</span>`).join("");
+}
+function pickEmoji(e,el){chosenEmoji=e;document.querySelectorAll("#emojiPick span").forEach(s=>s.classList.remove("on"));el.classList.add("on")}
+function addItem(){
+  const t=$("addTitle").value.trim(), want=$("addWant").value.trim();
+  if(!t||!want){toast("物品名称和「我想换」为必填");return}
+  state.items.unshift({id:"u"+Date.now(),t,c:$("addCat").value,e:chosenEmoji,v:+$("addVal").value||0,cond:$("addCond").value,shop:"我",
+    want:want.split(/[,，]/).map(s=>s.trim()).filter(Boolean),d:$("addDesc").value.trim()||"暂无更多描述",hot:0,mine:true});
+  save();["addTitle","addVal","addWant","addDesc"].forEach(i=>$(i).value="");
+  renderShelf();renderGrid();renderCats();toast("🚀 发布成功!你的闲置已上架");
+}
+function delItem(id){const it=state.items.find(x=>x.id===id);if(it){it.mineSold=true;save();renderShelf();renderGrid();toast("已下架")}}
+
+/* ================= 路由 ================= */
+function go(p){
+  document.querySelectorAll(".page").forEach(el=>el.classList.remove("show"));
+  $("page-"+p).classList.add("show");
+  document.querySelectorAll(".nav-in .item").forEach((el,i)=>el.classList.toggle("on",(p==="home"&&i===0)||(p==="mine"&&i===1)));
+  if(p==="mine"){renderShelf();renderOrders()}
+  window.scrollTo(0,0);
+}
+document.querySelectorAll(".mask").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)m.classList.remove("show")}));
+
+/* init */
+renderNav();renderCats();renderGrid();renderShelf();renderOrders();
+</script>
+</body>
+</html>
