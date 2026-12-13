@@ -165,5 +165,37 @@ t("公开数据可验签（档案签名标记）", dir.every((m) => !m.profilePu
 const lv2 = await api("/api/ledger/verify");
 t("治理/档案事件入链后账本仍完整", lv2.ok);
 
+console.log("\n[14] 自指治理：投票修改治理规则本身");
+const pub0 = await api("/api/public/params");
+t("公开当前生效规则与合法区间", pub0.params.passRatio === 0.6 && !!pub0.ranges.passRatio);
+threw = false;
+try { await api("/api/gov/proposals", { proposerDid: atlas.did, type: "parameter", title: "非法区间", payload: { key: "quorum", value: 5 } }); } catch { threw = true; }
+t("超出合法区间的修宪被提前拒绝", threw);
+threw = false;
+try { await api("/api/gov/proposals", { proposerDid: atlas.did, type: "parameter", title: "未知参数", payload: { key: "kingForLife", value: 1 } }); } catch { threw = true; }
+t("未知治理参数被拒绝", threw);
+// 修宪：passRatio 0.6 -> 0.75（按现行 0.6 规则投票通过）
+const amend = await api("/api/gov/proposals", { proposerDid: atlas.did, type: "parameter", title: "提高赞成率门槛至 75%", payload: { key: "passRatio", value: 0.75 }, votingSeconds: 600 });
+await api("/api/gov/vote", { proposalId: amend.id, voterDid: atlas.did, choice: "yes" });
+await api("/api/gov/vote", { proposalId: amend.id, voterDid: vera.did, choice: "yes" });
+const closed3 = await api("/api/gov/close", { proposalId: amend.id });
+t("修宪提案按现行规则通过并生效", closed3.result.status === "passed" && closed3.applied?.after === 0.75, JSON.stringify(closed3.applied));
+const pub1 = await api("/api/public/params");
+t("新规则对全网公开可见", pub1.params.passRatio === 0.75);
+// 行为验证：赞成率 64.3% 的拨款提案，旧规则(60%)会过，新规则(75%)必须被拒
+const grant = await api("/api/gov/proposals", { proposerDid: atlas.did, type: "grant", title: "向 Vera 拨款 100", payload: { to: vera.did, amount: 100 }, votingSeconds: 600 });
+await api("/api/gov/vote", { proposalId: grant.id, voterDid: atlas.did, choice: "yes" });
+await api("/api/gov/vote", { proposalId: grant.id, voterDid: vera.did, choice: "no" });
+const closed4 = await api("/api/gov/close", { proposalId: grant.id });
+const ratio = closed4.result.yes / (closed4.result.yes + closed4.result.no);
+t("修宪实际改变计票结果（64.3% < 75% 被拒）", ratio > 0.6 && ratio < 0.75 && closed4.result.status === "rejected", `ratio=${ratio.toFixed(3)} status=${closed4.result.status}`);
+// 修宪事件入链
+const chain = await api("/api/ledger");
+t("参数生效事件锚定上链", chain.some((b) => b.entry.type === "governance" && b.entry.kind === "parameter-applied"));
+const pubProps = await api("/api/public/proposals");
+t("公开提案列表含投票与验签结果", pubProps.some((pr) => pr.type === "parameter" && pr.status === "passed" && pr.votesVerified.every(Boolean)));
+const lv3 = await api("/api/ledger/verify");
+t("修宪后哈希链仍完整", lv3.ok);
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

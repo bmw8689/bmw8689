@@ -1,0 +1,10 @@
+{
+  "quorum": 0.2,
+  "passRatio": 0.75,
+  "wCredit": 0.5,
+  "wSeniority": 0.25,
+  "wReputation": 0.25,
+  "minProposePower": 3,
+  "minVouchPower": 4,
+  "ageGateFloor": 0.3
+}

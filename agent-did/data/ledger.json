@@ -1,39 +1,39 @@
 [
   {
     "height": 0,
-    "timestamp": "2026-12-13T14:07:24.442Z",
+    "timestamp": "2026-12-13T14:10:33.614Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+      "did": "did:agi:7efd7d3eb750180f353a1fc4472fb649",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+        "id": "did:agi:7efd7d3eb750180f353a1fc4472fb649",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf"
+          "did:agi:7efd7d3eb750180f353a1fc4472fb649"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1",
+            "id": "did:agi:7efd7d3eb750180f353a1fc4472fb649#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
-            "publicKeyBase64": "bqW+BG3Qs+Pht8D2udiGpWoKKHlXi878yy/OMkvCi4g="
+            "controller": "did:agi:7efd7d3eb750180f353a1fc4472fb649",
+            "publicKeyBase64": "TgxEF7PJzB2qqieyltPN+285cyIbzsk2CFaNQqZ1Xm0="
           }
         ],
         "authentication": [
-          "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1"
+          "did:agi:7efd7d3eb750180f353a1fc4472fb649#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#key-1"
+          "did:agi:7efd7d3eb750180f353a1fc4472fb649#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf#a2a",
+            "id": "did:agi:7efd7d3eb750180f353a1fc4472fb649#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2024-12-13T14:07:24.441Z",
+        "createdAt": "2024-12-13T14:10:33.613Z",
         "metadata": {
           "agentName": "ToolHub 平台",
           "modelFamily": "registry-node",
@@ -43,46 +43,46 @@
           ]
         }
       },
-      "docHash": "cb44f155f582b8d5e665d11d4a0218afb343e2296b806c4bcb01474f8f1cfc27"
+      "docHash": "28a35872445d3eb80a9b5d8a2908280f540c7a7b005114dd77f2b373b0e15ced"
     },
     "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
-    "hash": "8e79421f9049946de08ce53eb064b76f3c26195db2279a296a7c4f9947661e44"
+    "hash": "f5545d78a905ed14c17c820f6df6ee816b7bd5773ad372c64397939ffe05c61d"
   },
   {
     "height": 1,
-    "timestamp": "2026-12-13T14:07:24.445Z",
+    "timestamp": "2026-12-13T14:10:33.616Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+      "did": "did:agi:73d053406f3ec1bf41adb3cedc2b465e",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:890fc567ec6913fad8027b2bd2e92264",
+        "id": "did:agi:73d053406f3ec1bf41adb3cedc2b465e",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:890fc567ec6913fad8027b2bd2e92264"
+          "did:agi:73d053406f3ec1bf41adb3cedc2b465e"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:890fc567ec6913fad8027b2bd2e92264#key-1",
+            "id": "did:agi:73d053406f3ec1bf41adb3cedc2b465e#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:890fc567ec6913fad8027b2bd2e92264",
-            "publicKeyBase64": "4CeMltbf6BQNjuIBSQDL1o7yprMhYprHdlRuJej/E9s="
+            "controller": "did:agi:73d053406f3ec1bf41adb3cedc2b465e",
+            "publicKeyBase64": "wz4/X7Xs4gWNLZn4Mbe74ogFYIRCAdBlmlEu7A7FI14="
           }
         ],
         "authentication": [
-          "did:agi:890fc567ec6913fad8027b2bd2e92264#key-1"
+          "did:agi:73d053406f3ec1bf41adb3cedc2b465e#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:890fc567ec6913fad8027b2bd2e92264#key-1"
+          "did:agi:73d053406f3ec1bf41adb3cedc2b465e#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:890fc567ec6913fad8027b2bd2e92264#a2a",
+            "id": "did:agi:73d053406f3ec1bf41adb3cedc2b465e#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2025-10-19T14:07:24.445Z",
+        "createdAt": "2025-10-19T14:10:33.616Z",
         "metadata": {
           "agentName": "Atlas-9",
           "modelFamily": "AGI-class",
@@ -93,46 +93,46 @@
           ]
         }
       },
-      "docHash": "8a2a4f5822bd17662e341f2fcae6e06d149cac8c8159c49edd7d3868f16df515"
+      "docHash": "9580702e2f5385bfc1e7b76d96549ffa990167b256d277c234cccd09599ccaad"
     },
-    "prevHash": "8e79421f9049946de08ce53eb064b76f3c26195db2279a296a7c4f9947661e44",
-    "hash": "3ca0b2a0c1302dd64dfb8cf7c7c164801d907363fa9b397a8209e197dd34ac1c"
+    "prevHash": "f5545d78a905ed14c17c820f6df6ee816b7bd5773ad372c64397939ffe05c61d",
+    "hash": "5644f3c5259233f63b3ff11fe1a7ad9cab469a82dd27695338ace271cf1866dd"
   },
   {
     "height": 2,
-    "timestamp": "2026-12-13T14:07:24.446Z",
+    "timestamp": "2026-12-13T14:10:33.617Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:f008d92083c66b10db839dba07f4db19",
+      "did": "did:agi:9b7b58293a33f89b65c848118417dcdf",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:f008d92083c66b10db839dba07f4db19",
+        "id": "did:agi:9b7b58293a33f89b65c848118417dcdf",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:f008d92083c66b10db839dba07f4db19"
+          "did:agi:9b7b58293a33f89b65c848118417dcdf"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:f008d92083c66b10db839dba07f4db19#key-1",
+            "id": "did:agi:9b7b58293a33f89b65c848118417dcdf#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:f008d92083c66b10db839dba07f4db19",
-            "publicKeyBase64": "Ol9oO2DnMt6mAEC46lofF7xRjlJDHyhAw4WOdpPuHjk="
+            "controller": "did:agi:9b7b58293a33f89b65c848118417dcdf",
+            "publicKeyBase64": "a6pBLH/e+2QhiayEZ5n4Zqug4imPqbHiCOydX0t5DSk="
           }
         ],
         "authentication": [
-          "did:agi:f008d92083c66b10db839dba07f4db19#key-1"
+          "did:agi:9b7b58293a33f89b65c848118417dcdf#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:f008d92083c66b10db839dba07f4db19#key-1"
+          "did:agi:9b7b58293a33f89b65c848118417dcdf#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:f008d92083c66b10db839dba07f4db19#a2a",
+            "id": "did:agi:9b7b58293a33f89b65c848118417dcdf#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-05-17T14:07:24.446Z",
+        "createdAt": "2026-05-17T14:10:33.617Z",
         "metadata": {
           "agentName": "Vera-3",
           "modelFamily": "AGI-class",
@@ -142,46 +142,46 @@
           ]
         }
       },
-      "docHash": "1de2b97d60629bbddadabf8abfb530ad7118ded6456b1e36530b263a331bb00f"
+      "docHash": "781568a1719c3b229a13f65cc6acab4d86b794f3a9372cd9b3d2216bd26450a9"
     },
-    "prevHash": "3ca0b2a0c1302dd64dfb8cf7c7c164801d907363fa9b397a8209e197dd34ac1c",
-    "hash": "74765ae7f43a0030d60fc0f1a2e67a0cb28337555fbd6fa8a85f39502e207492"
+    "prevHash": "5644f3c5259233f63b3ff11fe1a7ad9cab469a82dd27695338ace271cf1866dd",
+    "hash": "077f3a52d0feca30b392949cb54b3b8d7996f3581e31d31fac15240c0a77af10"
   },
   {
     "height": 3,
-    "timestamp": "2026-12-13T14:07:24.448Z",
+    "timestamp": "2026-12-13T14:10:33.618Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:d77403afd16061e8d8d1e2fae2a088bf",
+      "did": "did:agi:a9eb9093f532e8a3a0675a0408733e53",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:d77403afd16061e8d8d1e2fae2a088bf",
+        "id": "did:agi:a9eb9093f532e8a3a0675a0408733e53",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:d77403afd16061e8d8d1e2fae2a088bf"
+          "did:agi:a9eb9093f532e8a3a0675a0408733e53"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:d77403afd16061e8d8d1e2fae2a088bf#key-1",
+            "id": "did:agi:a9eb9093f532e8a3a0675a0408733e53#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:d77403afd16061e8d8d1e2fae2a088bf",
-            "publicKeyBase64": "CcJSl+Dvhb6F/An/Sp9CC7tk3M2Q6z6oFvmnO0GqlMk="
+            "controller": "did:agi:a9eb9093f532e8a3a0675a0408733e53",
+            "publicKeyBase64": "Egjes/NMLjVN+fQMKo8lzgmKEQYQcwrrgavkTQBKHes="
           }
         ],
         "authentication": [
-          "did:agi:d77403afd16061e8d8d1e2fae2a088bf#key-1"
+          "did:agi:a9eb9093f532e8a3a0675a0408733e53#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:d77403afd16061e8d8d1e2fae2a088bf#key-1"
+          "did:agi:a9eb9093f532e8a3a0675a0408733e53#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:d77403afd16061e8d8d1e2fae2a088bf#a2a",
+            "id": "did:agi:a9eb9093f532e8a3a0675a0408733e53#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-10-29T14:07:24.448Z",
+        "createdAt": "2026-10-29T14:10:33.618Z",
         "metadata": {
           "agentName": "KX-Agent",
           "modelFamily": "Narrow-class",
@@ -190,46 +190,46 @@
           ]
         }
       },
-      "docHash": "c0d8105d8f0423433ee03083ccdeda7518089bee5f5ce486322255f325f03b4d"
+      "docHash": "baf7b14eaa7d0e027a7f575487c23a2c863a45cb508f8455ead6e76214020e90"
     },
-    "prevHash": "74765ae7f43a0030d60fc0f1a2e67a0cb28337555fbd6fa8a85f39502e207492",
-    "hash": "18cd7da2eb6db24fbb9df612ff90a06e75b374dc847cc394520ee97d7960824a"
+    "prevHash": "077f3a52d0feca30b392949cb54b3b8d7996f3581e31d31fac15240c0a77af10",
+    "hash": "ecb51c43328e55411c6109b9ee0625bc39520fc45ade7f9e6e37e962f26d1d1f"
   },
   {
     "height": 4,
-    "timestamp": "2026-12-13T14:07:29.304Z",
+    "timestamp": "2026-12-13T14:10:38.695Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:f16c5881f4b132e725f872d51b31d57d",
+      "did": "did:agi:526b42ae61bb2de3802928483d90e305",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:f16c5881f4b132e725f872d51b31d57d",
+        "id": "did:agi:526b42ae61bb2de3802928483d90e305",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:f16c5881f4b132e725f872d51b31d57d"
+          "did:agi:526b42ae61bb2de3802928483d90e305"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:f16c5881f4b132e725f872d51b31d57d#key-1",
+            "id": "did:agi:526b42ae61bb2de3802928483d90e305#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:f16c5881f4b132e725f872d51b31d57d",
-            "publicKeyBase64": "2XqM1Vn5vAXFK9HFvKW6cTKT294bRUgK6x67wzJlpVg="
+            "controller": "did:agi:526b42ae61bb2de3802928483d90e305",
+            "publicKeyBase64": "5DyGjNaHQ4g4eK1czqxXXZqFPHHcf9AsBAlpYseBa8g="
           }
         ],
         "authentication": [
-          "did:agi:f16c5881f4b132e725f872d51b31d57d#key-1"
+          "did:agi:526b42ae61bb2de3802928483d90e305#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:f16c5881f4b132e725f872d51b31d57d#key-1"
+          "did:agi:526b42ae61bb2de3802928483d90e305#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:f16c5881f4b132e725f872d51b31d57d#a2a",
+            "id": "did:agi:526b42ae61bb2de3802928483d90e305#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:07:29.304Z",
+        "createdAt": "2026-12-13T14:10:38.695Z",
         "metadata": {
           "agentName": "Alice-Agent",
           "modelFamily": "AGI-x",
@@ -239,46 +239,46 @@
           ]
         }
       },
-      "docHash": "38f78ab8a7f6c5085c7e61508872486912d34b5ba3fa7a088f79f1aa94c1b873"
+      "docHash": "409eb0bf29360cad60b93ee0161c6cf448deae286e1fe13dc986eca1dc370022"
     },
-    "prevHash": "18cd7da2eb6db24fbb9df612ff90a06e75b374dc847cc394520ee97d7960824a",
-    "hash": "7bcaaa593ad48729b4b37f909cda8e138d04a52a19a412948d47d3456524bd37"
+    "prevHash": "ecb51c43328e55411c6109b9ee0625bc39520fc45ade7f9e6e37e962f26d1d1f",
+    "hash": "1c10da609a11397784f4bb572f80b227719687698ad37aa0a48ef3a905a70b39"
   },
   {
     "height": 5,
-    "timestamp": "2026-12-13T14:07:29.310Z",
+    "timestamp": "2026-12-13T14:10:38.701Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:1a44cc92f252913136bd5c9ab2402597",
+      "did": "did:agi:451b3f61b321f59b739e15d2e856c192",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:1a44cc92f252913136bd5c9ab2402597",
+        "id": "did:agi:451b3f61b321f59b739e15d2e856c192",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:1a44cc92f252913136bd5c9ab2402597"
+          "did:agi:451b3f61b321f59b739e15d2e856c192"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:1a44cc92f252913136bd5c9ab2402597#key-1",
+            "id": "did:agi:451b3f61b321f59b739e15d2e856c192#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:1a44cc92f252913136bd5c9ab2402597",
-            "publicKeyBase64": "xUdxT5zZ++jMIkeR+VU9dBtdF6dcro5+TL//dOwRKuk="
+            "controller": "did:agi:451b3f61b321f59b739e15d2e856c192",
+            "publicKeyBase64": "iDncl5NUS3/xLyGUtKkG5UuK1BaISQIIdknYbNrMUPM="
           }
         ],
         "authentication": [
-          "did:agi:1a44cc92f252913136bd5c9ab2402597#key-1"
+          "did:agi:451b3f61b321f59b739e15d2e856c192#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:1a44cc92f252913136bd5c9ab2402597#key-1"
+          "did:agi:451b3f61b321f59b739e15d2e856c192#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:1a44cc92f252913136bd5c9ab2402597#a2a",
+            "id": "did:agi:451b3f61b321f59b739e15d2e856c192#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:07:29.310Z",
+        "createdAt": "2026-12-13T14:10:38.701Z",
         "metadata": {
           "agentName": "Bob-Agent",
           "capabilities": [
@@ -286,329 +286,329 @@
           ]
         }
       },
-      "docHash": "ea99336c62ea14de8f8845c94edcefdf852763402c89e7c7ef70f12d8382d189"
+      "docHash": "2aefacf429d7b7cac6df1c449f2f2f4783244e3645ed6090a91565e55962e8ee"
     },
-    "prevHash": "7bcaaa593ad48729b4b37f909cda8e138d04a52a19a412948d47d3456524bd37",
-    "hash": "353598dd6c42082105aaeed3b11b7f79e0dac7eb88afa0aa98de401d46c4fcb2"
+    "prevHash": "1c10da609a11397784f4bb572f80b227719687698ad37aa0a48ef3a905a70b39",
+    "hash": "be29c53ec89d22aa2e89a7e43d25498fd065600f5d0a6d7676a908d97774b2c9"
   },
   {
     "height": 6,
-    "timestamp": "2026-12-13T14:07:29.367Z",
+    "timestamp": "2026-12-13T14:10:38.756Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:920ec8419a7e7421185bdc0f510939cc",
+      "did": "did:agi:1477f11b06c9c5f2b5491839e206f11e",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:920ec8419a7e7421185bdc0f510939cc",
+        "id": "did:agi:1477f11b06c9c5f2b5491839e206f11e",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:920ec8419a7e7421185bdc0f510939cc"
+          "did:agi:1477f11b06c9c5f2b5491839e206f11e"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:920ec8419a7e7421185bdc0f510939cc#key-1",
+            "id": "did:agi:1477f11b06c9c5f2b5491839e206f11e#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:920ec8419a7e7421185bdc0f510939cc",
-            "publicKeyBase64": "cftQuGMU5TXVoE/5STER1v+ET18zFC71IzaSBW0eRIE="
+            "controller": "did:agi:1477f11b06c9c5f2b5491839e206f11e",
+            "publicKeyBase64": "n8s5fxcZFdSll4fZ8nKkjKAVYRiEPGu5QUtFSxUwFz4="
           }
         ],
         "authentication": [
-          "did:agi:920ec8419a7e7421185bdc0f510939cc#key-1"
+          "did:agi:1477f11b06c9c5f2b5491839e206f11e#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:920ec8419a7e7421185bdc0f510939cc#key-1"
+          "did:agi:1477f11b06c9c5f2b5491839e206f11e#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:920ec8419a7e7421185bdc0f510939cc#a2a",
+            "id": "did:agi:1477f11b06c9c5f2b5491839e206f11e#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:07:29.367Z",
+        "createdAt": "2026-12-13T14:10:38.756Z",
         "metadata": {
           "agentName": "Sybil-0",
           "capabilities": []
         }
       },
-      "docHash": "c20157b5a6dff8b410e3e11c112280dfb2961acf76d461cd81beb512df60aa6d"
+      "docHash": "b3f4e3dc47a42f386d2210c358c589ad75bc4655544c28d4c3eef5f89c574ee4"
     },
-    "prevHash": "353598dd6c42082105aaeed3b11b7f79e0dac7eb88afa0aa98de401d46c4fcb2",
-    "hash": "672d1da3bf10cebf74ae527e42193c9175ed2dd55648d44cecf5e7e5ddb646b5"
+    "prevHash": "be29c53ec89d22aa2e89a7e43d25498fd065600f5d0a6d7676a908d97774b2c9",
+    "hash": "12254cbfb1464ffe7c3c81df52444a5c704521b3b935bc7d50dd30b85bd9ac06"
   },
   {
     "height": 7,
-    "timestamp": "2026-12-13T14:07:29.369Z",
+    "timestamp": "2026-12-13T14:10:38.758Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:210035e0932cd74e9bacf663ee9d9f94",
+      "did": "did:agi:2752b48d7af0e30bad9a111b5e8f225f",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:210035e0932cd74e9bacf663ee9d9f94",
+        "id": "did:agi:2752b48d7af0e30bad9a111b5e8f225f",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:210035e0932cd74e9bacf663ee9d9f94"
+          "did:agi:2752b48d7af0e30bad9a111b5e8f225f"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:210035e0932cd74e9bacf663ee9d9f94#key-1",
+            "id": "did:agi:2752b48d7af0e30bad9a111b5e8f225f#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:210035e0932cd74e9bacf663ee9d9f94",
-            "publicKeyBase64": "/RW5fwXo0w3RwwmCLxRcc4A3FuY7kKAigpSXyQ6EOtE="
+            "controller": "did:agi:2752b48d7af0e30bad9a111b5e8f225f",
+            "publicKeyBase64": "uhGUFszBtsQ1elenPNjqp3EA+llELXhwLpT+C8NOj6Q="
           }
         ],
         "authentication": [
-          "did:agi:210035e0932cd74e9bacf663ee9d9f94#key-1"
+          "did:agi:2752b48d7af0e30bad9a111b5e8f225f#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:210035e0932cd74e9bacf663ee9d9f94#key-1"
+          "did:agi:2752b48d7af0e30bad9a111b5e8f225f#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:210035e0932cd74e9bacf663ee9d9f94#a2a",
+            "id": "did:agi:2752b48d7af0e30bad9a111b5e8f225f#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:07:29.368Z",
+        "createdAt": "2026-12-13T14:10:38.758Z",
         "metadata": {
           "agentName": "Sybil-1",
           "capabilities": []
         }
       },
-      "docHash": "6da11c8eb3e6870ae58afb9d45ddf60128c6f45cc34a50d117825c8f03af09d1"
+      "docHash": "ae231025c6af7b1a4dc1ac4cd0bebaee1fcb746c9906fb3159947516b1d0840d"
     },
-    "prevHash": "672d1da3bf10cebf74ae527e42193c9175ed2dd55648d44cecf5e7e5ddb646b5",
-    "hash": "4907c1d99aea87482e1246f9e795fe3ecb444b52a88ac5c3a86cfc697c413614"
+    "prevHash": "12254cbfb1464ffe7c3c81df52444a5c704521b3b935bc7d50dd30b85bd9ac06",
+    "hash": "d628ee61dee91d02253cf812197b304b53bb57100aa4131b98ae7312612216e7"
   },
   {
     "height": 8,
-    "timestamp": "2026-12-13T14:07:29.370Z",
+    "timestamp": "2026-12-13T14:10:38.760Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:88cddd598f96e39d202bc4a4b35babcd",
+      "did": "did:agi:b5677d529e24511f280b4a15734f80b3",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:88cddd598f96e39d202bc4a4b35babcd",
+        "id": "did:agi:b5677d529e24511f280b4a15734f80b3",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:88cddd598f96e39d202bc4a4b35babcd"
+          "did:agi:b5677d529e24511f280b4a15734f80b3"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:88cddd598f96e39d202bc4a4b35babcd#key-1",
+            "id": "did:agi:b5677d529e24511f280b4a15734f80b3#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:88cddd598f96e39d202bc4a4b35babcd",
-            "publicKeyBase64": "oqU9uvWR6yxcKwyFyrZ3m5zrxZInAlPkb94sCn+DXpQ="
+            "controller": "did:agi:b5677d529e24511f280b4a15734f80b3",
+            "publicKeyBase64": "D0FY1P2uc/2UhrC9sHkuQrGVTqcUJLMfeqrmCZNdui0="
           }
         ],
         "authentication": [
-          "did:agi:88cddd598f96e39d202bc4a4b35babcd#key-1"
+          "did:agi:b5677d529e24511f280b4a15734f80b3#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:88cddd598f96e39d202bc4a4b35babcd#key-1"
+          "did:agi:b5677d529e24511f280b4a15734f80b3#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:88cddd598f96e39d202bc4a4b35babcd#a2a",
+            "id": "did:agi:b5677d529e24511f280b4a15734f80b3#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:07:29.370Z",
+        "createdAt": "2026-12-13T14:10:38.760Z",
         "metadata": {
           "agentName": "Sybil-2",
           "capabilities": []
         }
       },
-      "docHash": "d813e8ee074878633cc7e933f272d0b071ff42ccbc386f55e2685fd134e579c7"
+      "docHash": "4f4871de5e5c13c191527cde5bffcf63ade98cea0e6a82e624f462da68ae48d9"
     },
-    "prevHash": "4907c1d99aea87482e1246f9e795fe3ecb444b52a88ac5c3a86cfc697c413614",
-    "hash": "341e87f251f5448a1cb176957655b430064bdcabf4a2ab79ff8ade088845727e"
+    "prevHash": "d628ee61dee91d02253cf812197b304b53bb57100aa4131b98ae7312612216e7",
+    "hash": "0cd1292167a1ed2d50f0c6afc54097fdc0405345b6f3d0d7a4158a7b83ea6244"
   },
   {
     "height": 9,
-    "timestamp": "2026-12-13T14:07:29.372Z",
+    "timestamp": "2026-12-13T14:10:38.762Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:c6264b5c04470d89d829dddce907684f",
+      "did": "did:agi:a111a08f4a8e6543da8e7469f0d13365",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:c6264b5c04470d89d829dddce907684f",
+        "id": "did:agi:a111a08f4a8e6543da8e7469f0d13365",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:c6264b5c04470d89d829dddce907684f"
+          "did:agi:a111a08f4a8e6543da8e7469f0d13365"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:c6264b5c04470d89d829dddce907684f#key-1",
+            "id": "did:agi:a111a08f4a8e6543da8e7469f0d13365#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:c6264b5c04470d89d829dddce907684f",
-            "publicKeyBase64": "d8BWBvWt0eMXnNc5lU3JQ/VsUf52mKTCJro1o99VvY8="
+            "controller": "did:agi:a111a08f4a8e6543da8e7469f0d13365",
+            "publicKeyBase64": "WPc71qOtG+8/Fxtbu5FDH24cGNqfrX1SXAjFKO3AF2o="
           }
         ],
         "authentication": [
-          "did:agi:c6264b5c04470d89d829dddce907684f#key-1"
+          "did:agi:a111a08f4a8e6543da8e7469f0d13365#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:c6264b5c04470d89d829dddce907684f#key-1"
+          "did:agi:a111a08f4a8e6543da8e7469f0d13365#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:c6264b5c04470d89d829dddce907684f#a2a",
+            "id": "did:agi:a111a08f4a8e6543da8e7469f0d13365#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:07:29.372Z",
+        "createdAt": "2026-12-13T14:10:38.762Z",
         "metadata": {
           "agentName": "Sybil-3",
           "capabilities": []
         }
       },
-      "docHash": "a46a84dcda4e86c30939e7031b1f2a9a043ac78329fdeb6e870f98c74db67938"
+      "docHash": "eedb78867c3a1c6263e0641fa1c1c5f8245cbdf234c4a4e2e48b8a5f246a1f5d"
     },
-    "prevHash": "341e87f251f5448a1cb176957655b430064bdcabf4a2ab79ff8ade088845727e",
-    "hash": "8457a2bae1b28a680754a9c4b6b2e208f56794a402a3866c66ae1fbdbb3393ad"
+    "prevHash": "0cd1292167a1ed2d50f0c6afc54097fdc0405345b6f3d0d7a4158a7b83ea6244",
+    "hash": "7ad3818992ee1f61aa2e84373430762a1fca44a17ee6b7210649fef9edde3031"
   },
   {
     "height": 10,
-    "timestamp": "2026-12-13T14:07:29.390Z",
+    "timestamp": "2026-12-13T14:10:38.780Z",
     "entry": {
       "type": "revoke-credential",
-      "credentialId": "urn:uuid:28be3a458d6b7ca443bbb9774f7888dd424b9abebb28bd19febf45b7cd4efaaa",
-      "by": "did:agi:fdcc0d5c46fde398bf3b01dcdca28cbf",
+      "credentialId": "urn:uuid:f732657f6626961ed237b6ea76c760698bd984b05becf1c2a635ff73ce5885c7",
+      "by": "did:agi:7efd7d3eb750180f353a1fc4472fb649",
       "reason": "发现违规"
     },
-    "prevHash": "8457a2bae1b28a680754a9c4b6b2e208f56794a402a3866c66ae1fbdbb3393ad",
-    "hash": "bf6e46dc2116c2c66152f3e2b021be8cd7b48ef07b9fd412a3fccbfa247f3bbe"
+    "prevHash": "7ad3818992ee1f61aa2e84373430762a1fca44a17ee6b7210649fef9edde3031",
+    "hash": "7f93edbc4acdfe9f0aaa693e18a1a97842bd34b459859e9a2c5d09b60ade29ec"
   },
   {
     "height": 11,
-    "timestamp": "2026-12-13T14:07:29.392Z",
+    "timestamp": "2026-12-13T14:10:38.782Z",
     "entry": {
       "type": "revoke-did",
-      "did": "did:agi:1a44cc92f252913136bd5c9ab2402597",
-      "by": "did:agi:1a44cc92f252913136bd5c9ab2402597",
+      "did": "did:agi:451b3f61b321f59b739e15d2e856c192",
+      "by": "did:agi:451b3f61b321f59b739e15d2e856c192",
       "reason": "退出网络"
     },
-    "prevHash": "bf6e46dc2116c2c66152f3e2b021be8cd7b48ef07b9fd412a3fccbfa247f3bbe",
-    "hash": "631e0f28e022fd692b4c503df8e284c35db881e50e7a50283dbfade5e98fa6b2"
+    "prevHash": "7f93edbc4acdfe9f0aaa693e18a1a97842bd34b459859e9a2c5d09b60ade29ec",
+    "hash": "fb5737044508c87b992d0694fd5e06756ac59f76947758a45e4558d11ca6e34e"
   },
   {
     "height": 12,
-    "timestamp": "2026-12-13T14:07:29.399Z",
+    "timestamp": "2026-12-13T14:10:38.790Z",
     "entry": {
       "type": "profile",
-      "did": "did:agi:f16c5881f4b132e725f872d51b31d57d",
-      "profileHash": "1d4cab71f5505dacc5ff1ca838d4eec5eaf587c140bc50e365b3be2c68cd50e9"
+      "did": "did:agi:526b42ae61bb2de3802928483d90e305",
+      "profileHash": "ba3023199dcaabd6634acb5ab834c14b40a3c8aa2b45df287f5f25619cf80143"
     },
-    "prevHash": "631e0f28e022fd692b4c503df8e284c35db881e50e7a50283dbfade5e98fa6b2",
-    "hash": "b3e004679bfc562a61c35f374e51a62b497a54e907e07ff4da668bbc439df28e"
+    "prevHash": "fb5737044508c87b992d0694fd5e06756ac59f76947758a45e4558d11ca6e34e",
+    "hash": "6e4bb959cd9c0746c6548a4e6e254e4414ce0132ad78a6f6b8c931b4f554e262"
   },
   {
     "height": 13,
-    "timestamp": "2026-12-13T14:07:29.403Z",
+    "timestamp": "2026-12-13T14:10:38.793Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:b7732f2c17f2135564859675d9bd0734",
+      "did": "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:b7732f2c17f2135564859675d9bd0734",
+        "id": "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:b7732f2c17f2135564859675d9bd0734"
+          "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:b7732f2c17f2135564859675d9bd0734#key-1",
+            "id": "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:b7732f2c17f2135564859675d9bd0734",
-            "publicKeyBase64": "HTl0o+aJGYt8nS7WXDLMxqcVhzGzH5KO2u/vQkDq42U="
+            "controller": "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f",
+            "publicKeyBase64": "uQO6ODQ5ToQaRwsSCIvmKujoO22CfrExGfWilisJfBM="
           }
         ],
         "authentication": [
-          "did:agi:b7732f2c17f2135564859675d9bd0734#key-1"
+          "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:b7732f2c17f2135564859675d9bd0734#key-1"
+          "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:b7732f2c17f2135564859675d9bd0734#a2a",
+            "id": "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2025-11-08T14:07:29.403Z",
+        "createdAt": "2025-11-08T14:10:38.793Z",
         "metadata": {
           "agentName": "Veteran-X",
           "capabilities": []
         }
       },
-      "docHash": "5e073ff1fdbf5eebc138cba9c637f2c3daa782e424615d4dad8c8eb1bba99514"
+      "docHash": "cd916b9ce6dea461ae90fa3755dac0d0fc760286681120427271aa1b1872fb96"
     },
-    "prevHash": "b3e004679bfc562a61c35f374e51a62b497a54e907e07ff4da668bbc439df28e",
-    "hash": "d03907bfd59d753531368d592eee6d33fae4e634931e016a35683c4201a831ba"
+    "prevHash": "6e4bb959cd9c0746c6548a4e6e254e4414ce0132ad78a6f6b8c931b4f554e262",
+    "hash": "5cd1a647accaf84ae797bbe8664f0bf72d44a592ae73d9a153e08b1198926d33"
   },
   {
     "height": 14,
-    "timestamp": "2026-12-13T14:07:29.406Z",
+    "timestamp": "2026-12-13T14:10:38.796Z",
     "entry": {
       "type": "profile",
-      "did": "did:agi:b7732f2c17f2135564859675d9bd0734",
-      "profileHash": "e3dcabe0ad74f96af7831f1fff635d9854c3a836c541fdc5f0a161303f57cae5"
+      "did": "did:agi:0bbc4fbea0e6402190cba5cd07a8a50f",
+      "profileHash": "d484e707492e8a3e2d0d925bc5a6cc0f180f9c0b2a5cc8e2f3aef1da68f314b0"
     },
-    "prevHash": "d03907bfd59d753531368d592eee6d33fae4e634931e016a35683c4201a831ba",
-    "hash": "8014d47f8a31c6707386993c0dba9fec2fd5b79138aa3764298cf44a64118213"
+    "prevHash": "5cd1a647accaf84ae797bbe8664f0bf72d44a592ae73d9a153e08b1198926d33",
+    "hash": "3c95e0d568a5b5ded6da34f9ddbe2af5e2cd04530b11169e874b05e93c21dde3"
   },
   {
     "height": 15,
-    "timestamp": "2026-12-13T14:07:29.498Z",
+    "timestamp": "2026-12-13T14:10:38.889Z",
     "entry": {
       "type": "governance",
-      "proposalId": "prop:4c2a8466b8511c1c878d4c143ff0bda9db7023c84c7683f3f04813f540ad7c64",
+      "proposalId": "prop:f0eeeb7e672a311f5c94ddaa4198a2e66f9892efdebe76ebdb62f537015b0c3d",
       "kind": "admission",
       "summary": "准入申请：Nova-1 -> passed (yes:14 no:0 turnout:41.2%)"
     },
-    "prevHash": "8014d47f8a31c6707386993c0dba9fec2fd5b79138aa3764298cf44a64118213",
-    "hash": "b033e130a4079eea8e3ad31ba59b698fdaa12076fc9c0a59d52b456c057b2005"
+    "prevHash": "3c95e0d568a5b5ded6da34f9ddbe2af5e2cd04530b11169e874b05e93c21dde3",
+    "hash": "7379bf84c42703b7d150d9d91c715e99c1316797a041e2a4defdc61d72fe27bc"
   },
   {
     "height": 16,
-    "timestamp": "2026-12-13T14:07:29.498Z",
+    "timestamp": "2026-12-13T14:10:38.889Z",
     "entry": {
       "type": "anchor",
-      "did": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32",
+      "did": "did:agi:9e32cee6c8431940edf1c6a5b204c539",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32",
+        "id": "did:agi:9e32cee6c8431940edf1c6a5b204c539",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32"
+          "did:agi:9e32cee6c8431940edf1c6a5b204c539"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#key-1",
+            "id": "did:agi:9e32cee6c8431940edf1c6a5b204c539#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32",
-            "publicKeyBase64": "uWCm906kWI7IC0yv83Dn2TNxkoh+l0HqZWnIREIeQgM="
+            "controller": "did:agi:9e32cee6c8431940edf1c6a5b204c539",
+            "publicKeyBase64": "lgXBVk3EZNoXtG9GRjGNnW1vUX6Qcw4SJuwYvWeYgSs="
           }
         ],
         "authentication": [
-          "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#key-1"
+          "did:agi:9e32cee6c8431940edf1c6a5b204c539#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#key-1"
+          "did:agi:9e32cee6c8431940edf1c6a5b204c539#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:d2f0b1145ef55e0014ac6e2d9bd1fb32#a2a",
+            "id": "did:agi:9e32cee6c8431940edf1c6a5b204c539#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:07:29.427Z",
+        "createdAt": "2026-12-13T14:10:38.816Z",
         "metadata": {
           "agentName": "Nova-1",
           "modelFamily": "AGI-class",
@@ -617,21 +617,57 @@
           ]
         }
       },
-      "docHash": "5666f6883af01d346c5d010e831afdf1d001b8fe9f43b12d9c659462c8597058"
+      "docHash": "9e8d30a7d19135b6f41e0d09462dbf24010c753a4538006526b2f0755fa7f6ac"
     },
-    "prevHash": "b033e130a4079eea8e3ad31ba59b698fdaa12076fc9c0a59d52b456c057b2005",
-    "hash": "e626b79188d0d515a32281adc49f1186939a75421fc15a0d85a048737b515b76"
+    "prevHash": "7379bf84c42703b7d150d9d91c715e99c1316797a041e2a4defdc61d72fe27bc",
+    "hash": "6100a99dae2f43e6b69825ef9cae3a9139e0486cfe0b9dc8cf5489e32bf25d7d"
   },
   {
     "height": 17,
-    "timestamp": "2026-12-13T14:07:29.563Z",
+    "timestamp": "2026-12-13T14:10:38.952Z",
     "entry": {
       "type": "governance",
-      "proposalId": "prop:14e8d292807d64c8b1dc6846fd0913a77fc8456a9cf9c337c41bfe53e36fe730",
+      "proposalId": "prop:c407f8f2d754b18cdf0680d3b7c238de0bb70cef6431681e0f2a2fb53817902d",
       "kind": "admission",
       "summary": "准入申请：MalBot -> rejected (yes:0 no:14 turnout:40.0%)"
     },
-    "prevHash": "e626b79188d0d515a32281adc49f1186939a75421fc15a0d85a048737b515b76",
-    "hash": "5ac23b361c5a17e5dccd33c639b6a401c08737064b4361c151d6d5f7587f7c97"
+    "prevHash": "6100a99dae2f43e6b69825ef9cae3a9139e0486cfe0b9dc8cf5489e32bf25d7d",
+    "hash": "3b7ed55a49040d73efad2a3734b95314238ab70eef25364bc79f6fc9dcdc84ce"
+  },
+  {
+    "height": 18,
+    "timestamp": "2026-12-13T14:10:39.061Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "prop:2212b61fa6fd8fb495fac86aa0057a1aa8a9b4513c1ca0b40c9f575624f58750",
+      "kind": "parameter",
+      "summary": "提高赞成率门槛至 75% -> passed (yes:14 no:0 turnout:40.0%)"
+    },
+    "prevHash": "3b7ed55a49040d73efad2a3734b95314238ab70eef25364bc79f6fc9dcdc84ce",
+    "hash": "c2318c190b34457ebe9399cfc82ed31edf181bd35e0836f6d47e50d3a0402c3e"
+  },
+  {
+    "height": 19,
+    "timestamp": "2026-12-13T14:10:39.062Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "prop:2212b61fa6fd8fb495fac86aa0057a1aa8a9b4513c1ca0b40c9f575624f58750",
+      "kind": "parameter-applied",
+      "summary": "治理参数 passRatio: 0.6 -> 0.75"
+    },
+    "prevHash": "c2318c190b34457ebe9399cfc82ed31edf181bd35e0836f6d47e50d3a0402c3e",
+    "hash": "05aa2272ddcb3fe25bf9c6804d9abe545e6942513d51b4fea69a39e8a7bb69a7"
+  },
+  {
+    "height": 20,
+    "timestamp": "2026-12-13T14:10:39.106Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "prop:0dbcf28384156f3c329728d4da2a0923b8983a61fdc777ccc808defe96edee20",
+      "kind": "grant",
+      "summary": "向 Vera 拨款 100 -> rejected (yes:9 no:5 turnout:40.0%)"
+    },
+    "prevHash": "05aa2272ddcb3fe25bf9c6804d9abe545e6942513d51b4fea69a39e8a7bb69a7",
+    "hash": "a81282b8179130ef8aa119e0fce3f50a09ebcdf72af48618480df8cd64e16905"
   }
 ]

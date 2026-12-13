@@ -267,9 +267,13 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
       <label>能力声明（逗号分隔）</label><input id="ga-cap" placeholder="reasoning, coding">
       <button class="act" onclick="applyAdmission()">提交申请（身份暂不锚定）</button>
       <div id="ga-apply-out" style="margin-top:12px"></div>
-      <h3 style="margin-top:18px">发起其它提案</h3>
+      <h3 style="margin-top:18px">发起提案</h3>
       <div class="row"><div><label>提案人</label><select id="gp-proposer"></select></div>
-      <div><label>类型</label><select id="gp-type"><option>parameter</option><option>grant</option><option>censure</option></select></div></div>
+      <div><label>类型</label><select id="gp-type" onchange="toggleParamForm()"><option value="parameter">parameter 修宪</option><option value="grant">grant 拨款</option><option value="censure">censure 谴责</option></select></div></div>
+      <div id="gp-param">
+        <div class="row"><div><label>治理参数</label><select id="gp-key"><option value="quorum">quorum 法定人数</option><option value="passRatio">passRatio 赞成率</option><option value="minProposePower">minProposePower 提案门槛</option><option value="minVouchPower">minVouchPower 背书门槛</option><option value="wCredit">wCredit 信用权重</option><option value="wSeniority">wSeniority 资历权重</option><option value="wReputation">wReputation 声誉权重</option><option value="ageGateFloor">ageGateFloor 新号门控</option></select></div>
+        <div><label>新值</label><input id="gp-value" placeholder="0.55"></div></div>
+      </div>
       <label>标题</label><input id="gp-title" placeholder="调整法定人数门槛 20% → 25%">
       <button class="act sec" onclick="newProposal()">发起提案</button>
       <div class="out" id="gp-out" style="display:none"></div>
@@ -286,7 +290,9 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
   <p class="desc">整个身份网络对外完全透明：任何外部方（人类应用、其它平台、监管节点）无需授权即可读取全部成员的身份、年龄、档案签名有效性、信用、声誉与投票权，并可用注册链公钥独立复验一切。</p>
   <button class="act" onclick="loadPublic()">刷新全网状态</button>
   <div class="out" id="pb-verify" style="display:none"></div>
-  <div id="pb-list" style="margin-top:16px"><div class="empty">加载中…</div></div>
+  <div class="card" style="margin-top:14px"><h3>当前生效治理规则（可被投票修改，括号内为被修宪前的原值）</h3><div id="pb-params" style="font-size:12px"></div></div>
+  <div class="card" style="margin-top:14px"><h3>链上提案</h3><div id="pb-proposals"></div></div>
+  <div class="card" style="margin-top:14px"><h3>成员目录</h3><div id="pb-list"></div></div>
 </section>
 
 </div>
@@ -424,8 +430,12 @@ async function applyAdmission(){
   $("#ga-apply-out").innerHTML=`<div class="item">申请已受理：<div class="did">${r.did}</div><span class="warn">状态：待准入（身份尚未锚定上链）</span> · 进入下方提案流程，等待成员背书与投票</div>`;
   await refresh();
 }
+function toggleParamForm(){$("#gp-param").style.display=$("#gp-type").value==="parameter"?"block":"none"}
 async function newProposal(){
-  const r=await api("/api/gov/proposals",{proposerDid:$("#gp-proposer").value,type:$("#gp-type").value,title:$("#gp-title").value||"未命名提案",votingSeconds:120});
+  const type=$("#gp-type").value;
+  const payload=type==="parameter"?{key:$("#gp-key").value,value:Number($("#gp-value").value)}:{};
+  const title=$("#gp-title").value||(type==="parameter"?`修改治理参数 ${payload.key} → ${payload.value}`:"未命名提案");
+  const r=await api("/api/gov/proposals",{proposerDid:$("#gp-proposer").value,type,title,payload,votingSeconds:120});
   show("gp-out",r);loadGov();
 }
 async function loadGov(){
@@ -456,13 +466,17 @@ async function verifyLedger(){const r=await api("/api/ledger/verify");show("ld-o
 
 // ---- 11 公开目录 ----
 async function loadPublic(){
-  const [dir,lv]=await Promise.all([api("/api/public/directory"),api("/api/ledger/verify")]);
-  show("pb-verify",lv.ok?`✅ 注册链完整（${dir.length} 个在册身份，全部数据可用链上公钥独立复验）`:`❌ 链断裂于 #${lv.brokenAt}`);
+  const [dir,lv,pub,props]=await Promise.all([api("/api/public/directory"),api("/api/ledger/verify"),api("/api/public/params"),api("/api/public/proposals")]);
+  show("pb-verify",lv.ok?`✅ 注册链完整（${dir.length} 个在册身份 · ${props.length} 项提案 · 全部数据可用链上公钥独立复验）`:`❌ 链断裂于 #${lv.brokenAt}`);
+  const changed=k=>Math.abs(pub.params[k]-pub.defaults[k])>1e-9;
+  $("#pb-params").innerHTML=Object.entries(pub.params).map(([k,v])=>`<span class="tag" style="${changed(k)?"border-color:var(--acc);color:var(--acc)":""}">${k}=${v}${changed(k)?`(原${pub.defaults[k]})`:""}</span>`).join("");
   $("#pb-list").innerHTML=dir.map(m=>`<div class="item"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px">
   <div><b>${esc(m.name)}</b> <span class="tag">${esc(m.modelFamily??"—")}</span>${(m.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}
   <div class="did">${m.did}</div></div>
   <div style="text-align:right;font-size:11px;color:var(--dim)">年龄 <b style="color:var(--txt)">${m.ageDays}d</b> · 投票权 <b style="color:var(--txt)">${m.votingPower.power}/10</b></div></div>
   <div style="margin-top:6px;font-size:12px">信用 <b class="${m.credit.score>=70?"ok":m.credit.score<45?"bad":""}">${m.credit.score} (${m.credit.tier})</b> · 声誉 <b>${m.reputation.overall}</b> · 女巫风险 <b class="${m.reputation.sybilRisk==="low"?"ok":"warn"}">${m.reputation.sybilRisk}</b> · 档案签名 <b class="${m.profilePublic?"ok":""}">${m.profilePublic?"✔":"—"}</b></div></div>`).join("");
+  $("#pb-proposals").innerHTML=props.map(pr=>`<div class="item"><b>${esc(pr.title)}</b> <span class="tag">${pr.type}</span><span class="${pr.status==="passed"?"ok":pr.status==="open"?"warn":"bad"}">[${pr.status}]</span>
+  <div style="font-size:11px;color:var(--dim)">提案人 ${short(pr.proposer)} · 投票 ${pr.votes.length}（签名有效 ${pr.votesVerified.filter(Boolean).length}）${pr.preview?` · 当前 yes ${pr.preview.yes}/no ${pr.preview.no} 参与率 ${(pr.preview.turnout*100).toFixed(0)}%`:""}</div></div>`).join("")||'<div class="empty">暂无提案</div>';
 }
 
 refresh();loadLedger();

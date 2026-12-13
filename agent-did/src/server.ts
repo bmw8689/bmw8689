@@ -14,7 +14,7 @@ import { createProfile, updateProfile, verifyProfile, ageDays, type AgentProfile
 import { makeCommitment, settleCommitment, computeCredit, type Commitment } from "./reputation/credit.js";
 import {
   createProposal, vouch, castVote, closeProposal, tally, votingPower, verifyVouch, verifyVote,
-  type Proposal,
+  applyParamChange, DEFAULT_PARAMS, PARAM_RANGES, type Proposal, type GovParams,
 } from "./governance/gov.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
@@ -58,9 +58,14 @@ const propPath = join(DATA, "proposals.json");
 if (existsSync(propPath)) for (const pr of JSON.parse(readFileSync(propPath, "utf8"))) proposals.set(pr.id, pr);
 const saveProp = () => writeFileSync(propPath, JSON.stringify([...proposals.values()], null, 2));
 
+// 生效中的治理参数（可被通过的 parameter 提案修改）
+const paramsPath = join(DATA, "params.json");
+const params: GovParams = { ...DEFAULT_PARAMS, ...(existsSync(paramsPath) ? JSON.parse(readFileSync(paramsPath, "utf8")) : {}) };
+const saveParams = () => writeFileSync(paramsPath, JSON.stringify(params, null, 2));
+
 const creditOf = (did: string) => computeCredit(did, commitments, registry);
 const reputationOf = (did: string) => computeReputation(did, attestations, registry);
-const govCtx = { registry, profiles, creditOf, reputationOf };
+const govCtx = { registry, profiles, creditOf, reputationOf, params };
 const members = () =>
   [...agents.values()].filter((a) => registry.resolve(a.did) && !registry.isDidRevoked(a.did)).map((a) => a.did);
 
@@ -362,10 +367,16 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/gov/proposals" && req.method === "POST") {
     const proposer = agents.get(String(body.proposerDid));
     if (!proposer) throw new Error("提案人密钥不在钱包中");
+    const payload = (body.payload as Record<string, unknown>) ?? {};
+    // parameter 提案提前校验，避免"通过后才执行失败"的悬空提案
+    if (body.type === "parameter") {
+      const probe = { ...params };
+      applyParamChange(probe, String(payload.key), payload.value);
+    }
     const prop = createProposal({
       type: body.type as never,
       title: String(body.title),
-      payload: (body.payload as Record<string, unknown>) ?? {},
+      payload,
       proposer,
       ctx: govCtx,
       votingSeconds: Number(body.votingSeconds ?? 600),
@@ -393,6 +404,20 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       kind: prop.type,
       summary: `${prop.title} -> ${result.status} (yes:${result.yes} no:${result.no} turnout:${(result.turnout * 100).toFixed(1)}%)`,
     });
+    // 参数类提案通过：立即修宪生效并上链
+    let applied: { key: string; before: number; after: number } | null = null;
+    if (prop.type === "parameter" && prop.status === "passed") {
+      const key = String(prop.payload.key);
+      const { before, after } = applyParamChange(params, key, prop.payload.value);
+      saveParams();
+      applied = { key, before, after };
+      registry.log({
+        type: "governance",
+        proposalId: prop.id,
+        kind: "parameter-applied",
+        summary: `治理参数 ${key}: ${before} -> ${after}`,
+      });
+    }
     // 准入通过：锚定新身份 + 建档
     if (prop.type === "admission" && prop.status === "passed") {
       const applicant = agents.get(String(prop.payload.did));
@@ -410,7 +435,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       }
     }
     saveProp();
-    return { result, proposal: prop };
+    return { result, applied, proposal: prop };
   }
   if (p === "/api/gov/proposals" && req.method === "GET") {
     return [...proposals.values()].map((prop) => ({
@@ -427,6 +452,25 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   }
 
   // 公开目录（无需任何权限，全网可读可验证）
+  if (p === "/api/public/params" && req.method === "GET") {
+    return { params, ranges: PARAM_RANGES, defaults: DEFAULT_PARAMS };
+  }
+  if (p === "/api/public/proposals" && req.method === "GET") {
+    return [...proposals.values()].map((prop) => ({
+      id: prop.id,
+      type: prop.type,
+      title: prop.title,
+      payload: prop.payload,
+      proposer: prop.proposer,
+      createdAt: prop.createdAt,
+      closesAt: prop.closesAt,
+      status: prop.status,
+      votes: prop.votes.map((v) => ({ voter: v.voter, choice: v.choice, power: v.power })),
+      votesVerified: prop.votes.map((v) => verifyVote(prop, v, govCtx)),
+      vouchCount: prop.vouches.length,
+      preview: prop.status === "open" ? tally(prop, members(), govCtx) : null,
+    }));
+  }
   if (p === "/api/public/directory" && req.method === "GET") {
     return members().map((did) => {
       const a = agents.get(did)!;
