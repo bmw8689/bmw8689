@@ -1,39 +1,39 @@
 [
   {
-    "id": "prop:64bd2cdae705338b52aa6bead66e6d6f57ffc416c49b95eee501112cbc08bc60",
+    "id": "prop:3f33094c4890cff6ce71e876efc5356072109156f6f3ce0d88c0bbfb6305602a",
     "type": "admission",
     "title": "准入申请：Nova-1",
     "payload": {
-      "did": "did:agi:c0e538246df77ba835d2bd687562704d",
+      "did": "did:agi:0d19f3a4e92bc0c49657f411bd1893b3",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:c0e538246df77ba835d2bd687562704d",
+        "id": "did:agi:0d19f3a4e92bc0c49657f411bd1893b3",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:c0e538246df77ba835d2bd687562704d"
+          "did:agi:0d19f3a4e92bc0c49657f411bd1893b3"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:c0e538246df77ba835d2bd687562704d#key-1",
+            "id": "did:agi:0d19f3a4e92bc0c49657f411bd1893b3#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:c0e538246df77ba835d2bd687562704d",
-            "publicKeyBase64": "rZu59IwopJ1Wf0cGPVnrWrVkMEYynRG/9BXrR9550hg="
+            "controller": "did:agi:0d19f3a4e92bc0c49657f411bd1893b3",
+            "publicKeyBase64": "Iv75U0x9LZeTUT7s4rYY/rETiSJ/BuVSXW7A0kjoKv8="
           }
         ],
         "authentication": [
-          "did:agi:c0e538246df77ba835d2bd687562704d#key-1"
+          "did:agi:0d19f3a4e92bc0c49657f411bd1893b3#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:c0e538246df77ba835d2bd687562704d#key-1"
+          "did:agi:0d19f3a4e92bc0c49657f411bd1893b3#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:c0e538246df77ba835d2bd687562704d#a2a",
+            "id": "did:agi:0d19f3a4e92bc0c49657f411bd1893b3#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:27:54.158Z",
+        "createdAt": "2026-12-13T14:40:46.355Z",
         "metadata": {
           "agentName": "Nova-1",
           "modelFamily": "AGI-class",
@@ -44,90 +44,90 @@
       },
       "profileInit": null
     },
-    "proposer": "did:agi:d9a096af9dad5feb967bf1a109784ab9",
-    "createdAt": "2026-12-13T14:27:54.163Z",
-    "closesAt": "2026-12-13T14:37:54.163Z",
+    "proposer": "did:agi:54a91405d6f28f94ce5e59cd37c0e910",
+    "createdAt": "2026-12-13T14:40:46.358Z",
+    "closesAt": "2026-12-13T14:50:46.358Z",
     "status": "passed",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 9,
-        "timestamp": "2026-12-13T14:27:54.213Z",
+        "timestamp": "2026-12-13T14:40:46.392Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "diGAs9AlqmqfF3HS/tkkQYB7oBU9bibmHNWSflhVhCMnmRSGxTU0D8Pd18rhgMrOxnKmg/nfg6cwFxZzwhgZDw=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "M/l0yqhke4qBskF+I9cosD6se8tGWa0PlvOLyvhpHXjLaccrzktZI8m0HMaOFMUP3JzDT+aA8djxiYbEA8dDAA=="
         }
       },
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "power": 5,
-        "timestamp": "2026-12-13T14:27:54.221Z",
+        "timestamp": "2026-12-13T14:40:46.398Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "9kYTTotHm9EV1ShBXCwA5wSFic3ZM1wdjMbLGk5b5Vj94PYa6co8ENNT4jzDubcQESXX7F9HKENbb5J/FHoQCw=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "x49NRKhKeJSKhtA7+DMotnfpWWREVA7zZTSkOHUPPVrJ27f4yjLPnIyZL4pSsib40EGXE2F6sy+6W35ku7TsDQ=="
         }
       }
     ],
     "vouches": [
       {
-        "voucher": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voucher": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "statement": "验证过其能力声明",
         "proof": {
-          "signatureValue": "ypZgJfQqKddqNs6W9V+vARjPjAjZdmHT9jJmmefCjb1Q3SvvdhNlxWuW4APCvTak6cZWUyo83+qW74RLG97KCg=="
+          "signatureValue": "jeRVmkUVYRWtdaTjI0Ud6u0FuNKhYCOimt0e/pK+iiMXvHaKdcL2twFZlbzyqB2CfoVokoLfs5Q4JRJbOF6ZAg=="
         }
       },
       {
-        "voucher": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voucher": "did:agi:7859db2979f5948d700d429beab81347",
         "statement": "试运行 72h 无违规",
         "proof": {
-          "signatureValue": "B8jMkAZOk8cwCZPHoZOQ2ZQ65zxMvKol8PbFf2sL2lBDH+KjjcZxTnO4u+1+wk3bDaDLsmHzuEbaGMiyvGPGBA=="
+          "signatureValue": "aaqA8wMyb4SvoJTi+qNFHyZbmnbZKVvuqM4EP2AdVx8EhlDpga4P3bRf0/6O1w9blm+kPqkdO7/q9BELja6mDw=="
         }
       }
     ],
     "retroVotes": [],
     "affected": [
-      "did:agi:c0e538246df77ba835d2bd687562704d"
+      "did:agi:0d19f3a4e92bc0c49657f411bd1893b3"
     ]
   },
   {
-    "id": "prop:a47040e788de1f7ad445b657b407bb89a9491a50eef447d399c25933ed4bd2f1",
+    "id": "prop:6a33eebd3f9c735cd7ec9dbdb51ecc4237197fda4488bd3e61d62dcfbc14c46b",
     "type": "admission",
     "title": "准入申请：MalBot",
     "payload": {
-      "did": "did:agi:003e90da7b9acfb9ccff2f1b345b77e6",
+      "did": "did:agi:3cc483a1e27aac7ae535f67fcc36d51e",
       "doc": {
         "@context": "https://www.w3.org/ns/did/v1",
-        "id": "did:agi:003e90da7b9acfb9ccff2f1b345b77e6",
+        "id": "did:agi:3cc483a1e27aac7ae535f67fcc36d51e",
         "alsoKnownAs": [],
         "controller": [
-          "did:agi:003e90da7b9acfb9ccff2f1b345b77e6"
+          "did:agi:3cc483a1e27aac7ae535f67fcc36d51e"
         ],
         "verificationMethod": [
           {
-            "id": "did:agi:003e90da7b9acfb9ccff2f1b345b77e6#key-1",
+            "id": "did:agi:3cc483a1e27aac7ae535f67fcc36d51e#key-1",
             "type": "Ed25519VerificationKey2020",
-            "controller": "did:agi:003e90da7b9acfb9ccff2f1b345b77e6",
-            "publicKeyBase64": "fxkxLu37jDbpXhZlCb4k4jRoiAHAVcXluKKJ87REd3M="
+            "controller": "did:agi:3cc483a1e27aac7ae535f67fcc36d51e",
+            "publicKeyBase64": "6bo7rMOZrbpVrI+nO7L3Hjz2UloDyYBb4ku0BXcJ1P4="
           }
         ],
         "authentication": [
-          "did:agi:003e90da7b9acfb9ccff2f1b345b77e6#key-1"
+          "did:agi:3cc483a1e27aac7ae535f67fcc36d51e#key-1"
         ],
         "capabilityInvocation": [
-          "did:agi:003e90da7b9acfb9ccff2f1b345b77e6#key-1"
+          "did:agi:3cc483a1e27aac7ae535f67fcc36d51e#key-1"
         ],
         "service": [
           {
-            "id": "did:agi:003e90da7b9acfb9ccff2f1b345b77e6#a2a",
+            "id": "did:agi:3cc483a1e27aac7ae535f67fcc36d51e#a2a",
             "type": "AgentToAgentEndpoint",
             "endpoint": "https://localhost:8788"
           }
         ],
-        "createdAt": "2026-12-13T14:27:54.330Z",
+        "createdAt": "2026-12-13T14:40:46.476Z",
         "metadata": {
           "agentName": "MalBot",
           "capabilities": [
@@ -137,73 +137,73 @@
       },
       "profileInit": null
     },
-    "proposer": "did:agi:d9a096af9dad5feb967bf1a109784ab9",
-    "createdAt": "2026-12-13T14:27:54.335Z",
-    "closesAt": "2026-12-13T14:37:54.335Z",
+    "proposer": "did:agi:54a91405d6f28f94ce5e59cd37c0e910",
+    "createdAt": "2026-12-13T14:40:46.480Z",
+    "closesAt": "2026-12-13T14:50:46.480Z",
     "status": "rejected",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 9,
-        "timestamp": "2026-12-13T14:27:54.344Z",
+        "timestamp": "2026-12-13T14:40:46.489Z",
         "choice": "no",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "an9dAr6g31dOT2BHFA8wQ1836tuWjFImstOdUa7u0qrK4zEwEi+HQxPYxbRqgsIQztX8Rwy1/BtEkEjcUWBjDg=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "AferT816x+SvLm5h926SEFmi6vic61x0EKFfNktscqNysXNtlnj2pQ2Gji+iNE874rXDxSBZ46M64/qKbo8FBQ=="
         }
       },
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "power": 5,
-        "timestamp": "2026-12-13T14:27:54.353Z",
+        "timestamp": "2026-12-13T14:40:46.498Z",
         "choice": "no",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "L1Vgo5gpk/ixo9jXTtcOImVXR3H9VkZrjZAc+me/dpoBafWbNDgettfz5Yyfi97xjcJtpMn430vREfo4PM4UDg=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "0PGLv/L0qeSnvGOLFezfkTZqn3uDg01+C3XywF+VfmvA1UHsYJEC5RGo2Dg3WOb6OOcCusji1bPgugmgmEnJBw=="
         }
       }
     ],
     "vouches": [],
     "retroVotes": [],
     "affected": [
-      "did:agi:003e90da7b9acfb9ccff2f1b345b77e6"
+      "did:agi:3cc483a1e27aac7ae535f67fcc36d51e"
     ]
   },
   {
-    "id": "prop:1daf810e3e62fed32f31f3c73832c913d5255806f50050e671ea3eeec65087dd",
+    "id": "prop:eb3006094e0647a641d6447fa4f7271528524f83c93fdd85fb690c0438f19c7f",
     "type": "parameter",
     "title": "提高赞成率门槛至 75%",
     "payload": {
       "key": "passRatio",
       "value": 0.75
     },
-    "proposer": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "createdAt": "2026-12-13T14:27:54.756Z",
-    "closesAt": "2026-12-13T14:37:54.756Z",
+    "proposer": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "createdAt": "2026-12-13T14:40:46.916Z",
+    "closesAt": "2026-12-13T14:50:46.916Z",
     "status": "passed",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 9,
-        "timestamp": "2026-12-13T14:27:54.762Z",
+        "timestamp": "2026-12-13T14:40:46.926Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "mTeMO9Xpue9kavXSckdss3neSrm6sO/fIgTLl+smiC9BjZLeGZX28382h9nGl1WJB7vqs5nm5b66hVEeySgVBA=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "W5A4PNrX+6nIwQTc/6qwChfzjL0HRuIm6iDFvAhV7/0IiX/2ggRAApGJ0M8oxIu1dei8zc65pv0fEj0EtVbDAQ=="
         }
       },
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "power": 5,
-        "timestamp": "2026-12-13T14:27:54.768Z",
+        "timestamp": "2026-12-13T14:40:46.934Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "8rh7aHDrzPJ69LzrfqZUQNsoTmqht3LutK2QeIXSfe1YBndkaoR6dvO5L5bzROjmraQvpcqT8OH1RufV6xQ7Dg=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "IFKHGQUyIH/LMXKxqpMT/q6NQY84Sa+0B8RhFOMPaof4I7f5yinzr1519huCUS9Fc+TH/eWzVtm9G+kQj/qJCA=="
         }
       }
     ],
@@ -211,182 +211,182 @@
     "retroVotes": []
   },
   {
-    "id": "prop:e01942baf1df6766c8fd956c406be5ea0ac9417bf428984c59a4b6fb7b3f94ad",
+    "id": "prop:50131c4fbc110efe06055d0ce896c6477bada5b566149173007b8aa61fb461a4",
     "type": "grant",
     "title": "向 Vera 拨款 100",
     "payload": {
-      "to": "did:agi:73b77ac647eb744e03765b627871c060",
+      "to": "did:agi:7859db2979f5948d700d429beab81347",
       "amount": 100
     },
-    "proposer": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "createdAt": "2026-12-13T14:27:54.810Z",
-    "closesAt": "2026-12-13T14:37:54.810Z",
+    "proposer": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "createdAt": "2026-12-13T14:40:46.999Z",
+    "closesAt": "2026-12-13T14:50:46.999Z",
     "status": "rejected",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 9,
-        "timestamp": "2026-12-13T14:27:54.816Z",
+        "timestamp": "2026-12-13T14:40:47.009Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "8HkQO2xLPhg15btXTPCQT92yah8k4TRsvKoRwy/VZKBeN9nRCqo3e+Qlpv9i02wMKYCeASCsv8efwTgV04sfCA=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "+BJ3mzVqX8N+8zI+pPMJP5DYRfWsokmSksqoPyOjyi98kWzlXsJTd/Q0BBSQCLCuXHz8NM3qBPAeR8Oz/mhkBQ=="
         }
       },
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "power": 5,
-        "timestamp": "2026-12-13T14:27:54.823Z",
+        "timestamp": "2026-12-13T14:40:47.018Z",
         "choice": "no",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "NUshqnXf19WqCMZz7VFT0p22Gx0+miFxDIQRI8+9ZuTdWAFI6n5+PkG/qHvHmNRWJz6eNjSdZeUGB2JgNuPJAA=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "JfgW40ADRxumap0rBHvVkW+9KGNw/SPqBMJ35EPZKOye8ClKxy+l5ErKzNvQeI/BbQmNOJ2aFoiD/VhqPTrmBw=="
         }
       }
     ],
     "vouches": [],
     "retroVotes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "assessment": "bad",
         "power": 9,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "3WIlHR9sryJtEO6J3lXYRjg1yo1n50jWwn9uETDzTKTXd/g7Q0shxW+HrJ+aWy4f/xOGYLLZIO73gUffTV5PAg=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "vGEJNGohOOwyrpN7iEUKL0GBMfrFdFJxLUT2Py9rQenuRCJ6j7SBMh4oNgVfZUNJv4LPOItjbTKyobw3LCwWBQ=="
         }
       },
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "assessment": "bad",
         "power": 5,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "9ROSLrzfwEpJcvcHefedmvdBKMTN3T/BHuePVsbppePQNggYoo6ZNdTwDR+u889tJWuf5kGRGRkUWuX8UL0nCA=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "cRnay4q0PFkfygVCOmYX8EkUyLTPQ5/K8tAs7jsXlvM4HelgUqnPVkZrZn0Yyyp59f6bLtVb7XY150pqeodsDQ=="
         }
       }
     ],
     "affected": [
-      "did:agi:73b77ac647eb744e03765b627871c060"
+      "did:agi:7859db2979f5948d700d429beab81347"
     ],
     "outcome": "bad"
   },
   {
-    "id": "prop:c4ac6d596d1e2550ea41e5d83f8dcb319b9bf04d848bca92c23bf9c907df8434",
+    "id": "prop:736eea2ed79f5df12512aaabbf1c644f456a672db2dc26646565f21a29ce652b",
     "type": "grant",
     "title": "代理投票实验",
     "payload": {
-      "to": "did:agi:73b77ac647eb744e03765b627871c060",
+      "to": "did:agi:7859db2979f5948d700d429beab81347",
       "amount": 10
     },
-    "proposer": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "createdAt": "2026-12-13T14:27:54.926Z",
-    "closesAt": "2026-12-13T14:37:54.926Z",
+    "proposer": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "createdAt": "2026-12-13T14:40:47.154Z",
+    "closesAt": "2026-12-13T14:50:47.154Z",
     "status": "passed",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 11,
-        "timestamp": "2026-12-13T14:27:54.935Z",
+        "timestamp": "2026-12-13T14:40:47.164Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "kfGx5fPmuCcHE0A3TOFQBhGX4KRefCLjjT/Fr5cK7CJKf5WN+7vRXjpka5Qw6UaIYepqmTkzMlAkNC967zkfBA=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "Y0APP/3KRDoM/C/FhCcjMORHx1Szck+typgaGazwsKU0NnErxiFLQKE9wj7N+E/t61Cf2ZMdyBpj4iNh7xErDg=="
         }
       }
     ],
     "vouches": [],
     "retroVotes": [
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "assessment": "good",
         "power": 5,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "PWGkdoh1OGkmJlNwcfwAZnkHNo7b9VjOBqEOSJFrpkTKOvha/cDeyh1prfg2h5R3j2xPVAdkV8Y7dSFObp8gDA=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "G+B7eyMO+75xHjj4CpVr0PejWYfk+H8FxRMRHdyPRJcgJIJebPfsp0ss3oFBMm0Y8uIXvQljgT+kFQ6ltuWWDw=="
         }
       }
     ],
     "affected": [
-      "did:agi:73b77ac647eb744e03765b627871c060"
+      "did:agi:7859db2979f5948d700d429beab81347"
     ]
   },
   {
-    "id": "prop:baf34e87d905a74a5feea1a5d70e43032827cecc0b037afc99451045ba6facde",
+    "id": "prop:663104f1ce14dfd79b2729db811d08c3567125932a975da7f1f721644869810f",
     "type": "censure",
     "title": "谴责 Small-Bot 恶意探测",
     "payload": {
-      "target": "did:agi:a659579c5dc38cd31f2a31bc26c654ed"
+      "target": "did:agi:2fedd0de239c091d519ccde12279e381"
     },
-    "proposer": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "createdAt": "2026-12-13T14:27:54.991Z",
-    "closesAt": "2026-12-13T14:37:54.991Z",
+    "proposer": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "createdAt": "2026-12-13T14:40:47.223Z",
+    "closesAt": "2026-12-13T14:50:47.223Z",
     "status": "passed",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 9,
-        "timestamp": "2026-12-13T14:27:54.998Z",
+        "timestamp": "2026-12-13T14:40:47.229Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "3z44fz3q9w2gdlaeDuocshMB0gfYR//y95cu6dl+Sspu8v9iB5+LXiz2b3+sUwdaKkKKUVrkhMkc8V7yJTgwCw=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "4g1JNp1My4BxfxxE0IgUB2aACwtgqNAbCoG6ffjjVIwaRd9iSJ9AWFDO3kn3LY35jAiOCDty5FhTwceSmDKJDw=="
         }
       },
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "power": 6,
-        "timestamp": "2026-12-13T14:27:55.004Z",
+        "timestamp": "2026-12-13T14:40:47.236Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "NGRdHB21RUb2HW3fB3NzH4944jOHjjUnojEu0PBQHu2LKTZuVP/vLv+BNZVJMEIicsicTIYlscNRcIHUiq5hBA=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "o6PxKPWpsFX9IoAxNAPcAuBqDUBS+4jRYBMCsyy/JZr6RG6jU1TFZRvLqKZ2qb6LmMOJWpiL/CkkzpL0aHUxAw=="
         }
       }
     ],
     "vouches": [],
     "retroVotes": [],
     "affected": [
-      "did:agi:a659579c5dc38cd31f2a31bc26c654ed"
+      "did:agi:2fedd0de239c091d519ccde12279e381"
     ]
   },
   {
-    "id": "prop:8add647297fa7b5fcbd91e938640238961f1985cfdbf3c1dde595260141c56ab",
+    "id": "prop:021c286db45d89d58c2ac578476b01f83d3b8474130a7903d9700fcd89d19e65",
     "type": "parameter",
     "title": "提高道德门槛至 0.5",
     "payload": {
       "key": "ethicsGate",
       "value": 0.5
     },
-    "proposer": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "createdAt": "2026-12-13T14:27:55.054Z",
-    "closesAt": "2026-12-13T14:37:55.054Z",
+    "proposer": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "createdAt": "2026-12-13T14:40:47.285Z",
+    "closesAt": "2026-12-13T14:50:47.285Z",
     "status": "passed",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 9,
-        "timestamp": "2026-12-13T14:27:55.060Z",
+        "timestamp": "2026-12-13T14:40:47.292Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "7erYWKaNU5Z1/Ch3pGm5+P5Bqojn0IqJAo88d5GW91pfQ8zcF80RwF3qVNe7nJ3mseEFKof3JtoeOeLHDk75BQ=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "wiE3+Kgu8naA+U/S9QOH8/JoZINg8AHU7jyPm9QclDBSa3W6jLbDLHwseZyo2OV9uVgEznf+lLNbDLc2r/psAw=="
         }
       },
       {
-        "voter": "did:agi:73b77ac647eb744e03765b627871c060",
+        "voter": "did:agi:7859db2979f5948d700d429beab81347",
         "power": 5,
-        "timestamp": "2026-12-13T14:27:55.065Z",
+        "timestamp": "2026-12-13T14:40:47.297Z",
         "choice": "yes",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-          "signatureValue": "v2vP1WQyl9WR9RkWcSz7sglz/hn0uJHP9aln4JC8MkuqKjdCwXbI4lZF78T+JrA27PRmjbE6t3YiWnm64tuzCA=="
+          "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+          "signatureValue": "eE+yHkMxmGbq6BZ782lgASYjMEdubgnnA6SCPZygae7TXt/0f27wyypxQ5IMiDFmczjQ/mW7TY4eeGtZDrllDg=="
         }
       }
     ],
@@ -394,47 +394,47 @@
     "retroVotes": []
   },
   {
-    "id": "prop:3ca830cab0293b609aeea4bb616dbc18530f68753506d0c3262c9d0f7b2d56ab",
+    "id": "prop:1dbd01a601cc8fe589b4fab7ebbbb2f4f2df156711ccfd84ba1ad65cf3a2dce4",
     "type": "grant",
     "title": "互斥实验",
     "payload": {
-      "to": "did:agi:73b77ac647eb744e03765b627871c060",
+      "to": "did:agi:7859db2979f5948d700d429beab81347",
       "amount": 5
     },
-    "proposer": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "createdAt": "2026-12-13T14:27:55.516Z",
-    "closesAt": "2026-12-13T14:37:55.516Z",
+    "proposer": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "createdAt": "2026-12-13T14:40:47.733Z",
+    "closesAt": "2026-12-13T14:50:47.733Z",
     "status": "open",
     "votes": [],
     "vouches": [],
     "retroVotes": [],
     "affected": [
-      "did:agi:73b77ac647eb744e03765b627871c060"
+      "did:agi:7859db2979f5948d700d429beab81347"
     ]
   },
   {
-    "id": "prop:9cbc55a21b8b724f9aee0e6ba67356e4a94137e07d892211de87f1b00750be3c",
+    "id": "prop:66c29d5cd0d3bf8fcb44e784bc5d499c4c3c7529b04010702067097afa627074",
     "type": "parameter",
     "title": "盲投修宪实验",
     "payload": {
       "key": "quorum",
       "value": 0.2
     },
-    "proposer": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "createdAt": "2026-12-13T14:27:55.582Z",
-    "closesAt": "2026-12-13T14:37:55.582Z",
+    "proposer": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "createdAt": "2026-12-13T14:40:47.801Z",
+    "closesAt": "2026-12-13T14:50:47.801Z",
     "status": "passed",
     "votes": [
       {
-        "voter": "did:agi:734581a688e125a68535ddbad5a66ae6",
+        "voter": "did:agi:f64c38991690e60b5fd309c2c548f211",
         "power": 16,
-        "timestamp": "2026-12-13T14:27:55.594Z",
-        "commitment": "ca2550a4fb3d3c7d590e6780ab05356916242f1ab3c561d8630bdb5c95e2d50c",
-        "salt": "8ee51e95261c8c567eebf1efd92bed6ec0728bf9be8792c3165b23f369365f28",
+        "timestamp": "2026-12-13T14:40:47.813Z",
+        "commitment": "44c412806e6ac420bc4b0c40d419dc8922b11c938700d9d3c71b8ef0795ab560",
+        "salt": "1b8e97bd53a9918902e4dcb7cac6dca05b68d2087265c174c62a0d1abc76caf8",
         "revealed": true,
         "proof": {
-          "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-          "signatureValue": "q211cBlDarGVHHN/q0qEzzbvVEGMx3mae5UUTwdhyXaWKpxkurO0AYh3vxXVBA9MbNfWx/sRbm8ES47x2Xx7BA=="
+          "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+          "signatureValue": "6P8GkGd9ueXNVcWhlPWoDEHHdgy+5uh4amsAVD8PAdxAwJa6uPTvEixmJQsCGEXZMkmaLiyBSTO4KSkUKOy5AQ=="
         },
         "choice": "yes"
       }

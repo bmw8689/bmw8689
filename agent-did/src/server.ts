@@ -18,7 +18,9 @@ import {
   delegateVote, revokeDelegation, verifyDelegation, retrospect, applyRetrospective, effectivePower,
   ethicsScore, type Proposal, type GovParams, type GovDelegation, type VoteAccuracy,
 } from "./governance/gov.js";
-import { createQuestion, predict, resolveQuestion, verifyQuestion, type CalibQuestion } from "./governance/calib.js";
+import { createQuestion, predict, resolveQuestion, verifyQuestion, submitAdjudication, finalizeAdjudication, type CalibQuestion } from "./governance/calib.js";
+import { buildClaimsTree } from "./vc/merkle.js";
+import { createDisclosure, verifyDisclosure } from "./vc/disclosure.js";
 
 const PORT = Number(process.env.PORT ?? 8788);
 const DATA = join(process.cwd(), "data");
@@ -89,6 +91,12 @@ const calibQuestions: CalibQuestion[] = [];
 const calibPath = join(DATA, "calib.json");
 if (existsSync(calibPath)) calibQuestions.push(...JSON.parse(readFileSync(calibPath, "utf8")));
 const saveCalib = () => writeFileSync(calibPath, JSON.stringify(calibQuestions, null, 2));
+
+// 保密凭证的原始属性：只留在持有者侧（原型存服务端文件；生产中在 agent 本地）
+const secretClaims = new Map<string, Record<string, unknown>>();
+const secretsPath = join(DATA, "secrets.json");
+if (existsSync(secretsPath)) for (const [k, v] of Object.entries<Record<string, unknown>>(JSON.parse(readFileSync(secretsPath, "utf8")))) secretClaims.set(k, v);
+const saveSecrets = () => writeFileSync(secretsPath, JSON.stringify(Object.fromEntries(secretClaims), null, 2));
 
 // 生效中的治理参数（可被通过的 parameter 提案修改）
 const paramsPath = join(DATA, "params.json");
@@ -205,17 +213,47 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/credentials/issue" && req.method === "POST") {
     const issuer = agents.get(String(body.issuerDid));
     if (!issuer) throw new Error("签发方密钥不在钱包中");
+    const rawClaims = (body.claims as Record<string, unknown>) ?? {};
+    let claims = rawClaims;
+    if (body.confidential) {
+      const { root } = buildClaimsTree(rawClaims);
+      claims = { claimsRoot: root, confidential: true };
+    }
     const vc = issueCredential({
       issuer,
       registry,
       subjectDid: String(body.subjectDid),
       types: (body.types as string[]) ?? ["AgentCapabilityCredential"],
-      claims: (body.claims as Record<string, unknown>) ?? {},
+      claims,
       expiresInSeconds: body.expiresInSeconds ? Number(body.expiresInSeconds) : undefined,
     });
+    if (body.confidential) secretClaims.set(vc.id, rawClaims);
     credentials.set(vc.id, vc);
     saveVc();
+    saveSecrets();
     return vc;
+  }
+
+  // 选择性披露：只出示选定属性 + Merkle 包含证明，其余属性不可见
+  if (p === "/api/presentations/disclose" && req.method === "POST") {
+    const holder = agents.get(String(body.holderDid));
+    const vc = credentials.get(String(body.credentialId));
+    const secret = vc && secretClaims.get(vc.id);
+    if (!holder || !vc || !secret) throw new Error("持有者/凭证/保密属性缺失");
+    return createDisclosure({
+      holder,
+      vc,
+      secretClaims: secret,
+      revealKeys: (body.revealKeys as string[]) ?? [],
+      challenge: String(body.challenge),
+      domain: String(body.domain),
+    });
+  }
+  if (p === "/api/presentations/disclose/verify" && req.method === "POST") {
+    return verifyDisclosure(body.disclosure as never, registry, {
+      challenge: String(body.challenge),
+      domain: String(body.domain),
+    });
   }
   if (p === "/api/credentials/verify" && req.method === "POST") {
     return verifyCredential(body.vc as VerifiableCredential, registry);
@@ -448,6 +486,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       question: String(body.question),
       resolverDid: String(body.resolverDid),
       resolveInSec: Number(body.resolveInSec ?? 3600),
+      panel: Array.isArray(body.panel) && body.panel.length ? (body.panel as string[]) : undefined,
     }, govCtx);
     calibQuestions.push(q);
     saveCalib();
@@ -474,6 +513,33 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       kind: "calib-resolved",
       summary: `校准裁决 outcome=${q.outcome}${r.voided ? "（样本不足作废）" : `，${r.updates.length} 条预测计入准确率`}`,
     });
+    saveCalib();
+    saveAcc();
+    return { ...r, question: q };
+  }
+  if (p === "/api/gov/calib/adjudicate" && req.method === "POST") {
+    const q = calibQuestions.find((x) => x.id === String(body.questionId));
+    if (!q) throw new Error("问题不存在");
+    const member = agents.get(String(body.byDid));
+    if (!member) throw new Error("裁决人密钥不在钱包中");
+    submitAdjudication(q, member, Number(body.outcome) as 0 | 1, String(body.evidence ?? ""), govCtx);
+    saveCalib();
+    return { ok: true, adjudications: q.adjudications.length };
+  }
+  if (p === "/api/gov/calib/finalize" && req.method === "POST") {
+    const q = calibQuestions.find((x) => x.id === String(body.questionId));
+    if (!q) throw new Error("问题不存在");
+    const by = agents.get(String(body.byDid));
+    if (!by) throw new Error("执行者密钥不在钱包中");
+    const r = finalizeAdjudication(q, by, govCtx);
+    if (r.consensus) {
+      registry.log({
+        type: "governance",
+        proposalId: q.id,
+        kind: "oracle-resolved",
+        summary: `预言机委员会裁决 outcome=${q.outcome}（${q.adjudications.length} 成员加权）${r.voided ? "，预测样本不足作废" : `，${r.updates.length} 条预测计入准确率`}`,
+      });
+    }
     saveCalib();
     saveAcc();
     return { ...r, question: q };
@@ -601,6 +667,48 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       accuracy: accuracy.get(did) ?? { correct: 0, total: 0 },
       weights: DOMAIN_WEIGHT_PROFILES[domain] ?? DOMAIN_WEIGHT_PROFILES.admission,
     };
+  }
+
+  // 一键全网自审：外部审计者无需任何内部状态，仅凭公开数据即可复验一切签名
+  if (p === "/api/public/audit" && req.method === "GET") {
+    const chain = registry.verifyChain();
+    const credChecks = [...credentials.values()].map((c) => ({ id: c.id, valid: verifyCredential(c, registry).valid, revoked: registry.isCredentialRevoked(c.id) }));
+    const profChecks = [...profiles.values()].map((pr) => ({ did: pr.did, valid: verifyProfile(pr, registry) }));
+    const voteChecks = [...proposals.values()].map((pr) => ({
+      id: pr.id,
+      total: pr.votes.length,
+      valid: pr.votes.filter((v) => verifyVote(pr, v, govCtx)).length,
+      vouchesValid: pr.vouches.filter((v) => verifyVouch(pr, v, govCtx)).length,
+    }));
+    const dlChecks = govDelegations.map((d) => ({ edge: `${d.from.slice(8, 16)}->${d.to.slice(8, 16)}`, valid: verifyDelegation(d, govCtx) }));
+    const calibChecks = calibQuestions.map((q) => ({ id: q.id, valid: verifyQuestion(q, govCtx) }));
+    return {
+      ledger: chain,
+      members: { checked: members().length },
+      credentials: { checked: credChecks.length, consistent: credChecks.every((c) => c.valid !== c.revoked), revoked: credChecks.filter((c) => c.revoked).length },
+      profiles: { checked: profChecks.length, allSigned: profChecks.every((p) => p.valid) },
+      votes: { checked: voteChecks.reduce((s, v) => s + v.total, 0), allValid: voteChecks.every((v) => v.valid === v.total) },
+      delegations: { checked: dlChecks.length, allValid: dlChecks.every((d) => d.valid) },
+      calib: { checked: calibChecks.length, allValid: calibChecks.every((c) => c.valid) },
+    };
+  }
+  if (p === "/api/public/leaderboard" && req.method === "GET") {
+    const rows = members()
+      .map((did) => {
+        const a = accuracy.get(did) ?? { correct: 0, total: 0 };
+        return {
+          did,
+          name: agents.get(did)!.doc.metadata.agentName,
+          accuracyRate: a.total ? +(a.correct / a.total).toFixed(2) : null,
+          samples: a.total,
+          credit: creditOf(did).score,
+          ethics: +ethicsScore(did, govCtx).toFixed(2),
+          censures: censures.filter((d) => d === did).length,
+          powers: Object.fromEntries((Object.keys(DOMAIN_WEIGHT_PROFILES) as (keyof typeof DOMAIN_WEIGHT_PROFILES)[]).map((k) => [k, votingPower(did, govCtx, k).power])),
+        };
+      })
+      .sort((x, y) => (y.samples - x.samples) || (y.credit - x.credit));
+    return { ranking: rows, delegations: govDelegations.map((d) => ({ from: d.from, to: d.to, domain: d.domain, valid: verifyDelegation(d, govCtx) })) };
   }
 
   // 公开目录（无需任何权限，全网可读可验证）

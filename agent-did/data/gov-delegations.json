@@ -1,32 +1,32 @@
 [
   {
-    "from": "did:agi:762d155e763a5bf4caedca4fb8c1573f",
-    "to": "did:agi:73b77ac647eb744e03765b627871c060",
+    "from": "did:agi:09a6e4d1eeea805ed27058269d8c6a52",
+    "to": "did:agi:7859db2979f5948d700d429beab81347",
     "domain": "all",
-    "createdAt": "2026-12-13T14:27:55.442Z",
+    "createdAt": "2026-12-13T14:40:47.668Z",
     "proof": {
-      "verificationMethod": "did:agi:762d155e763a5bf4caedca4fb8c1573f#key-1",
-      "signatureValue": "jwX9opCvQsb1GGjl7I30N6A7paY5aIfQ5qS+G/W2JaHUpUa+sbJAFKYB6+KtGD0U3dMN5uLUAxopVRV5pwfYDw=="
+      "verificationMethod": "did:agi:09a6e4d1eeea805ed27058269d8c6a52#key-1",
+      "signatureValue": "vAD9NhgO4gYImgnKP2IURdMHA3yhOR4Vb814lKjGxkAcsA4WSc4CqExWsUFwldNZTdNuN4XdvfplPM3ClTg9AA=="
     }
   },
   {
-    "from": "did:agi:73b77ac647eb744e03765b627871c060",
-    "to": "did:agi:734581a688e125a68535ddbad5a66ae6",
+    "from": "did:agi:7859db2979f5948d700d429beab81347",
+    "to": "did:agi:f64c38991690e60b5fd309c2c548f211",
     "domain": "all",
-    "createdAt": "2026-12-13T14:27:55.453Z",
+    "createdAt": "2026-12-13T14:40:47.678Z",
     "proof": {
-      "verificationMethod": "did:agi:73b77ac647eb744e03765b627871c060#key-1",
-      "signatureValue": "N1q89nnRYsRAhyUdVnlBuXnJe20PdDmi4tN7dIphkYRe5Ol8UXPTxFCgRlKDpYu+U9RV71s80oLJgjkaHkkeDg=="
+      "verificationMethod": "did:agi:7859db2979f5948d700d429beab81347#key-1",
+      "signatureValue": "2/U4reHRq67U+eqcPKOIyePiWGcGu8cFTRP4w06VxX+bqllkLInyTPwFM3ou2jCuLN05VBZm4alVFvmqEWxmAg=="
     }
   },
   {
-    "from": "did:agi:734581a688e125a68535ddbad5a66ae6",
-    "to": "did:agi:73b77ac647eb744e03765b627871c060",
+    "from": "did:agi:f64c38991690e60b5fd309c2c548f211",
+    "to": "did:agi:7859db2979f5948d700d429beab81347",
     "domain": "grant",
-    "createdAt": "2026-12-13T14:27:55.489Z",
+    "createdAt": "2026-12-13T14:40:47.709Z",
     "proof": {
-      "verificationMethod": "did:agi:734581a688e125a68535ddbad5a66ae6#key-1",
-      "signatureValue": "cXYCRhgbjQ2Ae0qZcms0pl3dGsfPgqg52YdGd6safE4KJoebbV/qUu9yu0EEhxyC9zQFPRcKC7Kei5bvRfSpCg=="
+      "verificationMethod": "did:agi:f64c38991690e60b5fd309c2c548f211#key-1",
+      "signatureValue": "0Jb7tEQwVXUtyu2PaeOjJmugcWbXaIvKQ2vTtdnppbIWPJFOkGvpe7xNOJxcd75vA0bI1xVSqaf1wQ8O8cdxDw=="
     }
   }
 ]

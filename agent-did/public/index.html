@@ -93,7 +93,8 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
       <label>持有者 subject</label><select id="vc-subject"></select>
       <div class="row"><div><label>凭证类型</label><input id="vc-type" value="KYACredential"></div>
       <div><label>有效期（秒，空=永久）</label><input id="vc-exp" placeholder="86400"></div></div>
-      <label>声明 claims（JSON）</label><textarea id="vc-claims" rows="3">{"level":"verified","jurisdiction":"global"}</textarea>
+      <label>声明 claims（JSON）</label><textarea id="vc-claims" rows="3">{"level":"verified","tier":"gold"}</textarea>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="vc-conf" style="width:auto">保密凭证（只公开 Merkle 承诺根，属性由持有者本地保管、按需披露）</label>
       <button class="act" onclick="issueVc()">签名并签发</button>
       <div class="out" id="vc-out" style="display:none"></div>
     </div>
@@ -121,6 +122,16 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
       <div id="vp-result"><div class="empty">生成 VP 后自动验证</div></div>
       <button class="act sec" onclick="replayAttack()" style="margin-top:16px">模拟重放攻击（旧 challenge 复用）</button>
       <div class="out" id="vp-replay" style="display:none"></div>
+    </div>
+    <div class="card">
+      <h3>保密凭证 · 选择性披露</h3>
+      <p style="font-size:11px;color:var(--dim);margin-bottom:8px">签发时只公开属性哈希树根；出示时勾选要披露的属性，其余对验证方完全不可见。</p>
+      <label>持有者</label><select id="sd-holder" onchange="loadSdCreds()"></select>
+      <div id="sd-creds"></div>
+      <label>披露属性（逗号分隔，如 tier）</label><input id="sd-keys" value="tier">
+      <div class="row"><div><label>domain</label><input id="sd-domain" value="partner-api.example.com"></div></div>
+      <button class="act" onclick="makeDisclosure()">生成披露并验证</button>
+      <div id="sd-result" style="margin-top:12px"><div class="empty">选择保密凭证后生成</div></div>
     </div>
   </div>
 </section>
@@ -289,6 +300,7 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
       <label>问题（可裁决的是非题）</label><input id="kc-q" placeholder="下周 BTC 是否站上 15 万？">
       <div class="row"><div><label>裁决人</label><select id="kc-resolver"></select></div>
       <div><label>裁决期限（秒）</label><input id="kc-sec" value="3600"></div></div>
+      <label>预言机委员会（选填，≥3 人，逗号分隔；填了就走加权委员会裁决而非单人）</label><input id="kc-panel" placeholder="留空=单人裁决">
       <button class="act" onclick="calibCreate()">出题</button>
       <div class="row" style="margin-top:10px"><div><label>已有问题</label><select id="kc-list"></select></div>
       <div><label>预测人</label><select id="kc-who"></select></div>
@@ -296,7 +308,9 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
       <button class="act sec" onclick="calibPredict()">签名预测</button>
       <div class="row" style="margin-top:6px"><div><label>裁决结果</label><select id="kc-out"><option value="1">outcome=1（是）</option><option value="0">outcome=0（否）</option></select></div>
       <div><label>证据说明</label><input id="kc-ev" placeholder="引用数据源"></div></div>
-      <button class="act sec" onclick="calibResolve()">裁决人签名裁决</button>
+      <button class="act sec" onclick="calibResolve()">裁决人签名裁决（单人）</button>
+      <button class="act sec" onclick="calibAdjudicate()">委员会提交裁决</button>
+      <button class="act sec" onclick="calibFinalize()">委员会加权定案</button>
       <div class="out" id="kc-out-div" style="display:none"></div>
     </div>
     <div class="card">
@@ -310,7 +324,11 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
   <h2>公开目录</h2>
   <p class="desc">整个身份网络对外完全透明：任何外部方（人类应用、其它平台、监管节点）无需授权即可读取全部成员的身份、年龄、档案签名有效性、信用、声誉与投票权，并可用注册链公钥独立复验一切。</p>
   <button class="act" onclick="loadPublic()">刷新全网状态</button>
+  <button class="act sec" onclick="loadAudit()">一键全网自审</button>
+  <button class="act sec" onclick="loadBoard()">准确率/信用排行榜</button>
   <div class="out" id="pb-verify" style="display:none"></div>
+  <div class="out" id="pb-audit" style="display:none"></div>
+  <div class="out" id="pb-board" style="display:none"></div>
   <div class="card" style="margin-top:14px"><h3>当前生效治理规则（可被投票修改，括号内为被修宪前的原值）</h3><div id="pb-params" style="font-size:12px"></div></div>
   <div class="card" style="margin-top:14px"><h3>链上提案</h3><div id="pb-proposals"></div></div>
   <div class="card" style="margin-top:14px"><h3>成员目录</h3><div id="pb-list"></div></div>
@@ -334,7 +352,7 @@ async function refresh(){
   CREDS=await api("/api/credentials");
   $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
   <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
-  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who"])
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder"])
     $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
   loadGov();refreshCmtSelect();
   $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
@@ -348,7 +366,7 @@ async function createAgent(){
 async function revokeAgent(did){if(!confirm("吊销后该 DID 的签名验证将全部失败，继续？"))return;show("ag-out",await api(`/api/agents/${encodeURIComponent(did)}/revoke`,{reason:"demo 吊销"}));await refresh()}
 async function issueVc(){
   let claims={};try{claims=JSON.parse($("#vc-claims").value||"{}")}catch(e){toast("claims 不是合法 JSON");return}
-  const vc=await api("/api/credentials/issue",{issuerDid:$("#vc-issuer").value,subjectDid:$("#vc-subject").value,types:[$("#vc-type").value||"CustomCredential"],claims,expiresInSeconds:$("#vc-exp").value?Number($("#vc-exp").value):undefined});
+  const vc=await api("/api/credentials/issue",{issuerDid:$("#vc-issuer").value,subjectDid:$("#vc-subject").value,types:[$("#vc-type").value||"CustomCredential"],claims,expiresInSeconds:$("#vc-exp").value?Number($("#vc-exp").value):undefined,confidential:$("#vc-conf").checked});
   show("vc-out",vc);await refresh();
 }
 async function verifyOne(id){const c=CREDS.find(x=>x.id===id);show("vc-out",(await api("/api/credentials/verify",{vc:c})).checks.map(k=>(k.ok?"✔ ":"✘ ")+k.name+(k.detail?` (${k.detail})`:"")).join("\n")+"\n\n结论: "+((await api("/api/credentials/verify",{vc:c})).valid?"✅ 凭证有效":"❌ 凭证无效"))}
@@ -370,6 +388,22 @@ async function replayAttack(){
   const fake=await api("/api/presentations/challenge",{domain:$("#vp-domain").value});
   const r=await api("/api/presentations/verify",{vp:lastVp,challenge:fake.challenge,domain:fake.domain});
   show("vp-replay","用新 challenge 重放旧 VP：\n"+r.checks.map(k=>(k.ok?"✔ ":"✘ ")+k.name).join("\n")+"\n结论: "+(r.valid?"竟然通过(异常)":"✅ 被拒绝 —— challenge 不匹配"));
+}
+// ---- 选择性披露 ----
+async function loadSdCreds(){
+  const h=$("#sd-holder").value;
+  const mine=(await api(`/api/credentials?subject=${encodeURIComponent(h)}`)).filter(c=>c.credentialSubject.claimsRoot);
+  $("#sd-creds").innerHTML=mine.length?mine.map(c=>`<label style="display:flex;gap:8px;align-items:center"><input type="radio" name="sd-vc" value="${c.id}" style="width:auto">保密凭证 ${esc(c.type[1]||c.type[0])} <span style="color:var(--dim)">${c.id.slice(0,18)}…</span></label>`).join(""):'<div class="empty">该 agent 暂无保密凭证（在第 2 页勾选"保密凭证"签发）</div>';
+}
+async function makeDisclosure(){
+  const el=document.querySelector('input[name="sd-vc"]:checked');if(!el){toast("先选择一张保密凭证");return}
+  const ch=await api("/api/presentations/challenge",{domain:$("#sd-domain").value});
+  const d=await api("/api/presentations/disclose",{holderDid:$("#sd-holder").value,credentialId:el.value,revealKeys:$("#sd-keys").value.split(",").map(s=>s.trim()).filter(Boolean),challenge:ch.challenge,domain:ch.domain});
+  if(d.error){toast(d.error);return}
+  const r=await api("/api/presentations/disclose/verify",{disclosure:d,challenge:ch.challenge,domain:ch.domain});
+  $("#sd-result").innerHTML=`<div style="font-size:11px;color:var(--dim);margin-bottom:6px">披露内容（验证方只能看到这些）：</div><div class="item">${JSON.stringify(d.revealed.map(x=>({[x.key]:x.value})))}</div>`+
+  r.checks.map(k=>`<div class="chk"><span>${esc(k.name)}${k.detail?` <span style="color:var(--dim)">${esc(k.detail)}</span>`:""}</span><span class="${k.ok?"ok":"bad"}">${k.ok?"✔":"✘"}</span></div>`).join("")+
+  `<div style="margin-top:8px;font-weight:700" class="${r.valid?"ok":"bad"}">${r.valid?"✅ 选择性披露验证通过（未披露属性零泄露）":"❌ 验证失败"}</div>`;
 }
 
 async function authBegin(){const r=await api("/api/auth/begin",{did:$("#auth-did").value});window._auth=r;show("auth-challenge","服务端下发挑战:\n"+JSON.stringify(r,null,2));$("#auth-sign-btn").style.display="block"}
@@ -464,7 +498,13 @@ async function doRevoke(){const r=await api("/api/gov/delegate/revoke",{fromDid:
 async function doRetro(id,a){const r=await api("/api/gov/retro",{proposalId:id,voterDid:gvWho(id),assessment:a});if(r.error)toast(r.error);loadGov()}
 async function doRetroClose(id){const r=await api("/api/gov/retro/close",{proposalId:id});if(r.error){toast(r.error);return}show("gp-out","回顾定案: "+JSON.stringify(r.outcome)+"，已更新 "+r.updated+" 票的准确率");loadGov()}
 // ---- 校准预测 ----
-async function calibCreate(){const r=await api("/api/gov/calib",{creatorDid:$("#kc-who").value,question:$("#kc-q").value||"示例问题？",resolverDid:$("#kc-resolver").value,resolveInSec:Number($("#kc-sec").value||3600)});if(r.error)toast(r.error);show("kc-out-div",r);loadCalib()}
+async function calibCreate(){
+  const panel=$("#kc-panel").value.split(",").map(s=>s.trim()).filter(Boolean).map(n=>(AGENTS.find(a=>a.agentName===n)||{}).did).filter(Boolean);
+  const r=await api("/api/gov/calib",{creatorDid:$("#kc-who").value,question:$("#kc-q").value||"示例问题？",resolverDid:$("#kc-resolver").value,resolveInSec:Number($("#kc-sec").value||3600),panel:panel.length?panel:undefined});
+  if(r.error)toast(r.error);show("kc-out-div",r);loadCalib();
+}
+async function calibAdjudicate(){const r=await api("/api/gov/calib/adjudicate",{questionId:$("#kc-list").value,byDid:$("#kc-who").value,outcome:Number($("#kc-out").value),evidence:$("#kc-ev").value||"观察记录"});if(r.error)toast(r.error);loadCalib()}
+async function calibFinalize(){const r=await api("/api/gov/calib/finalize",{questionId:$("#kc-list").value,byDid:$("#kc-resolver").value});if(r.error){toast(r.error);return}show("kc-out-div",r);loadCalib()}
 async function calibPredict(){const r=await api("/api/gov/calib/predict",{questionId:$("#kc-list").value,did:$("#kc-who").value,probability:Number($("#kc-p").value)});if(r.error)toast(r.error);loadCalib()}
 async function calibResolve(){const r=await api("/api/gov/calib/resolve",{questionId:$("#kc-list").value,byDid:$("#kc-resolver").value,outcome:Number($("#kc-out").value),evidence:$("#kc-ev").value});if(r.error){toast(r.error);return}show("kc-out-div",r);loadCalib()}
 async function loadCalib(){
@@ -520,6 +560,26 @@ async function loadPublic(){
   <div style="margin-top:6px;font-size:12px">信用 <b class="${m.credit.score>=70?"ok":m.credit.score<45?"bad":""}">${m.credit.score}</b> · 声誉 <b>${m.reputation.overall}</b> · 谴责 <b class="${m.censures?"bad":""}">${m.censures}</b> · 分域投票权 ${Object.entries(m.domainPowers).map(([k,v])=>`<span class="tag">${k}:${v}</span>`).join("")}</div></div>`).join("");
   $("#pb-proposals").innerHTML=props.map(pr=>`<div class="item"><b>${esc(pr.title)}</b> <span class="tag">${pr.type}</span><span class="${pr.status==="passed"?"ok":pr.status==="open"?"warn":"bad"}">[${pr.status}]</span>
   <div style="font-size:11px;color:var(--dim)">提案人 ${short(pr.proposer)} · 投票 ${pr.votes.length}（签名有效 ${pr.votesVerified.filter(Boolean).length}）${pr.preview?` · 当前 yes ${pr.preview.yes}/no ${pr.preview.no} 参与率 ${(pr.preview.turnout*100).toFixed(0)}%`:""}</div></div>`).join("")||'<div class="empty">暂无提案</div>';
+}
+
+async function loadAudit(){
+  const a=await api("/api/public/audit");
+  const line=(name,ok,detail)=>`<div class="chk"><span>${name}</span><span class="${ok?"ok":"bad"}">${ok?"✔":"✘"} ${detail}</span></div>`;
+  $("#pb-audit").style.display="block";
+  $("#pb-audit").innerHTML=line("哈希链完整",a.ledger.ok,a.ledger.ok?"无篡改":`断裂于#${a.ledger.brokenAt}`)
+  +line("凭证状态一致",a.credentials.consistent,`${a.credentials.checked} 张（含吊销 ${a.credentials.revoked}）`)
+  +line("档案签名全部有效",a.profiles.allSigned,`${a.profiles.checked} 份`)
+  +line("治理投票签名全部有效",a.votes.allValid,`${a.votes.checked} 票`)
+  +line("委托签名全部有效",a.delegations.allValid,`${a.delegations.checked} 条`)
+  +line("校准出题签名全部有效",a.calib.allValid,`${a.calib.checked} 题`)
+  +`<div style="margin-top:8px;font-size:12px;color:var(--dim)">在册成员 ${a.members.checked} · 全部结论仅由公开数据+链上公钥推出，可独立复算</div>`;
+}
+async function loadBoard(){
+  const b=await api("/api/public/leaderboard");
+  $("#pb-board").style.display="block";
+  $("#pb-board").innerHTML=`<div class="chk" style="font-weight:700"><span>agent</span><span>准确率(样本) · 信用 · 道德 · 票权[参/款/责/准]</span></div>`+
+  b.ranking.map(r=>`<div class="chk"><span>${esc(r.name)}</span><span>${r.accuracyRate??"—"}(${r.samples}) · ${r.credit} · ${r.ethics} · ${Object.values(r.powers).join("/")}${r.censures?` · 谴责${r.censures}`:""}</span></div>`).join("")+
+  (b.delegations.length?`<div style="margin-top:8px;font-size:11px;color:var(--dim)">委托边：${b.delegations.map(d=>`${short(d.from)}→${short(d.to)}[${d.domain}]${d.valid?"":"⚠"}`).join(" · ")}</div>`:"");
 }
 
 refresh();loadLedger();

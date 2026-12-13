@@ -312,5 +312,55 @@ t("盲投提案正常通过并执行", closedBlind.result.status === "passed" &&
 const lv5 = await api("/api/ledger/verify");
 t("全部新机制入链后哈希链仍完整", lv5.ok);
 
+console.log("\n[17] 选择性披露 / 预言机委员会 / 全网自审 / 排行榜");
+// 17a 保密凭证 + Merkle 选择性披露
+const conf = await api("/api/credentials/issue", {
+  issuerDid: platform.did, subjectDid: alice.did, types: ["ConfidentialKYA"],
+  claims: { level: "verified", tier: "gold", quota: 5000 }, confidential: true,
+});
+t("公开凭证体只含承诺根，不含明文属性", !!conf.credentialSubject.claimsRoot && conf.credentialSubject.tier === undefined);
+const ch3 = await api("/api/presentations/challenge", { domain: "audit.partner.com" });
+const disc = await api("/api/presentations/disclose", { holderDid: alice.did, credentialId: conf.id, revealKeys: ["tier"], challenge: ch3.challenge, domain: ch3.domain });
+t("披露包中未披露属性零泄露", !JSON.stringify(disc).includes("5000") && !JSON.stringify(disc).includes("verified"));
+let dv = await api("/api/presentations/disclose/verify", { disclosure: disc, challenge: ch3.challenge, domain: ch3.domain });
+t("选择性披露验证通过", dv.valid, JSON.stringify(dv.checks.filter((c) => !c.ok)));
+const tampered = JSON.parse(JSON.stringify(disc));
+tampered.revealed[0].value = "platinum";
+dv = await api("/api/presentations/disclose/verify", { disclosure: tampered, challenge: ch3.challenge, domain: ch3.domain });
+t("篡改披露值被 Merkle 证明拒绝", !dv.valid);
+const ch4 = await api("/api/presentations/challenge", { domain: "audit.partner.com" });
+dv = await api("/api/presentations/disclose/verify", { disclosure: disc, challenge: ch4.challenge, domain: ch4.domain });
+t("披露重放（换 challenge）被拒绝", !dv.valid);
+// 17b 预言机委员会：准确率加权，接近时不强判
+const q3 = await api("/api/gov/calib", { creatorDid: vera.did, question: "12月新增注册是否超过20？", resolverDid: platform.did, resolveInSec: 600, panel: [atlas.did, vera.did, kxDid] });
+await api("/api/gov/calib/predict", { questionId: q3.id, did: atlas.did, probability: 0.8 });
+await api("/api/gov/calib/predict", { questionId: q3.id, did: vera.did, probability: 0.7 });
+threw = false;
+try { await api("/api/gov/calib/resolve", { questionId: q3.id, byDid: platform.did, outcome: 1, evidence: "x" }); } catch { threw = true; }
+t("委员会问题禁止单人裁决路径", threw);
+threw = false;
+try { await api("/api/gov/calib/adjudicate", { questionId: q3.id, byDid: alice.did, outcome: 1, evidence: "非成员" }); } catch { threw = true; }
+t("非委员会成员裁决被拒绝", threw);
+await api("/api/gov/calib/adjudicate", { questionId: q3.id, byDid: atlas.did, outcome: 1, evidence: "注册事件计数 23" });
+await api("/api/gov/calib/adjudicate", { questionId: q3.id, byDid: kxDid, outcome: 0, evidence: "我认为不足" });
+const finEarly = await api("/api/gov/calib/finalize", { questionId: q3.id, byDid: platform.did });
+t("加权接近无共识时不强判定案", finEarly.consensus === false && finEarly.question.outcome === undefined);
+await api("/api/gov/calib/adjudicate", { questionId: q3.id, byDid: vera.did, outcome: 1, evidence: "数据源交叉验证" });
+const fin = await api("/api/gov/calib/finalize", { questionId: q3.id, byDid: platform.did });
+t("准确率加权多数定案 outcome=1 并计分", fin.consensus === true && fin.question.outcome === 1 && fin.updates.length === 2);
+t("高准确率委员权重更大", fin.question.adjudications.find((a) => a.voter === atlas.did).weight > fin.question.adjudications.find((a) => a.voter === kxDid).weight);
+// 17c 一键全网自审
+const audit = await api("/api/public/audit");
+t("自审：哈希链完整", audit.ledger.ok);
+t("自审：凭证状态一致（吊销票正确失效）", audit.credentials.consistent && audit.credentials.revoked >= 1);
+t("自审：档案/投票/委托/校准签名全部有效", audit.profiles.allSigned && audit.votes.allValid && audit.delegations.allValid && audit.calib.allValid);
+// 17d 排行榜
+const board = await api("/api/public/leaderboard");
+const atlasRow2 = board.ranking.find((r) => r.name === "Atlas-9");
+t("排行榜按准确率样本量排序，atlas 居首", atlasRow2 && atlasRow2.samples >= 3 && board.ranking[0].name === "Atlas-9", JSON.stringify(board.ranking.slice(0, 2).map((r) => [r.name, r.samples])));
+t("委托边公开且全部可验签", board.delegations.length > 0 && board.delegations.every((d) => d.valid));
+const lv6 = await api("/api/ledger/verify");
+t("本轮全部机制入链后哈希链仍完整", lv6.ok);
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

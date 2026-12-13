@@ -123,7 +123,7 @@ export function ethicsScore(did: string, ctx: GovContext): number {
 }
 
 // 决策准确率：贝叶斯收缩到 0.5 先验 + 置信度折扣（<5 样本不算数）
-function accuracyScore(did: string, ctx: GovContext): number {
+export function accuracyScore(did: string, ctx: GovContext): number {
   const rec = ctx.accuracy.get(did);
   if (!rec || rec.total === 0) return 0.5;
   const conf = Math.min(1, rec.total / 5);
