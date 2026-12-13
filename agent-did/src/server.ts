@@ -24,6 +24,9 @@ import { createDisclosure, verifyDisclosure } from "./vc/disclosure.js";
 import { transfer as acuTransfer, proposeMint, approveMint, burn as acuBurn, balance as acuBalance, type TokenState } from "./economy/token.js";
 import { deposit as bankDeposit, settleDeposit, borrow, repay, declareDefault, type Deposit, type Loan } from "./economy/bank.js";
 import { createListing, placeOrder, markDelivered, releaseOrder, disputeOrder, arbitrate, verifyListing, type Listing, type Order } from "./economy/market.js";
+import { createJob, bid as jobBid, awardJob, deliverJob, settleJob, disputeJob, arbitrateJob, type Job } from "./economy/jobs.js";
+import { stake as stakePut, requestUnstake, claimUnstake, slash, type StakeState } from "./economy/stake.js";
+import { openStream, closeStream, type Stream } from "./economy/stream.js";
 import { accuracyScore } from "./governance/gov.js";
 import { SubChain } from "./ledger/subchain.js";
 
@@ -220,8 +223,11 @@ if (!platforms.length) {
 const tokenPath = join(DATA, "token.json");
 const econPath = join(DATA, "econ.json");
 const token: TokenState = existsSync(tokenPath) ? JSON.parse(readFileSync(tokenPath, "utf8")) : { supply: 1_000_000, minted: 0, balances: {}, transfers: [], mints: [], custodians: [], threshold: 2 };
-interface EconState { deposits: Deposit[]; loans: Loan[]; listings: Listing[]; orders: Order[] }
+interface EconState { deposits: Deposit[]; loans: Loan[]; listings: Listing[]; orders: Order[]; tasks: Job[]; stake: StakeState; streams: Stream[] }
 const econ: EconState = existsSync(econPath) ? JSON.parse(readFileSync(econPath, "utf8")) : { deposits: [], loans: [], listings: [], orders: [] };
+econ.tasks ??= [];
+econ.stake ??= { stakes: {}, unstakeReqs: [], slashes: [] };
+econ.streams ??= [];
 const saveToken = () => writeFileSync(tokenPath, JSON.stringify(token, null, 2));
 const saveEcon = () => writeFileSync(econPath, JSON.stringify(econ, null, 2));
 // 域子链：经济事件高频跑自己的链，每 5 条封块锚定主链
@@ -873,6 +879,9 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       loans: econ.loans.map((l) => ({ ...l, name: named(l.did) })),
       listings: econ.listings.map((l) => ({ ...l, sellerName: named(l.seller), listingValid: verifyListing(l, registry) })),
       orders: econ.orders.map((o) => ({ ...o, buyerName: named(o.buyer), sellerName: named(o.seller) })),
+      tasks: econ.tasks.map((j) => ({ ...j, posterName: named(j.poster), workerName: j.awardedTo ? named(j.awardedTo) : null, bids: j.bids.map((b) => ({ ...b, name: named(b.by) })) })),
+      stake: { stakes: Object.entries(econ.stake.stakes).filter(([, v]) => v > 0).map(([did, v]) => ({ did, name: named(did), amount: v })), unstakeReqs: econ.stake.unstakeReqs.map((r) => ({ ...r, name: named(r.did) })), slashes: econ.stake.slashes.slice(-6) },
+      streams: econ.streams.map((s) => ({ ...s, payerName: named(s.payer), payeeName: named(s.payee) })),
       recentTransfers: token.transfers.slice(-15).reverse(),
     };
   }
@@ -937,14 +946,20 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   }
   if (p === "/api/economy/loan" && req.method === "POST") {
     const did = String(body.did);
+    const amount = Number(body.amount);
     const bankBal = acuBalance(token, bankDid());
     const totalDeposits = econ.deposits.filter((d) => !d.settled).reduce((a, d) => a + d.amount, 0);
-    if (bankBal - Number(body.amount) < totalDeposits * 0.2) throw new Error(`准备金率将低于 20%（银行余额 ${bankBal}，存款 ${totalDeposits}）`);
-    const l = borrow(token, registry, getAgent(bankDid()), getAgent(did), Number(body.amount), Number(body.termDays ?? 30), creditOf(did).score, reputationOf(did).overall, commitments);
+    if (bankBal - amount < totalDeposits * 0.2) throw new Error(`准备金率将低于 20%（银行余额 ${bankBal}，存款 ${totalDeposits}）`);
+    // 超额抵押：信用不足但质押 ≥ 借款额 50% 时解锁贷款（利率惩罚由 bank.loanRate 按真实信用计算）
+    const staked = econ.stake.stakes[did] ?? 0;
+    const credit = creditOf(did).score;
+    const rep = reputationOf(did).overall;
+    const collateralized = credit < 60 && staked >= amount * 0.5;
+    const l = borrow(token, registry, getAgent(bankDid()), getAgent(did), amount, Number(body.termDays ?? 30), collateralized ? 60 : credit, collateralized ? Math.max(rep, 3.5) : rep, commitments);
     econ.loans.push(l);
     saveToken(); saveEcon(); saveCmt();
-    payEntry("loan", { id: l.id, did: l.did, principal: l.principal, interest: l.interest, commitmentId: l.commitmentId });
-    return l;
+    payEntry("loan", { id: l.id, did: l.did, principal: l.principal, interest: l.interest, commitmentId: l.commitmentId, collateralized });
+    return { ...l, collateralized, staked };
   }
   if (p === "/api/economy/loan/repay" && req.method === "POST") {
     const l = econ.loans.find((x) => x.id === String(body.loanId));
@@ -958,8 +973,10 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const l = econ.loans.find((x) => x.id === String(body.loanId));
     if (!l) throw new Error("贷款不存在");
     declareDefault(registry, getAgent(bankDid()), l, commitments);
+    const slashedAmt = slash(econ.stake, l.did, Math.round(l.principal * 0.2), `loan-default:${l.id}`);
     saveEcon(); saveCmt();
-    return { loan: l, credit: creditOf(l.did).score };
+    payEntry("loan-default", { loanId: l.id, did: l.did, slashed: slashedAmt });
+    return { loan: l, credit: creditOf(l.did).score, slashed: slashedAmt };
   }
   if (p === "/api/economy/listings" && req.method === "POST") {
     const did = String(body.did);
@@ -1001,6 +1018,105 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     if (r.decided) payEntry(`arbitrate-${o.outcome}`, { orderId: o.id, outcome: o.outcome, votes: o.votes.length });
     registry.log({ type: "governance", proposalId: o.id, kind: "market-arbitration", summary: r.decided ? `仲裁定案 ${o.outcome}` : `仲裁投票 ${o.votes.length} 票` });
     return r;
+  }
+  // ---------- 任务市场 / 质押 / 流式支付 ----------
+  if (p === "/api/jobs/create" && req.method === "POST") {
+    const did = String(body.did);
+    const j = createJob(token, registry, getAgent(bankDid()), getAgent(did), { title: String(body.title), category: String(body.category ?? "general"), reward: Number(body.reward), spec: String(body.spec ?? "") }, { minCredit: 55 }, creditOf(did).score);
+    econ.tasks.push(j);
+    saveToken(); saveEcon();
+    payEntry("job-create", { id: j.id, poster: j.poster, reward: j.reward, title: j.title });
+    return j;
+  }
+  if (p === "/api/jobs/bid" && req.method === "POST") {
+    const j = econ.tasks.find((x) => x.id === String(body.jobId));
+    if (!j) throw new Error("任务不存在");
+    const did = String(body.did);
+    jobBid(j, registry, getAgent(did), Number(body.price), Number(body.etaHours ?? 24), creditOf(did).score, 50);
+    saveEcon();
+    payEntry("job-bid", { jobId: j.id, by: did, price: Number(body.price) });
+    return j;
+  }
+  if (p === "/api/jobs/award" && req.method === "POST") {
+    const j = econ.tasks.find((x) => x.id === String(body.jobId));
+    if (!j) throw new Error("任务不存在");
+    awardJob(registry, getAgent(bankDid()), j, getAgent(String(body.did)), getAgent(String(body.workerDid)), commitments);
+    saveEcon(); saveCmt();
+    creditEntry("job-award", { jobId: j.id, worker: j.awardedTo, commitmentId: j.commitmentId });
+    return j;
+  }
+  if (p === "/api/jobs/deliver" && req.method === "POST") {
+    const j = econ.tasks.find((x) => x.id === String(body.jobId));
+    if (!j) throw new Error("任务不存在");
+    deliverJob(j, registry, getAgent(String(body.did)), String(body.hash));
+    saveEcon();
+    payEntry("job-deliver", { jobId: j.id, hash: String(body.hash).slice(0, 16) });
+    return j;
+  }
+  if (p === "/api/jobs/settle" && req.method === "POST") {
+    const j = econ.tasks.find((x) => x.id === String(body.jobId));
+    if (!j) throw new Error("任务不存在");
+    settleJob(token, registry, getAgent(bankDid()), j, getAgent(String(body.did)), commitments);
+    saveToken(); saveEcon(); saveCmt();
+    payEntry("job-completed", { jobId: j.id, worker: j.awardedTo, reward: j.reward });
+    creditEntry("job-fulfilled", { jobId: j.id, worker: j.awardedTo });
+    return { job: j, credit: creditOf(String(j.awardedTo)).score };
+  }
+  if (p === "/api/jobs/dispute" && req.method === "POST") {
+    const j = econ.tasks.find((x) => x.id === String(body.jobId));
+    if (!j) throw new Error("任务不存在");
+    disputeJob(j, String(body.byDid));
+    saveEcon();
+    payEntry("job-dispute", { jobId: j.id, by: String(body.byDid) });
+    return j;
+  }
+  if (p === "/api/jobs/arbitrate" && req.method === "POST") {
+    const j = econ.tasks.find((x) => x.id === String(body.jobId));
+    if (!j) throw new Error("任务不存在");
+    const juror = getAgent(String(body.byDid));
+    if (juror.did === j.poster || juror.did === j.awardedTo) throw new Error("任务当事人须回避");
+    const weight = Number((1 + 9 * accuracyScore(juror.did, govCtx)).toFixed(2));
+    const r = arbitrateJob(token, registry, getAgent(bankDid()), j, juror, body.side === "worker" ? "worker" : "poster", weight, commitments);
+    if (r.decided && j.status === "refunded") {
+      r.job.awardedTo && slash(econ.stake, r.job.awardedTo, Math.round(j.reward * 0.1), `job-breach:${j.id}`);
+    }
+    saveToken(); saveEcon(); saveCmt();
+    if (r.decided) payEntry(`job-arbitrate-${j.status}`, { jobId: j.id, outcome: j.status, votes: j.votes.length });
+    return { ...r, slashed: econ.stake.slashes.filter((x) => x.reason.includes(j.id)) };
+  }
+  if (p === "/api/stake" && req.method === "POST") {
+    const did = String(body.did);
+    const total = stakePut(token, registry, getAgent(bankDid()), getAgent(did), Number(body.amount), econ.stake);
+    saveToken(); saveEcon();
+    payEntry("stake", { did, amount: Number(body.amount), total });
+    return { did, staked: total };
+  }
+  if (p === "/api/stake/unstake" && req.method === "POST") {
+    const req2 = requestUnstake(econ.stake, String(body.did), Number(body.amount));
+    saveEcon();
+    payEntry("unstake-request", req2);
+    return req2;
+  }
+  if (p === "/api/stake/claim" && req.method === "POST") {
+    const paid = claimUnstake(token, registry, getAgent(bankDid()), econ.stake, String(body.reqId));
+    saveToken(); saveEcon();
+    payEntry("unstake-claim", { reqId: String(body.reqId), did: String(body.did ?? ""), paid });
+    return { paid };
+  }
+  if (p === "/api/stream/open" && req.method === "POST") {
+    const st = openStream(token, registry, getAgent(bankDid()), getAgent(String(body.payerDid)), String(body.payeeDid), Number(body.ratePerSec), Number(body.cap));
+    econ.streams.push(st);
+    saveToken(); saveEcon();
+    payEntry("stream-open", { id: st.id, payer: st.payer, payee: st.payee, ratePerSec: st.ratePerSec, cap: st.cap });
+    return st;
+  }
+  if (p === "/api/stream/close" && req.method === "POST") {
+    const st = econ.streams.find((x) => x.id === String(body.streamId));
+    if (!st) throw new Error("通道不存在");
+    closeStream(token, registry, getAgent(bankDid()), st);
+    saveToken(); saveEcon();
+    payEntry("stream-close", { id: st.id, paid: st.paid, refunded: st.refunded });
+    return st;
   }
   // 子链视图与跨域引用（三域：pay / credit / scene）
   if (p === "/api/ledger/subchains" && req.method === "GET") {
@@ -1046,7 +1162,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   }
 
   if (p === "/api/public/economy" && req.method === "GET") {
-    return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders };
+    return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders, tasks: econ.tasks, stake: econ.stake, streams: econ.streams };
   }
 
   if (p === "/api/public/audit" && req.method === "GET") {

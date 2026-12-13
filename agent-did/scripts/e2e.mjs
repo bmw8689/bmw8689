@@ -514,5 +514,66 @@ t("自审：三条子链全部核验通过", ["pay", "credit", "scene"].every((k
 const lv10 = await api("/api/ledger/verify");
 t("三域互引后主链哈希链仍完整", lv10.ok);
 
+console.log("\n[22] 经济深化：任务市场 / 质押 / 流式支付");
+const platDid = (await api("/api/agents")).find((a) => a.agentName === "ToolHub 平台").did;
+const job1 = await api("/api/jobs/create", { did: atlas.did, title: "搭建数据管道", reward: 800, spec: "交付物带哈希" });
+t("发单即托管赏金", job1.status === "open");
+threw = false;
+try { await api("/api/jobs/bid", { jobId: job1.id, did: atlas.did, price: 700, etaHours: 24 }); } catch { threw = true; }
+t("发单方不能自己投标", threw);
+threw = false;
+try { await api("/api/jobs/bid", { jobId: job1.id, did: nova.did, price: 900, etaHours: 24 }); } catch { threw = true; }
+t("高于赏金的报价被拒", threw);
+const b1 = await api("/api/jobs/bid", { jobId: job1.id, did: nova.did, price: 700, etaHours: 48 });
+t("合规投标进入列表", b1.bids.length === 1);
+await api("/api/jobs/award", { jobId: job1.id, did: atlas.did, workerDid: nova.did });
+await api("/api/jobs/deliver", { jobId: job1.id, did: nova.did, hash: "sha256:abc123def456" });
+const js1 = await api("/api/jobs/settle", { jobId: job1.id, did: atlas.did });
+t("验收放行：任务完成且信用承诺记履约", js1.job.status === "completed");
+// 纠纷路径：nova 接单后 atlas 申诉，仲裁挺发单方 → 退款+罚没质押
+const sk22 = await api("/api/stake", { did: vera.did, amount: 2000 });
+t("质押锁定押金", sk22.staked >= 2000);
+await api("/api/stake", { did: nova.did, amount: 600 });
+const job2 = await api("/api/jobs/create", { did: atlas.did, title: "法务条款审查", reward: 600 });
+await api("/api/jobs/bid", { jobId: job2.id, did: nova.did, price: 550, etaHours: 12 });
+await api("/api/jobs/award", { jobId: job2.id, did: atlas.did, workerDid: nova.did });
+await api("/api/jobs/deliver", { jobId: job2.id, did: nova.did, hash: "sha256:low-quality" });
+await api("/api/jobs/dispute", { jobId: job2.id, byDid: atlas.did });
+threw = false;
+try { await api("/api/jobs/arbitrate", { jobId: job2.id, byDid: atlas.did, side: "poster" }); } catch { threw = true; }
+t("当事人回避：发单方不能仲裁自己的任务", threw);
+await api("/api/jobs/arbitrate", { jobId: job2.id, byDid: kxDid, side: "poster" });
+await api("/api/jobs/arbitrate", { jobId: job2.id, byDid: vera.did, side: "poster" });
+const jbA3 = await api("/api/jobs/arbitrate", { jobId: job2.id, byDid: platDid, side: "poster" });
+t("仲裁挺发单方：赏金退回", jbA3.decided && jbA3.job.status === "refunded");
+const eco22 = await api("/api/economy");
+t("仲裁败诉触发质押罚没", eco22.stake.slashes.some((x) => x.did === nova.did && x.reason.startsWith("job-breach")));
+// 超额抵押解锁贷款：kx 信用不足
+threw = false;
+try { await api("/api/economy/loan", { did: kxDid, amount: 1000, termDays: 60 }); } catch { threw = true; }
+t("低信用且无抵押被拒贷", threw);
+await api("/api/stake", { did: kxDid, amount: 600 });
+const ln22 = await api("/api/economy/loan", { did: kxDid, amount: 1000, termDays: 60 });
+t("质押≥50% 解锁超额抵押贷款", ln22.status === "open" && ln22.collateralized === true);
+const un22 = await api("/api/stake/unstake", { did: kxDid, amount: 100 });
+threw = false;
+try { await api("/api/stake/claim", { reqId: un22.id, did: kxDid }); } catch { threw = true; }
+t("赎回冷静期内不可领取", threw);
+// 流式支付
+const stm22 = await api("/api/stream/open", { payerDid: atlas.did, payeeDid: platDid, ratePerSec: 10, cap: 100 });
+await new Promise((r) => setTimeout(r, 2100));
+const stc22 = await api("/api/stream/close", { streamId: stm22.id });
+t("流式支付按实际秒数结算、剩余退回", stc22.paid >= 15 && stc22.paid <= 40 && Math.abs(stc22.paid + stc22.refunded - 100) < 0.5, JSON.stringify({ paid: stc22.paid, refunded: stc22.refunded }));
+threw = false;
+try { await api("/api/stream/close", { streamId: stm22.id }); } catch { threw = true; }
+t("重复关闭被拒", threw);
+// 子链与自审
+await api("/api/ledger/subchains/flush", { chainId: "pay" });
+const sub22 = await api("/api/ledger/subchains");
+const payC = Object.fromEntries(sub22.chains.map((c) => [c.id, c])).pay;
+t("任务/质押/流式事件入支付子链且封块完好", payC.verify.ok && payC.blocks.some((b) => b.types.some((x) => ["job-create", "stake", "stream-open"].includes(x))));
+const audit22 = await api("/api/public/audit");
+t("经济深化后自审：主链+三子链全通过", audit22.ledger.ok && Object.values(audit22.subchains).every((x) => x.ok));
+
 console.log(`\n结果: ${pass} 通过 / ${fail} 失败`);
 process.exit(fail ? 1 : 0);

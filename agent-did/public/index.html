@@ -396,6 +396,26 @@ button.mini{background:var(--panel2);color:var(--txt);border:1px solid var(--lin
   <button class="mini" onclick="ecList()">挂牌（信用≥50·声誉≥3.5）</button>
   <div id="ec-market" style="margin-top:10px"></div>
 </div>
+<div class="card" style="margin-top:16px"><h3>🛠️ 任务市场（发单托管 → 投标 → 交付 → 验收/仲裁）</h3>
+  <div class="row"><div><label>发单方</label><select id="jb-poster"></select></div><div><label>任务</label><input id="jb-title" value="翻译 500 页技术文档"></div><div><label>赏金 ACU</label><input id="jb-reward" type="number" value="800"></div></div>
+  <button class="mini" onclick="jbCreate()">发单（赏金即时托管，信用≥55）</button>
+  <div id="jb-list" style="margin-top:10px"></div>
+</div>
+<div class="grid2" style="margin-top:16px">
+  <div class="card"><h3>🔒 质押（经济押金：解锁超额贷款 · 违约罚没）</h3>
+    <div class="row"><div><label>agent</label><select id="sk-me"></select></div><div><label>金额 ACU</label><input id="sk-amt" type="number" value="2000"></div></div>
+    <button class="mini" onclick="skStake()">质押</button>
+    <button class="mini" onclick="skUnstake()">申请赎回（60 秒冷静期）</button>
+    <button class="mini" onclick="skClaim()">领取已到期赎回</button>
+    <div id="sk-view" style="margin-top:8px"></div>
+  </div>
+  <div class="card"><h3>⚡ 流式支付（用电/算力按秒计费）</h3>
+    <div class="row"><div><label>付款方</label><select id="st-payer"></select></div><div><label>收款方</label><select id="st-payee"></select></div></div>
+    <div class="row"><div><label>费率 ACU/秒</label><input id="st-rate" type="number" value="10"></div><div><label>预付上限 ACU</label><input id="st-cap" type="number" value="100"></div></div>
+    <button class="mini" onclick="stOpen()">开启通道（预付进托管）</button>
+    <div id="st-list" style="margin-top:8px"></div>
+  </div>
+</div>
 <div class="card" style="margin-top:16px"><h3>最近转账流水</h3><div id="ec-txs"></div></div>
 </section>
 
@@ -428,7 +448,7 @@ async function refresh(){
   CREDS=await api("/api/credentials");
   $("#ag-list").innerHTML=AGENTS.length?AGENTS.map(a=>`<div class="item"><b>${esc(a.agentName)}</b> ${a.revoked?'<span class="bad">[已吊销]</span>':""}<div class="did">${a.did}</div><div>${(a.capabilities||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join("")}${a.modelFamily?`<span class="tag">${esc(a.modelFamily)}</span>`:""}</div>
   <button class="mini" onclick="revokeAgent('${a.did}')">吊销 DID</button></div>`).join(""):'<div class="empty">暂无身份</div>';
-  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder","sc-agent","ec-from","ec-to","ec-me","ec-seller"])
+  for(const sel of["vc-issuer","vc-subject","vp-holder","auth-did","dl-from","dl-to","rp-attester","rp-subject","rp-query","pf-did","pf-view","cr-from","cr-to","cr-query","gp-proposer","gd-from","gd-to","kc-resolver","kc-who","sd-holder","sc-agent","ec-from","ec-to","ec-me","ec-seller","jb-poster","sk-me","st-payer","st-payee"])
     $(sel).innerHTML=AGENTS.map(a=>`<option value="${a.did}">${esc(a.agentName)}</option>`).join("");
   loadGov();refreshCmtSelect();loadScenarios();loadEconomy();
   $("#vc-list").innerHTML=CREDS.length?CREDS.map(c=>`<div class="item"><b>${esc(c.type.filter(t=>t!=="VerifiableCredential").join(","))}</b><div class="did">${c.id}</div><div style="color:var(--dim)">issuer: ${short(c.issuer)} → subject: ${short(c.credentialSubject.id)}${c.expirationDate?` · exp ${c.expirationDate.slice(0,10)}`:""}</div><button class="mini" onclick="verifyOne('${c.id}')">验证</button><button class="mini" onclick="revokeOne('${c.id}')">吊销</button></div>`).join(""):'<div class="empty">暂无凭证</div>';
@@ -702,6 +722,7 @@ async function loadEconomy(){
       ${o.status==="delivered"?`<button class="mini" onclick="ecAct('${o.id}','release','${o.buyer}')">买方放行</button> <button class="mini" onclick="ecAct('${o.id}','dispute','${o.buyer}')">申诉</button>`:""}
       ${o.status==="disputed"?`<div>仲裁：${EC.custodians.length?"":""}<button class="mini" onclick="ecArb('${o.id}','seller')">挺卖方</button><button class="mini" onclick="ecArb('${o.id}','buyer')">挺买方</button></div>`:""}</div>`}</div>`;}).join("")||'<div class="empty">暂无挂牌</div>';
   $("#ec-txs").innerHTML=EC.recentTransfers.map(t=>`<div class="chk"><span>${esc((AGENTS.find(a=>a.did===t.from)||{}).agentName||short(t.from))} → ${esc((AGENTS.find(a=>a.did===t.to)||{}).agentName||short(t.to))} · ${esc(t.memo)}</span><span><b>${t.amount}</b> ACU</span></div>`).join("")||'<div class="empty">暂无</div>';
+  renderEcoExtra();
 }
 const ecTransfer=async()=>{await api("/api/economy/transfer",{fromDid:$("#ec-from").value,toDid:$("#ec-to").value,amount:Number($("#ec-amt").value),memo:$("#ec-memo").value});loadEconomy()};
 const ecOnramp=async()=>{const r=await api("/api/economy/onramp",{providerDid:(EC.custodians,await findRamp()),fiat:Number($("#ec-fiat").value),rate:Number($("#ec-rate").value),beneficiaryDid:$("#ec-me").value});show(r)};
@@ -717,6 +738,37 @@ const ecList=async()=>{await api("/api/economy/listings",{did:$("#ec-seller").va
 const ecOrder=async(id)=>{await api("/api/economy/orders",{listingId:id,buyerDid:$("#ec-me").value});loadEconomy()};
 const ecAct=async(id,action,byDid)=>{await api("/api/economy/orders/action",{orderId:id,action,byDid});loadEconomy()};
 const ecArb=async(id,side)=>{await api("/api/economy/orders/arbitrate",{orderId:id,byDid:$("#ec-me").value,side});loadEconomy()};
+// 任务市场 / 质押 / 流式支付
+const nameOf=d=>(AGENTS.find(a=>a.did===d)||{}).agentName||short(d);
+function renderEcoExtra(){
+  $("#jb-list").innerHTML=[...EC.tasks].reverse().slice(0,4).map(j=>{
+    const me=$("#ec-me").value;
+    return `<div class="item"><b>${esc(j.title)}</b> ${j.reward} ACU · ${esc(j.posterName)} · <span class="tag">${j.status}</span>
+    ${j.bids.length?`<div style="font-size:12px">${j.bids.map(b=>`投标：${esc(b.name)} ${b.price}ACU/${b.etaHours}h`).join(" · ")}</div>`:""}
+    ${j.awardedTo?`<div style="font-size:12px">中标：${esc(j.workerName)}${j.deliveryHash?` · 交付哈希 ${esc(j.deliveryHash.slice(0,12))}…`:""}</div>`:""}
+    <div style="margin-top:4px">
+    ${j.status==="open"?j.bids.length?`<button class="mini" onclick="jbAward('${j.id}','${j.bids.reduce((a,b)=>b.price<a.price?b:a).by}')">定标最低价 ${esc(j.bids.reduce((a,b)=>b.price<a.price?b:a).name)}</button>`:`<button class="mini" onclick="jbBid('${j.id}')">投标 ${j.reward-100}ACU</button>`:""}
+    ${j.status==="awarded"?`<button class="mini" onclick="jbDeliver('${j.id}')">中标方交付</button>`:""}
+    ${j.status==="delivered"?`<button class="mini" onclick="jbSettle('${j.id}')">发单方验收放行</button> <button class="mini" onclick="jbDispute('${j.id}')">申诉仲裁</button>`:""}
+    ${j.status==="disputed"?`<button class="mini" onclick="jbArb('${j.id}','worker')">仲裁挺工作者</button> <button class="mini" onclick="jbArb('${j.id}','poster')">仲裁挺发单方</button>`:""}
+    </div></div>`}).join("")||'<div class="empty">暂无任务</div>';
+  $("#sk-view").innerHTML=`<div style="font-size:12px">${EC.stake.stakes.map(s=>`<div class="chk"><span>${esc(s.name)}</span><span><b>${s.amount}</b> ACU 质押中</span></div>`).join("")||'<span style="color:var(--dim)">暂无质押</span>'}</div>
+    ${EC.stake.unstakeReqs.map(r=>`<div class="chk"><span>${esc(r.name)} 赎回 ${r.amount} · ${r.claimAt.slice(11,19)}</span><span><button class="mini" onclick="skClaim('${r.id}')">领取</button></span></div>`).join("")}
+    ${EC.stake.slashes.length?`<div style="font-size:12px;color:var(--bad)">罚没记录：${EC.stake.slashes.map(s=>`${esc(nameOf(s.did))} -${s.amount}（${esc(s.reason.split(":")[0])}）`).join(" · ")}</div>`:""}`;
+  $("#st-list").innerHTML=[...EC.streams].reverse().slice(0,4).map(s=>`<div class="chk"><span>${esc(s.payerName)} → ${esc(s.payeeName)} · ${s.ratePerSec}ACU/s</span><span>${s.closedAt?`已结：付 ${s.paid} 退 ${s.refunded}`:`<button class="mini" onclick="stClose('${s.id}')">关闭结算</button>`}</span></div>`).join("")||'<div class="empty">暂无通道</div>';
+}
+const jbCreate=async()=>{await api("/api/jobs/create",{did:$("#jb-poster").value,title:$("#jb-title").value,reward:Number($("#jb-reward").value),spec:"交付物带哈希证明"});loadEconomy()};
+const jbBid=async(id)=>{await api("/api/jobs/bid",{jobId:id,did:$("#ec-me").value,price:Number($("#jb-reward").value)-100,etaHours:24});loadEconomy()};
+const jbAward=async(id,w)=>{await api("/api/jobs/award",{jobId:id,did:$("#jb-poster").value,workerDid:w});loadEconomy()};
+const jbDeliver=async(id)=>{await api("/api/jobs/deliver",{jobId:id,did:$("#ec-me").value,hash:"sha256:"+Math.random().toString(16).slice(2)});loadEconomy()};
+const jbSettle=async(id)=>{await api("/api/jobs/settle",{jobId:id,did:$("#jb-poster").value});loadEconomy()};
+const jbDispute=async(id)=>{await api("/api/jobs/dispute",{jobId:id,byDid:$("#ec-me").value});loadEconomy()};
+const jbArb=async(id,side)=>{await api("/api/jobs/arbitrate",{jobId:id,byDid:$("#ec-me").value,side});loadEconomy()};
+const skStake=async()=>{await api("/api/stake",{did:$("#sk-me").value,amount:Number($("#sk-amt").value)});loadEconomy()};
+const skUnstake=async()=>{await api("/api/stake/unstake",{did:$("#sk-me").value,amount:Number($("#sk-amt").value)});loadEconomy()};
+const skClaim=async(reqId)=>{await api("/api/stake/claim",{reqId:reqId??EC.stake.unstakeReqs[0]?.id,did:$("#sk-me").value});loadEconomy()};
+const stOpen=async()=>{await api("/api/stream/open",{payerDid:$("#st-payer").value,payeeDid:$("#st-payee").value,ratePerSec:Number($("#st-rate").value),cap:Number($("#st-cap").value)});loadEconomy()};
+const stClose=async(id)=>{await api("/api/stream/close",{streamId:id});loadEconomy()};
 
 async function loadSubchains(){
   const s=await api("/api/ledger/subchains");
