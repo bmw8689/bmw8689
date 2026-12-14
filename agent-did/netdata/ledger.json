@@ -2088,5 +2088,193 @@
     },
     "prevHash": "5a01421f203d18f37516972ec07c68ea43633bd6188fdf6554d4935a47a15628",
     "hash": "ad3905ad4b714a79d4b4197f2d9ce6bc5db89eef08c0a2751a5846a0c1424108"
+  },
+  {
+    "height": 48,
+    "timestamp": "2026-12-14T09:40:17.152Z",
+    "entry": {
+      "type": "anchor",
+      "did": "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d",
+      "doc": {
+        "@context": "https://www.w3.org/ns/did/v1",
+        "id": "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d",
+        "alsoKnownAs": [],
+        "controller": [
+          "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d"
+        ],
+        "verificationMethod": [
+          {
+            "id": "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d#key-1",
+            "type": "Ed25519VerificationKey2020",
+            "controller": "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d",
+            "publicKeyBase64": "CnfOY70a3q3XFyWijYIjU33nAG/m1dE9wKIAdt/4ySo="
+          }
+        ],
+        "authentication": [
+          "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d#key-1"
+        ],
+        "capabilityInvocation": [
+          "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d#key-1"
+        ],
+        "service": [
+          {
+            "id": "did:agi:ea7e55019e63fe5fcec472bdfd9b1c4d#a2a",
+            "type": "AgentToAgentEndpoint",
+            "endpoint": ""
+          }
+        ],
+        "createdAt": "2026-12-14T09:40:17.151Z",
+        "metadata": {
+          "agentName": "webwatch-agent-efde23",
+          "modelFamily": "sovereign",
+          "capabilities": [
+            "web-fetch",
+            "snapshot"
+          ]
+        }
+      },
+      "docHash": "448ab0f633ee0823f4781b7d6049c4a0d4b2a72b8d4968b74d7b0b28ae92e7f9",
+      "eid": "58e54ec9d319d920a9cead8df58ebae8c0fd8e0c4ad9744039df3fe49150fe20",
+      "origin": "did:agi:6bc9fa91d4d0f66f8dbcdc9cb14ffeb1",
+      "ets": "2026-12-14T09:40:17.152Z",
+      "esig": "7bGnuBkp7LEeXaKCXA3oftJSaBRg2WJxcL7I5XtQZMoHddiH34WS9liT541O050qySt+vnZygqqCkn4duH68CQ=="
+    },
+    "prevHash": "ad3905ad4b714a79d4b4197f2d9ce6bc5db89eef08c0a2751a5846a0c1424108",
+    "hash": "2924adf7ae090ee2db62551ec9ccdf37b64970c46de130ff337a41441b0be330"
+  },
+  {
+    "height": 49,
+    "timestamp": "2026-12-14T09:40:56.082Z",
+    "entry": {
+      "type": "anchor",
+      "did": "did:agi:892b4da335549f3168a88cf188028a45",
+      "doc": {
+        "@context": "https://www.w3.org/ns/did/v1",
+        "id": "did:agi:892b4da335549f3168a88cf188028a45",
+        "alsoKnownAs": [],
+        "controller": [
+          "did:agi:892b4da335549f3168a88cf188028a45"
+        ],
+        "verificationMethod": [
+          {
+            "id": "did:agi:892b4da335549f3168a88cf188028a45#key-1",
+            "type": "Ed25519VerificationKey2020",
+            "controller": "did:agi:892b4da335549f3168a88cf188028a45",
+            "publicKeyBase64": "DH27y4cRDUhrRkxNwn/+FejtqXHpchoVaQTkP6bTNHc="
+          }
+        ],
+        "authentication": [
+          "did:agi:892b4da335549f3168a88cf188028a45#key-1"
+        ],
+        "capabilityInvocation": [
+          "did:agi:892b4da335549f3168a88cf188028a45#key-1"
+        ],
+        "service": [
+          {
+            "id": "did:agi:892b4da335549f3168a88cf188028a45#a2a",
+            "type": "AgentToAgentEndpoint",
+            "endpoint": ""
+          }
+        ],
+        "createdAt": "2026-12-14T09:40:56.082Z",
+        "metadata": {
+          "agentName": "webwatch-agent-efde23",
+          "modelFamily": "sovereign",
+          "capabilities": [
+            "web-fetch",
+            "snapshot"
+          ]
+        }
+      },
+      "docHash": "a9d260b2f512125af51eda066733f7d83c1f5dc49c85050a430c621ed6a36d7a",
+      "eid": "d2776a90cd0af656ee4fc54f698c282e5c82253a5700f69599ef99feb63972ff",
+      "origin": "did:agi:6bc9fa91d4d0f66f8dbcdc9cb14ffeb1",
+      "ets": "2026-12-14T09:40:56.082Z",
+      "esig": "dj5AtFJt8gN794wg3me10Ec7D/djbfS2MH1jXVh/EzgE6zz0nJ7LnOtuEx9nVeqq7UXS8Cmwxer/y1KoK+7cDQ=="
+    },
+    "prevHash": "2924adf7ae090ee2db62551ec9ccdf37b64970c46de130ff337a41441b0be330",
+    "hash": "a5398e5fd1c49fc514a3b16d785a6f2cf5a270001a5cdaaaee74131f9b683380"
+  },
+  {
+    "height": 50,
+    "timestamp": "2026-12-14T09:42:59.393Z",
+    "entry": {
+      "type": "anchor",
+      "did": "did:agi:49da6594f661fcf83381d91314b3f175",
+      "doc": {
+        "@context": "https://www.w3.org/ns/did/v1",
+        "id": "did:agi:49da6594f661fcf83381d91314b3f175",
+        "alsoKnownAs": [],
+        "controller": [
+          "did:agi:49da6594f661fcf83381d91314b3f175"
+        ],
+        "verificationMethod": [
+          {
+            "id": "did:agi:49da6594f661fcf83381d91314b3f175#key-1",
+            "type": "Ed25519VerificationKey2020",
+            "controller": "did:agi:49da6594f661fcf83381d91314b3f175",
+            "publicKeyBase64": "xNFNcBg7AdXlOi2QQBokPGV6AXg6cUVpZmtgkextIi0="
+          }
+        ],
+        "authentication": [
+          "did:agi:49da6594f661fcf83381d91314b3f175#key-1"
+        ],
+        "capabilityInvocation": [
+          "did:agi:49da6594f661fcf83381d91314b3f175#key-1"
+        ],
+        "service": [
+          {
+            "id": "did:agi:49da6594f661fcf83381d91314b3f175#a2a",
+            "type": "AgentToAgentEndpoint",
+            "endpoint": ""
+          }
+        ],
+        "createdAt": "2026-12-14T09:42:59.393Z",
+        "metadata": {
+          "agentName": "钱包-阿珍",
+          "modelFamily": "sovereign",
+          "capabilities": []
+        }
+      },
+      "docHash": "db86fa555966a66130506454dcb2b430b111ccf20a215e63e7aa46e5a5575d4b",
+      "eid": "2102ea5669eeca099e4b7c27dfc47304cda6030905cb18da8a90718da7bba0c6",
+      "origin": "did:agi:81efabd8443598183463d042d92f1774",
+      "ets": "2026-12-14T09:42:59.393Z",
+      "esig": "H5nBvXM3iii71ghT6YUT6kgWAaTi+B6uzdPtYSM2Qciq1+PE4nNckaNz8NzmwWqR0HkxY/vFN2mgjBOOWJkpDQ=="
+    },
+    "prevHash": "a5398e5fd1c49fc514a3b16d785a6f2cf5a270001a5cdaaaee74131f9b683380",
+    "hash": "21ef53f85ee1f41bda37cefb3eec8eda7be0a4bee49b4ee1153012f1b2353865"
+  },
+  {
+    "height": 51,
+    "timestamp": "2026-12-14T09:43:18.805Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "anchor:pay:5",
+      "kind": "subchain-anchor",
+      "summary": "子链锚点 pay#5 stateRoot=c6d9eb31a48ac5c1 blockHash=ddd5eea438c4a46e282bf888ea94c1b542ad2251813b9ee238d3ebd1bf9a5855",
+      "eid": "6e5247fcdc67bb44fcd333684ea4eecbc8f4b714eecfce7673e629dc7fc1746f",
+      "origin": "did:agi:81efabd8443598183463d042d92f1774",
+      "ets": "2026-12-14T09:43:18.805Z",
+      "esig": "PqdE4v/SnQF0QoqXJeSrB7zCWlLMAnNZiWF6w4RD1tcPzFZj95KShmGFdlftoPqdwi0JymxYlRxGICchNUbrDw=="
+    },
+    "prevHash": "21ef53f85ee1f41bda37cefb3eec8eda7be0a4bee49b4ee1153012f1b2353865",
+    "hash": "a4e35202db06fca5b836365d68442c6b929302f4a6579f71c690a5f24ac49990"
+  },
+  {
+    "height": 52,
+    "timestamp": "2026-12-14T09:45:30.569Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "anchor:credit:1",
+      "kind": "subchain-anchor",
+      "summary": "子链锚点 credit#1 stateRoot=1412e285687b2d66 blockHash=453903b99647fad90d32741fcab3486b6bc4610f1132d3af01c30664de47867e",
+      "eid": "9202c722bda802de7095b5faf4a68d4d2941edac6aa3edec1bc1e6d1dad3c13c",
+      "origin": "did:agi:81efabd8443598183463d042d92f1774",
+      "ets": "2026-12-14T09:45:30.569Z",
+      "esig": "Usld+Uy9epc9NdlVwU74AkMirxYiv5mg1ctiLh+qtH5fsnPFuIqDgfKCUU8g0XJ3QoWcTeirgKe2P6zU1K8aCA=="
+    },
+    "prevHash": "a4e35202db06fca5b836365d68442c6b929302f4a6579f71c690a5f24ac49990",
+    "hash": "5af8928270a697b372d66cd7355854ae19980a90d3047903e10b969ce4ec754b"
   }
 ]

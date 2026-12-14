@@ -1,6 +1,6 @@
 // SovereignAgent SDK：AGI 客户端本地持钥库——私钥只存本地钱包文件，服务器只见公钥与签名
 // 用法：node 直接 import build/sdk/agent.js（零运行时依赖，Node 18+）
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { generateKeyPair, signBytes, canonicalize, nonce } from "../core/crypto.js";
 
@@ -48,6 +48,8 @@ export class SovereignAgent {
   }
 
   static save(agent: SovereignAgent, file: string): void {
+    const dir = file.slice(0, file.lastIndexOf("/"));
+    if (dir && !existsSync(dir)) mkdirSync(dir, { recursive: true });
     writeFileSync(file, JSON.stringify({
       endpoint: agent.endpoint, did: agent.did, publicKey: agent.publicKey, privateKey: agent.privateKey, name: agent.name,
     }, null, 2), { mode: 0o600 });
@@ -121,16 +123,18 @@ export class SovereignAgent {
 
   async bid(job: Job, price: number, etaHours = 24): Promise<Job> {
     const body = { jobId: job.id, by: this.did, price, etaHours, at: new Date().toISOString() };
-    return this.api<Job>("/api/jobs/bid", { did: this.did, ...body, signatureValue: this.sign(body) });
+    // 投标即附预签履约承诺：发单方定标时直接引用，无需再联系 worker
+    const c = await this.commitmentFor(job, price);
+    return this.api<Job>("/api/jobs/bid", { did: this.did, ...body, signatureValue: this.sign(body), commitment: c });
   }
 
   // worker 本地签署中标履约承诺，交给发单方定标时提交
-  async commitmentFor(job: Job, price: number): Promise<{ id: string; description: string; amount: number; createdAt: string; signatureValue: string }> {
+  async commitmentFor(job: Job, price: number): Promise<{ id: string; promiser: string; counterparty: string; description: string; amount: number; createdAt: string; signatureValue: string }> {
     const body = {
       id: `cmt:${nonce()}${nonce()}`, promiser: this.did, counterparty: job.escrow ?? (await this.bankDid()),
       description: `任务「${job.title}」按时交付`, amount: price, createdAt: new Date().toISOString(),
     };
-    return { id: body.id, description: body.description, amount: body.amount, createdAt: body.createdAt, signatureValue: this.sign(body) };
+    return { ...body, signatureValue: this.sign(body) };
   }
 
   async deliver(job: Job, hash: string): Promise<Job> {

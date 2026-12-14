@@ -1227,7 +1227,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     if (!j) throw new Error("任务不存在");
     const did = String(body.did);
     if (isExternal(did))
-      bidExternal(j, registry, { jobId: String(body.jobId), by: did, price: Number(body.price), etaHours: Number(body.etaHours ?? 24), at: String(body.at), signatureValue: String(body.signatureValue) }, creditOf(did).score, 50);
+      bidExternal(j, registry, { jobId: String(body.jobId), by: did, price: Number(body.price), etaHours: Number(body.etaHours ?? 24), at: String(body.at), signatureValue: String(body.signatureValue), commitment: body.commitment as never }, creditOf(did).score, 50);
     else jobBid(j, registry, getAgent(did), Number(body.price), Number(body.etaHours ?? 24), creditOf(did).score, 50);
     saveEcon();
     payEntry("job-bid", { jobId: j.id, by: did, price: Number(body.price) });
@@ -1239,8 +1239,8 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const posterActor = (agents.get(String(body.did)) ?? { did: String(body.did) }) as AgentIdentity;
     const workerDid = String(body.workerDid);
     if (isExternal(workerDid)) {
-      if (!body.commitment) throw new Error("外部持钥 worker 定标须提交其本地签署的履约承诺 commitment");
-      const c = body.commitment as Record<string, unknown>;
+      const c = (body.commitment ?? j.bids.find((x) => x.by === workerDid)?.commitment) as Record<string, unknown> | undefined;
+      if (!c) throw new Error("外部持钥 worker 定标须提交其本地签署的履约承诺（投标时预签或 award 时附带）");
       awardExternal(registry, getAgent(bankDid()), j, String(body.did), workerDid, { id: String(c.id), description: String(c.description), amount: Number(c.amount), createdAt: String(c.createdAt), signatureValue: String(c.signatureValue) }, commitments);
     } else {
       awardJob(registry, getAgent(bankDid()), j, posterActor, getAgent(workerDid), commitments);

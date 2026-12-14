@@ -6,7 +6,7 @@ import type { AgentIdentity } from "../core/did.js";
 import { transfer, transferPreSigned, pubKeyOf, type TokenState } from "./token.js";
 import { makeCommitment, settleCommitment, type Commitment } from "../reputation/credit.js";
 
-export interface Bid { by: string; price: number; etaHours: number; at: string; proof: { signatureValue: string } }
+export interface Bid { by: string; price: number; etaHours: number; at: string; proof: { signatureValue: string }; commitment?: { id: string; description: string; amount: number; createdAt: string; signatureValue: string } }
 export interface Job {
   id: string; poster: string; title: string; category: string; reward: number; spec: string;
   at: string; status: "open" | "awarded" | "delivered" | "completed" | "disputed" | "refunded";
@@ -166,7 +166,10 @@ export function createJobExternal(
 
 export function bidExternal(
   job: Job, registry: Registry,
-  payload: { jobId: string; by: string; price: number; etaHours: number; at: string; signatureValue: string },
+  payload: {
+    jobId: string; by: string; price: number; etaHours: number; at: string; signatureValue: string;
+    commitment?: { id: string; promiser: string; counterparty: string; description: string; amount: number; createdAt: string; signatureValue: string };
+  },
   credit: number, minCredit: number,
 ): Job {
   if (job.status !== "open") throw new Error("任务已不在投标阶段");
@@ -176,7 +179,17 @@ export function bidExternal(
   if (job.bids.some((b) => b.by === payload.by)) throw new Error("已投过标");
   const body = { jobId: payload.jobId, by: payload.by, price: payload.price, etaHours: payload.etaHours, at: payload.at };
   if (!verifyBytes(canonicalize(body), payload.signatureValue, requireKey(registry, payload.by))) throw new Error("投标签名无效");
-  job.bids.push({ ...body, proof: { signatureValue: payload.signatureValue } });
+  let commitment: Bid["commitment"];
+  if (payload.commitment) {
+    // 预签履约承诺与投标绑定：定标时发单方直接引用，worker 私钥全程不出机器
+    const c = payload.commitment;
+    if (c.promiser !== payload.by || c.counterparty !== job.escrow || c.amount !== payload.price)
+      throw new Error("预签承诺与投标不匹配（promiser/托管账户/金额）");
+    const cbody = { id: c.id, promiser: c.promiser, counterparty: c.counterparty, description: c.description, amount: c.amount, createdAt: c.createdAt };
+    if (!verifyBytes(canonicalize(cbody), c.signatureValue, requireKey(registry, payload.by))) throw new Error("预签承诺签名无效");
+    commitment = c;
+  }
+  job.bids.push({ ...body, proof: { signatureValue: payload.signatureValue }, commitment });
   return job;
 }
 
