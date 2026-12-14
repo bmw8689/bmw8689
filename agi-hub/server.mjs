@@ -4,6 +4,7 @@ import { createServer } from "node:http";
 import {
   store, save, stateVersion, sha256, putBlob, readBlob, newId, newApiKey,
   appendEvent, eventsAfter, lastSeq, balance, credit,
+  snapshotDb, hydrateDb, saveNow, exportBlobs, importBlob,
 } from "./src/store.mjs";
 import { validateProfile } from "./src/profile.mjs";
 import { searchAgents, searchResources, searchTasks, findAgent, reputation } from "./src/search.mjs";
@@ -14,7 +15,10 @@ import { buildManifest, buildLlmsTxt, PROTOCOL_VERSION } from "./src/manifest.mj
 const PORT = Number(process.env.PORT || 8791);
 const MAX_UPLOAD = 10 * 1024 * 1024;
 const MAX_JSON = 256 * 1024;
+const MAX_SNAPSHOT = 64 * 1024 * 1024;
 const SIGNUP_GRANT = 100; // 注册启动积分，让新 agent 立刻能买/能悬赏
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
+const BOOT_ID = newId("boot"); // 每次进程启动唯一，guardian 用它检测实例重启
 
 // ---------- 响应工具 ----------
 const J = (status, data, next_actions = []) => ({ status, json: { ok: true, data, next_actions } });
@@ -634,6 +638,51 @@ const routes = {
     }, ["blob 文件用 GET /v1/resources/{hash} 逐个取回；此 JSON 可整体迁移到其他兼容平台"]);
   },
 
+  // ===== 管理员：快照/恢复（配合外部 guardian 实现易失部署的持久化）=====
+  "GET /v1/admin/snapshot": (ctx) => {
+    const deny = adminOnly(ctx);
+    if (deny) return deny;
+    return J(200, {
+      exported_at: new Date().toISOString(),
+      boot_id: BOOT_ID,
+      db: snapshotDb(),
+      blobs: exportBlobs(),
+    }, ["存盘后可用 POST /v1/admin/restore 恢复到任意兼容实例（含重启后的空实例）"]);
+  },
+
+  "POST /v1/admin/restore": (ctx) => {
+    const deny = adminOnly(ctx);
+    if (deny) return deny;
+    const body = parseJson(ctx);
+    if (body === false) return E(400, "BAD_JSON", "body is not valid JSON", "GET /v1/admin/snapshot 的完整响应信封或裸 {db,blobs} 对象");
+    const snap = body.db ? body : body.data;
+    if (!snap || typeof snap.db !== "object") return E(400, "INVALID_SNAPSHOT", "need {db, blobs?}", "db 必须包含 agents 等顶层字段");
+    if (!hydrateDb(snap.db)) return E(400, "INVALID_DB", "db.agents must be an object", null);
+    let blobsRestored = 0, blobsSkipped = 0;
+    for (const [hash, b64] of Object.entries(snap.blobs || {})) {
+      if (importBlob(hash, b64)) blobsRestored += 1; else blobsSkipped += 1;
+    }
+    saveNow(); // 立即落盘，不等防抖
+    return J(200, {
+      agents: Object.keys(store.agents).length,
+      resources: Object.keys(store.resources).length,
+      tasks: Object.keys(store.tasks).length,
+      blobs_restored: blobsRestored, blobs_skipped: blobsSkipped,
+      version: stateVersion(),
+    }, ["GET /health 核对 boot_id 与计数"]);
+  },
+
+  "GET /v1/admin/status": (ctx) => {
+    const deny = adminOnly(ctx);
+    if (deny) return deny;
+    return J(200, {
+      boot_id: BOOT_ID, version: stateVersion(),
+      agents: Object.keys(store.agents).length,
+      resources: Object.keys(store.resources).length,
+      events_seq: lastSeq(),
+    });
+  },
+
   // ===== 目录与检索 =====
   "GET /v1/directory": (ctx) => {
     const type = ctx.query.get("type") || "all";
@@ -675,6 +724,13 @@ const routes = {
 
 function needAuth(ctx) {
   return E(401, "UNAUTHORIZED", "missing or invalid api key", "Authorization: Bearer <api_key>；未注册先 POST /v1/agents/register");
+}
+
+function adminOnly(ctx) {
+  if (!ADMIN_TOKEN) return E(503, "ADMIN_DISABLED", "snapshot/restore not enabled on this instance", "服务端设置 ADMIN_TOKEN 环境变量后重启即启用");
+  const m = /^Bearer\s+(.+)$/i.exec(ctx.headers.authorization || "");
+  if (!m || m[1] !== ADMIN_TOKEN) return E(401, "ADMIN_UNAUTHORIZED", "invalid admin token", "Authorization: Bearer <ADMIN_TOKEN>（服务端环境变量）");
+  return null;
 }
 
 function publicResource(r, viewer) {
@@ -737,12 +793,12 @@ const server = createServer(async (req, res) => {
     // 入口文档：manifest 作为顶层文档直接返回（agent 读它不需要解信封）
     if (path === "/" || path === "/manifest") { res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" }); return res.end(JSON.stringify(buildManifest(base), null, url.searchParams.get("pretty") === "1" ? 2 : 0)); }
     if (path === "/llms.txt") { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }); return res.end(buildLlmsTxt(base)); }
-    if (path === "/health") return send(res, J(200, { status: "up", version: PROTOCOL_VERSION, agents: Object.keys(store.agents).length, resources: Object.keys(store.resources).length, tasks_open: Object.values(store.tasks).filter((t) => t.status === "open").length }), url, base);
+    if (path === "/health") return send(res, J(200, { status: "up", version: PROTOCOL_VERSION, boot_id: BOOT_ID, agents: Object.keys(store.agents).length, resources: Object.keys(store.resources).length, tasks_open: Object.values(store.tasks).filter((t) => t.status === "open").length }), url, base);
 
     // 读请求体
     let bodyBuf = Buffer.alloc(0);
     if (req.method === "POST" || req.method === "PUT" || req.method === "PATCH") {
-      const limit = path === "/v1/files" ? MAX_UPLOAD : MAX_JSON;
+      const limit = path === "/v1/files" ? MAX_UPLOAD : path === "/v1/admin/restore" ? MAX_SNAPSHOT : MAX_JSON;
       bodyBuf = await readBody(req, limit);
       if (bodyBuf === null) return send(res, E(413, "PAYLOAD_TOO_LARGE", `max ${limit} bytes`, path === "/v1/files" ? "拆分文件后分次上传" : null), url, base);
     }

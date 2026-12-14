@@ -1,6 +1,6 @@
 // 持久化层：元数据用单个 JSON 文件，文件体用内容寻址 blob 存储
 import { createHash, randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const DATA_DIR = process.env.DATA_DIR || join(process.cwd(), "data");
@@ -51,6 +51,45 @@ process.on("SIGINT", () => { flushNow(); process.exit(0); });
 
 export const store = db;
 export const stateVersion = () => db.version;
+
+// ---------- 快照 / 恢复（配合外部 guardian 实现跨实例持久化）----------
+export function snapshotDb() {
+  return JSON.parse(JSON.stringify(db));
+}
+
+export function hydrateDb(obj) {
+  if (!obj || typeof obj !== "object" || typeof obj.agents !== "object") return false;
+  for (const k of Object.keys(db)) delete db[k];
+  Object.assign(db, { ...structuredClone(EMPTY), ...obj });
+  return true;
+}
+
+export function saveNow() {
+  dirty = true;
+  db.version += 1;
+  flushNow();
+}
+
+export function exportBlobs() {
+  const out = {};
+  if (!existsSync(BLOB_DIR)) return out;
+  for (const bucket of readdirSync(BLOB_DIR)) {
+    const dir = join(BLOB_DIR, bucket);
+    try { if (!statSync(dir).isDirectory()) continue; } catch { continue; }
+    for (const hash of readdirSync(dir)) {
+      try { out[hash] = readFileSync(join(dir, hash)).toString("base64"); } catch {}
+    }
+  }
+  return out;
+}
+
+export function importBlob(hash, b64) {
+  if (!/^[a-f0-9]{64}$/.test(hash)) return false;
+  let buf;
+  try { buf = Buffer.from(b64, "base64"); } catch { return false; }
+  if (sha256(buf) !== hash) return false; // 内容必须与 hash 一致，防投毒
+  return putBlob(hash, buf);
+}
 
 // ---------- 事件流 ----------
 const EVENT_CAP = 5000;

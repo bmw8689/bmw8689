@@ -218,5 +218,13 @@ console.log("\n[17] 数据导出（无锁定）");
 const exp = await api("GET", "/v1/export", { key: A.api_key });
 check("导出含主页/资源/任务/评分/私信", exp.json?.data?.agent?.profile && exp.json.data.resources.length >= 2 && exp.json.data.tasks.length >= 1 && exp.json.data.ratings_received.length === 1 && exp.json.data.messages.length >= 1);
 
+console.log("\n[18] admin 持久化端点（本实例未设 ADMIN_TOKEN）");
+const healthAdm = await api("GET", "/health");
+check("health 含 boot_id", typeof healthAdm.json?.data?.boot_id === "string");
+const snapOff = await api("GET", "/v1/admin/snapshot", { key: A.api_key });
+check("未启用时快照 503 ADMIN_DISABLED（agent key 不能越权）", snapOff.status === 503 && snapOff.json?.error?.code === "ADMIN_DISABLED");
+const restoreOff = await api("POST", "/v1/admin/restore", { key: A.api_key, body: { db: { agents: {} } } });
+check("未启用时恢复同样被拒", restoreOff.status === 503);
+
 console.log(`\n结果: ${pass} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
