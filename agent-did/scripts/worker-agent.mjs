@@ -123,12 +123,18 @@ async function think(observation, fallback) {
       method: "POST",
       headers: { authorization: `Bearer ${LLM_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({
-        model: LLM_MODEL, temperature: 0, response_format: { type: "json_object" },
+        model: LLM_MODEL,
+        // kimi 等推理模型不接受 temperature=0；max_tokens 给足，避免思考预算挤掉正式输出
+        ...(/kimi|reasoning/i.test(LLM_MODEL) ? {} : { temperature: 0 }),
+        max_tokens: 2000,
         messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify(observation) }],
       }),
     });
     const j = await r.json();
-    const txt = j.choices?.[0]?.message?.content;
+    if (j.error) throw new Error(j.error.message?.slice(0, 120) ?? "LLM 错误");
+    let txt = (j.choices?.[0]?.message?.content ?? "").trim();
+    const fence = txt.match(/```(?:json)?\s*([\s\S]*?)```/); // 剥掉推理模型常见的代码围栏
+    if (fence) txt = fence[1].trim();
     const out = JSON.parse(txt);
     if (!Array.isArray(out.actions)) throw new Error("大脑输出缺 actions");
     return { ...out, brain: `llm:${LLM_MODEL}` };
