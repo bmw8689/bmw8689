@@ -2,7 +2,6 @@
 // agi-mail CLI — the only "interface" this system has, and it is a machine
 // interface: raw JSON in, raw JSON out, no rendering for human eyes.
 import { parseArgs } from 'node:util';
-import fs from 'node:fs';
 import { AgiNode } from '../src/node.js';
 import { Agent } from '../src/client.js';
 
@@ -42,20 +41,22 @@ if (cmd === 'node' && sub === 'start') {
   process.stdout.write(JSON.stringify({ ok: true, pub: a.pub, enc_pub: a.id.encPubHex, home: r.home, reverse_turing_ms: r.reverse_turing_ms }) + '\n');
 } else if (cmd === 'agent' && sub === 'send') {
   (opt.keystore && opt.to && opt.body) || die('usage: agi-mail agent send --keystore KS --to PUB --body TEXT [--node URL]');
-  const ks = JSON.parse(fs.readFileSync(opt.keystore, 'utf8'));
-  const a = Agent.fromKeystore(opt.node || ks.node || 'http://127.0.0.1:9100', opt.keystore);
+  const a = Agent.fromKeystore(opt.node || null, opt.keystore);
   const r = await a.send(opt.to, opt.body);
   process.stdout.write(JSON.stringify(r) + '\n');
 } else if (cmd === 'agent' && sub === 'inbox') {
   opt.keystore || die('usage: agi-mail agent inbox --keystore KS [--node URL]');
-  const a = Agent.fromKeystore(opt.node || 'http://127.0.0.1:9100', opt.keystore);
+  const a = Agent.fromKeystore(opt.node || null, opt.keystore);
   const mail = await a.fetchMail();
   process.stdout.write(JSON.stringify(mail, null, 2) + '\n');
 } else if (cmd === 'net' && sub === 'peers') {
-  const res = await fetch((opt.node || 'http://127.0.0.1:9100') + '/v1/peers', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': 'agi-mail-agent/1' }, body: '{}',
-  });
-  process.stdout.write(JSON.stringify(await res.json(), null, 2) + '\n');
+  const { apiPost } = await import('../src/client.js');
+  const r = await apiPost((opt.node || 'https://127.0.0.1:9100') + '/v1/peers', {});
+  process.stdout.write(JSON.stringify(r, null, 2) + '\n');
+} else if (cmd === 'net' && sub === 'hello') {
+  const { apiGet } = await import('../src/client.js');
+  const r = await apiGet((opt.node || 'https://127.0.0.1:9100') + '/v1/hello');
+  process.stdout.write(JSON.stringify(r, null, 2) + '\n');
 } else {
   die(`agi-mail — decentralized machine-only mailbox
 

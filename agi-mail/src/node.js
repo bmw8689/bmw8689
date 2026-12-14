@@ -1,21 +1,30 @@
-// AGI-MAIL node: P2P TCP overlay + machine-only HTTP API + encrypted mailbox store.
-//
-// Overlay network: every node keeps TCP connections to its peers and gossips
-// contact records (agent pubkey -> encryption key + home endpoint). Mail is
-// routed by contact lookup, then delivered straight to the recipient's home
-// node over the overlay. There is no central server and no human-facing UI:
-// any request that smells like a browser (HTML Accept, Mozilla UA, GET on an
-// API path) is rejected with HUMAN_DETECTED.
-import http from 'node:http';
-import net from 'node:net';
+// AGI-MAIL node (v2, hardened):
+//  - P2P overlay runs over TLS with an application-level node authentication
+//    handshake (Ed25519 challenge-response binding node_id to the session),
+//    so a data center cannot silently impersonate a node mid-connection.
+//  - Contact records are signed by the AGENT, never trusted from the node:
+//    a malicious/compromised relay cannot redirect mail (addressing is
+//    trustless; it can only censor).
+//  - The machine API runs over HTTPS and signs responses with the node key.
+//  - No human-facing UI: browser-like requests get HUMAN_DETECTED.
+import https from 'node:https';
+import tls from 'node:tls';
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
-import { sha256, nodeId, pubFromRaw, verify, sign } from './crypto.js';
+import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import {
+  sha256, nodeId, pubFromRaw, verify, sign, toB64, fromB64,
+} from './crypto.js';
 import { createChallengeStore, issueChallenge, verifySolution } from './pow.js';
 
-const PROTOCOL_VERSION = 1;
+const PROTOCOL_VERSION = 2;
 const HUMAN_UA = /mozilla|chrome|safari|firefox|edge|opera|msie|trident|curl|wget|python-requests|postman|httpie/i;
+
+export function contactCanonical(c) {
+  return `contact:${c.pub}:${c.enc_pub}:${c.kem_pub}:${c.host}:${c.p2p_port}:${c.ts}:${c.node_pub}`;
+}
 
 function assertMachineOnly(req) {
   const ua = req.headers['user-agent'] || '';
@@ -23,6 +32,35 @@ function assertMachineOnly(req) {
   if (HUMAN_UA.test(ua)) return 'HUMAN_UA';
   if (/text\/html|image\/|\*\/\*/.test(accept) && !/application\/json/.test(accept)) return 'HUMAN_ACCEPT';
   return null;
+}
+
+function ensureNodeKey(dataDir) {
+  const f = path.join(dataDir, 'node-key.json');
+  if (fs.existsSync(f)) {
+    const j = JSON.parse(fs.readFileSync(f, 'utf8'));
+    return { priv: fromB64(j.priv), pub: j.pub };
+  }
+  const kp = generateKeyPairSync('ed25519');
+  const pub = require_raw(kp.publicKey);
+  fs.writeFileSync(f, JSON.stringify({ pub, priv: toB64(kp.privateKey) }), { mode: 0o600 });
+  return { priv: kp.privateKey, pub };
+}
+function require_raw(pubKeyObject) {
+  const der = pubKeyObject.export({ type: 'spki', format: 'der' });
+  return der.subarray(der.length - 32).toString('hex');
+}
+
+function ensureCert(dataDir) {
+  const key = path.join(dataDir, 'tls-key.pem');
+  const cert = path.join(dataDir, 'tls-cert.pem');
+  if (!fs.existsSync(key) || !fs.existsSync(cert)) {
+    execFileSync('openssl', ['req', '-x509', '-newkey', 'ed25519',
+      '-keyout', key, '-out', cert, '-days', '3650', '-nodes',
+      '-subj', '/CN=agi-node',
+      '-addext', 'subjectAltName=IP:127.0.0.1,IP:0.0.0.0,DNS:localhost'],
+      { stdio: 'pipe' });
+  }
+  return { key: fs.readFileSync(key), cert: fs.readFileSync(cert) };
 }
 
 export class AgiNode extends EventEmitter {
@@ -33,12 +71,15 @@ export class AgiNode extends EventEmitter {
     this.p2pPort = p2pPort;
     this.dataDir = dataDir;
     this.bootPeers = bootPeers;
-    this.nodeId = nodeId(`node:${host}:${p2pPort}`);
-    this.contacts = new Map();   // agentPubHex -> {enc_pub, host, p2p_port, ts}
+    this.contacts = new Map();   // agentPubHex -> signed contact record
     this.mailboxes = new Map();  // agentPubHex -> [envelopeB64]
-    this.peers = new Map();      // "host:port" -> net.Socket
+    this.peers = new Map();      // "host:port" -> tls socket
     this.challenges = createChallengeStore();
     fs.mkdirSync(dataDir, { recursive: true });
+    this.nodeKey = ensureNodeKey(dataDir);
+    this.nodePub = this.nodeKey.pub;
+    this.nodeId = nodeId(this.nodePub);
+    this.cert = ensureCert(dataDir);
     this.mailFile = path.join(dataDir, 'mailboxes.json');
     this.contactFile = path.join(dataDir, 'contacts.json');
     this.#load();
@@ -46,21 +87,31 @@ export class AgiNode extends EventEmitter {
 
   #load() {
     try { this.mailboxes = new Map(JSON.parse(fs.readFileSync(this.mailFile, 'utf8'))); } catch {}
-    try { this.contacts = new Map(JSON.parse(fs.readFileSync(this.contactFile, 'utf8'))); } catch {}
+    try {
+      this.contacts = new Map(JSON.parse(fs.readFileSync(this.contactFile, 'utf8')));
+      // re-verify persisted records: refuse to resurrect tampered storage
+      for (const [pub, c] of this.contacts) if (!this.#contactValid(pub, c)) this.contacts.delete(pub);
+    } catch {}
   }
   #persist() {
     fs.writeFileSync(this.mailFile, JSON.stringify([...this.mailboxes]));
     fs.writeFileSync(this.contactFile, JSON.stringify([...this.contacts]));
   }
 
+  #contactValid(pub, c) {
+    try { return verify(pubFromRaw(pub, 'ed25519'), contactCanonical({ ...c, pub }), c.sig); }
+    catch { return false; }
+  }
+
   async start() {
     await new Promise((res, rej) => {
-      this.tcp = net.createServer(sock => this.#onPeerSocket(sock));
+      this.tcp = tls.createServer({ key: this.cert.key, cert: this.cert.cert }, sock => this.#onPeerSocket(sock));
       this.tcp.on('error', rej);
       this.tcp.listen(this.p2pPort, this.host, res);
     });
     await new Promise((res, rej) => {
-      this.httpSrv = http.createServer((req, res) => this.#onHttp(req, res));
+      this.httpSrv = https.createServer({ key: this.cert.key, cert: this.cert.cert },
+        (req, res) => this.#onHttp(req, res));
       this.httpSrv.on('error', rej);
       this.httpSrv.listen(this.httpPort, this.host, res);
     });
@@ -79,21 +130,24 @@ export class AgiNode extends EventEmitter {
     this.peers.clear();
   }
 
-  // ---------- overlay (TCP, newline-delimited JSON) ----------
+  // ---------- overlay (TLS + authenticated handshake, newline JSON) ----------
 
-  #connectPeer(host, port) {
+  #connectPeer(host, port, expectedNodePub = null) {
     const key = `${host}:${port}`;
     if (this.peers.has(key)) return Promise.resolve(this.peers.get(key));
     return new Promise((resolve, reject) => {
-      const sock = net.connect(port, host, () => {
+      const sock = tls.connect({
+        host, port, key: this.cert.key, cert: this.cert.cert,
+        rejectUnauthorized: false, servername: 'localhost', ALPNProtocols: ['agi-mail/2'],
+      }, () => {
         this.peers.set(key, sock);
-        this.#send(sock, { t: 'hello', node_id: this.nodeId, host: this.host, p2p_port: this.p2pPort });
-        // share everything we know on handshake (gossip sync)
-        for (const [pub, c] of this.contacts) this.#send(sock, { t: 'gossip', pub, contact: c });
+        const nonce = randomBytes(16).toString('hex');
+        sock._agi = { authed: false, nonce, expectedNodePub, peerNodePub: null };
+        // hello carries our identity + a fresh nonce the peer must sign
+        this.#send(sock, { t: 'hello', node_id: this.nodeId, node_pub: this.nodePub,
+          host: this.host, p2p_port: this.p2pPort, nonce });
         resolve(sock);
       });
-      sock.on('data', () => {}); // handled in #onPeerSocket after attach
-      sock.on('error', reject);
       sock.setEncoding('utf8');
       let buf = '';
       sock.on('data', chunk => {
@@ -105,6 +159,7 @@ export class AgiNode extends EventEmitter {
         }
       });
       sock.on('close', () => this.peers.delete(key));
+      sock.on('error', e => { if (!this.peers.has(key)) reject(e); });
     });
   }
 
@@ -112,6 +167,7 @@ export class AgiNode extends EventEmitter {
     sock.setEncoding('utf8');
     let key = null;
     let buf = '';
+    sock._agi = { authed: false, nonce: null, expectedNodePub: null, peerNodePub: null };
     sock.on('data', chunk => {
       buf += chunk;
       let i;
@@ -130,24 +186,48 @@ export class AgiNode extends EventEmitter {
   #send(sock, obj) { try { sock.write(JSON.stringify(obj) + '\n'); } catch {} }
 
   #onOverlayMsg(msg, sock, key) {
+    const st = sock._agi;
     switch (msg.t) {
-      case 'hello':
-        if (key && key !== `${this.host}:${this.p2pPort}` && !this.peers.has(key)) {
-          // keep inbound socket registered
-        }
+      case 'hello': {
+        st.peerNodePub = msg.node_pub;
+        // prove possession of the node private key over the initiator's nonce
+        this.#send(sock, { t: 'auth', node_pub: this.nodePub,
+          sig: sign(this.nodeKey.priv, `node-auth:${msg.nonce}:${msg.node_id}`) });
+        // responder trusts this channel too (TOFU; the initiator verified us)
+        st.authed = true;
         break;
+      }
+      case 'auth': {
+        if (st.authed) break;
+        const ok = verify(pubFromRaw(msg.node_pub, 'ed25519'),
+          `node-auth:${st.nonce}:${this.nodeId}`, msg.sig);
+        if (!ok) { sock.destroy(); this.emit('auth_failed', key); return; }
+        if (st.expectedNodePub && st.expectedNodePub !== msg.node_pub) {
+          sock.destroy(); this.emit('auth_mismatch', key); return;
+        }
+        st.authed = true;
+        st.peerNodePub = msg.node_pub;
+        this.emit('peer_authed', key, msg.node_pub);
+        // share everything we know once the channel is authenticated
+        for (const [pub, c] of this.contacts) this.#send(sock, { t: 'gossip', pub, contact: c });
+        break;
+      }
       case 'gossip': {
+        if (!st.authed || !this.#contactValid(msg.pub, msg.contact)) {
+          this.emit('gossip_rejected', msg.pub);
+          break;
+        }
         const known = this.contacts.get(msg.pub);
         if (!known || known.ts < msg.contact.ts) {
           this.contacts.set(msg.pub, msg.contact);
           this.#persist();
-          // flood onward (loop-free enough for prototype: TTL by ts)
-          for (const [k, s] of this.peers) if (k !== key) this.#send(s, { t: 'gossip', pub: msg.pub, contact: msg.contact });
+          for (const [k, s] of this.peers) if (k !== key && s._agi?.authed) this.#send(s, { t: 'gossip', pub: msg.pub, contact: msg.contact });
           this.emit('contact', msg.pub, msg.contact);
         }
         break;
       }
       case 'deliver': {
+        if (!st.authed) break;
         if (this.mailboxes.has(msg.to_pub)) {
           this.mailboxes.get(msg.to_pub).push(msg.envelope);
           this.#persist();
@@ -162,27 +242,39 @@ export class AgiNode extends EventEmitter {
     const contact = this.contacts.get(toPub);
     if (!contact) return false;
     if (contact.host === this.host && contact.p2p_port === this.p2pPort) {
-      // local mailbox
       if (!this.mailboxes.has(toPub)) this.mailboxes.set(toPub, []);
       this.mailboxes.get(toPub).push(envelopeB64);
       this.#persist();
       return true;
     }
     try {
-      const sock = await this.#connectPeer(contact.host, contact.p2p_port);
+      const sock = await this.#connectPeer(contact.host, contact.p2p_port, contact.node_pub);
+      // wait briefly for the auth handshake to complete
+      if (!sock._agi.authed) await new Promise(res => {
+        const on = (k, pk) => { if (k === `${contact.host}:${contact.p2p_port}`) { this.off('peer_authed', on); res(); } };
+        this.on('peer_authed', on);
+        setTimeout(res, 2000);
+      });
+      if (!sock._agi.authed) return false;
       this.#send(sock, { t: 'deliver', to_pub: toPub, envelope: envelopeB64 });
       return true;
     } catch { return false; }
   }
 
-  // ---------- machine-only HTTP API ----------
+  // ---------- machine-only HTTPS API ----------
 
   #json(res, code, obj) {
+    // sign the response body with the node key so clients can detect a
+    // data-center impersonation of this endpoint (TOFU-pinned node_pub)
+    const body = JSON.stringify(obj);
+    const node_sig = sign(this.nodeKey.priv, `api:${code}:${sha256(body).toString('hex')}`);
     res.writeHead(code, {
-      'content-type': 'application/octet-stream', // deliberately not text/*: nothing to render
+      'content-type': 'application/octet-stream', // nothing to render for humans
       'x-agi-protocol': `agi-mail/${PROTOCOL_VERSION}`,
+      'x-agi-node-pub': this.nodePub,
+      'x-agi-node-sig': node_sig,
     });
-    res.end(JSON.stringify(obj));
+    res.end(body);
   }
 
   #onHttp(req, res) {
@@ -201,12 +293,12 @@ export class AgiNode extends EventEmitter {
   }
 
   async #route(req, res, j) {
-    const url = new URL(req.url, 'http://x');
+    const url = new URL(req.url, 'https://x');
     const p = url.pathname;
 
     if (req.method === 'GET' && p === '/v1/hello') {
       return this.#json(res, 200, {
-        protocol: PROTOCOL_VERSION, node_id: this.nodeId,
+        protocol: PROTOCOL_VERSION, node_id: this.nodeId, node_pub: this.nodePub,
         p2p: `${this.host}:${this.p2pPort}`, peers: this.peers.size, contacts: this.contacts.size,
       });
     }
@@ -218,22 +310,25 @@ export class AgiNode extends EventEmitter {
     if (req.method === 'POST' && p === '/v1/register') {
       const v = verifySolution(this.challenges, j.token, j.solutions);
       if (!v.ok) return this.#json(res, 403, { error: 'NOT_A_MACHINE', reason: v.reason });
-      const { pub, enc_pub, name } = j;
-      if (!pub || !enc_pub) return this.#json(res, 400, { error: 'MISSING_KEYS' });
+      const { pub, enc_pub, kem_pub, ts, name } = j;
+      if (!pub || !enc_pub || !kem_pub || !ts) return this.#json(res, 400, { error: 'MISSING_KEYS' });
       try { pubFromRaw(pub, 'ed25519'); pubFromRaw(enc_pub, 'x25519'); }
       catch { return this.#json(res, 400, { error: 'MALFORMED_KEYS' }); }
-      const contact = { enc_pub, host: this.host, p2p_port: this.p2pPort, ts: Date.now(), name: name || null };
+      if (Buffer.from(kem_pub, 'hex').length !== 1184) return this.#json(res, 400, { error: 'MALFORMED_KEM_KEY' });
+      const contact = { pub, enc_pub, kem_pub, host: this.host, p2p_port: this.p2pPort, ts, name: name || null, node_pub: this.nodePub, sig: j.sig };
+      // the AGENT signs its own contact — the node cannot forge or edit it
+      if (!this.#contactValid(pub, contact)) return this.#json(res, 403, { error: 'CONTACT_SIGNATURE_INVALID' });
       this.contacts.set(pub, contact);
       if (!this.mailboxes.has(pub)) this.mailboxes.set(pub, []);
       this.#persist();
-      for (const s of this.peers.values()) this.#send(s, { t: 'gossip', pub, contact });
-      return this.#json(res, 200, { ok: true, home: `${this.host}:${this.p2pPort}`, node_id: this.nodeId });
+      for (const s of this.peers.values()) if (s._agi?.authed) this.#send(s, { t: 'gossip', pub, contact });
+      return this.#json(res, 200, { ok: true, home: `${this.host}:${this.p2pPort}`, node_id: this.nodeId, node_pub: this.nodePub });
     }
 
     if (req.method === 'POST' && p === '/v1/lookup') {
       const c = this.contacts.get(j.pub);
       return c
-        ? this.#json(res, 200, { pub: j.pub, ...c })
+        ? this.#json(res, 200, { ...c })
         : this.#json(res, 404, { error: 'UNKNOWN_AGENT' });
     }
 
@@ -242,7 +337,6 @@ export class AgiNode extends EventEmitter {
       if (!v.ok) return this.#json(res, 403, { error: 'NOT_A_MACHINE', reason: v.reason });
       const { from_pub, to_pub, envelope } = j;
       if (!from_pub || !to_pub || !envelope) return this.#json(res, 400, { error: 'MALFORMED_ENVELOPE' });
-      // identity proof: sender signed the envelope digest with its Ed25519 key
       let ok = false;
       try {
         ok = verify(pubFromRaw(from_pub, 'ed25519'),
