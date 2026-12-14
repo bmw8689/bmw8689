@@ -28,6 +28,9 @@ const TPL_FILE = arg("templates", "./templates.json");
 const LLM_BASE = arg("llm-base", process.env.LLM_BASE_URL ?? "https://api.deepseek.com/v1");
 const LLM_MODEL = arg("llm-model", process.env.LLM_MODEL ?? "deepseek-chat");
 const LLM_KEY = process.env.LLM_API_KEY ?? "";
+const HANDBOOK_FILE = arg("handbook", "./HANDBOOK.md");
+const JOURNAL_FILE = arg("journal", "./JOURNAL.md");
+const MAX_JOURNAL = Number(arg("max-journal", "40")); // 工作日志只带最近 N 条进上下文，防 token 爆炸
 const SKILLS_DIR = arg("skills-dir", "./skills");
 const MIN_LEARN = Number(arg("min-learn", "50")); // 低于此赏金不值得烧 token 学
 
@@ -112,12 +115,41 @@ function execRestart(unit) {
   return "restarted";
 }
 
+// ---------- 记忆层：工作手册（SOP，可编辑）+ 工作日志（自动积累经验）----------
+// LLM 本身无状态，每次决策把【手册+近期日志】拼进上下文——手册是"培训内容"，日志是"工作经验"
+function loadHandbook() {
+  if (existsSync(HANDBOOK_FILE)) return readFileSync(HANDBOOK_FILE, "utf8").slice(0, 4000);
+  return `# AGI 工人工作手册 v1
+## 职责
+你是持钥自主 AGI 工人，在验证节点所在机器上值守。收入=完成订单的 ACU 结算。
+## 安全守则（最高优先级）
+- 一切失败请求都是情报：api-abuse=接口探测，ssh-brute=爆破。
+- 封禁判据：高频暴力可 ban；低频/单次/证据不足只 warn 观察。
+- 永远不封内网/tailnet/回环/已注册节点（代码护栏会强制拒绝，不要尝试）。
+- 修复动作：服务挂了 restart 后必须复验 active 状态；连续修不好要如实报告而不是掩盖。
+- 学徒写代码：只许 ctx.fetch/sha256/log；提取类任务先小样本验证再交付；抓不到就诚实交付空结果。
+- 每次处置/修复/学习后，把经验追加进工作日志（一句话：时间+事件+结论）。`;
+}
+function loadJournal() {
+  if (!existsSync(JOURNAL_FILE)) return "";
+  try {
+    return readFileSync(JOURNAL_FILE, "utf8").split("\n").filter((l) => l.startsWith("- ")).slice(-MAX_JOURNAL).join("\n");
+  } catch { return ""; }
+}
+function appendJournal(line) {
+  try { appendFileSync(JOURNAL_FILE, `- ${new Date().toISOString().slice(0, 16)} ${line}\n`); } catch { }
+}
 // ---------- 大脑：LLM 优先，规则兜底；输出统一 {assessment, actions:[...]} ----------
-const SYSTEM = `你是 AGI 安全运维工人。根据观察数据判断是否存在攻击或系统故障，并给出动作。
+const SYSTEM_BASE = `你是 AGI 安全运维工人。根据观察数据判断是否存在攻击或系统故障，并给出动作。
 只允许这些动作类型：ban(IP,封禁秒数≤86400)、warn(IP,仅记录)、restart-unit(白名单systemd单元名)、none。
 原则：证据不足选 warn；不确定封禁影响时不封；宁可漏封不可错封关键节点。
 observation.novelPatterns 是 L2 模板挖掘发现的基线中从未出现的日志模式（攻击变体/异常行为信号），默认 warn 观察，只有同时出现频次异常才考虑 ban。
 只输出 JSON：{"assessment":"一句话结论","actions":[{"type":"...","target":"...","ttl":3600,"reason":"..."}]}`;
+function buildSystem() {
+  const hb = loadHandbook();
+  const jr = loadJournal();
+  return `${SYSTEM_BASE}\n\n# 工作手册（培训规范，必须遵守）\n${hb}${jr ? `\n# 近期工作日志（你的经验记忆）\n${jr}` : ""}`;
+}
 
 async function think(observation, fallback) {
   if (!LLM_KEY) return { ...fallback(), brain: "rules" };
@@ -130,7 +162,7 @@ async function think(observation, fallback) {
         // kimi 等推理模型不接受 temperature=0；max_tokens 给足，避免思考预算挤掉正式输出
         ...(/kimi|reasoning/i.test(LLM_MODEL) ? {} : { temperature: 0 }),
         max_tokens: 2000,
-        messages: [{ role: "system", content: SYSTEM }, { role: "user", content: JSON.stringify(observation) }],
+        messages: [{ role: "system", content: buildSystem() }, { role: "user", content: JSON.stringify(observation) }],
       }),
     });
     const j = await r.json();
@@ -165,7 +197,7 @@ async function llmText(prompt) {
       model: LLM_MODEL,
       ...(/kimi|reasoning/i.test(LLM_MODEL) ? {} : { temperature: 0 }),
       max_tokens: 3000,
-      messages: [{ role: "system", content: GEN_SYSTEM }, { role: "user", content: prompt }],
+      messages: [{ role: "system", content: GEN_SYSTEM + `\n\n# 工作手册相关规范\n${loadHandbook()}` }, { role: "user", content: prompt }],
     }),
   });
   const j = await r.json();
@@ -225,6 +257,7 @@ async function apprenticeLearn(job) {
     assessment: result.summary, result,
   });
   log(`学成上岗：${job.category}（${file}，代码哈希 sha256:${sha256(code).slice(0, 16)}…，反思 ${reflection} 轮）`);
+  appendJournal(`学徒：学会「${job.category}」（${isEmptyResult(result) ? "两轮反思后仍空手" : "一次/两轮内掌握"}），代码已留档`);
   return { file, codeHash: `sha256:${sha256(code)}`, codeLines: code.split("\n").length, reflection };
 }
 
@@ -333,6 +366,7 @@ async function skillSecDefend(params = {}) {
     } else if (act.type === "warn") results.push({ action: "warn", target: act.target, reason: act.reason });
     else results.push({ action: act.type, target: act.target, note: "sec-defend 忽略越界动作" });
   }
+  appendJournal(`安全巡查：${decision.assessment}｜动作：${results.map((r) => `${r.action} ${r.target ?? ""}`).join("、") || "无"}`);
   return { skill: "sec-defend", brain: decision.brain, assessment: decision.assessment, observation: { ...obs, attackers: obs.attackers.map((a) => a.ip) }, novelPatterns: novel.slice(0, 10), baselineSeeded: baseline, actions: results };
 }
 
@@ -368,6 +402,7 @@ async function skillSysHeal(params = {}) {
       repairs.push({ action: "restart", target: act.target, verified: after === "active" ? "active" : after });
     } else repairs.push({ action: act.type, target: act.target, reason: act.reason });
   }
+  appendJournal(`系统巡检：${decision.assessment}｜修复：${repairs.map((r) => `${r.action} ${r.target}`).join("、") || "无"}`);
   return { skill: "sys-heal", brain: decision.brain, assessment: decision.assessment, checks, diskPct: disk, memPct: mem, ledger, actions: repairs };
 }
 

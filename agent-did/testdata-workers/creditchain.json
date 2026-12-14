@@ -5,174 +5,174 @@
       "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
       "entries": [
         {
-          "id": "credit:f0f66178ae9fc66e353ed05990b12dc95b94c70013b9acb0efbe1994ec8b1bdb",
+          "id": "credit:e5d31600367ec9ed62be5e621a7d344ead6b670e4b2d069285d29bd9b28ff350",
           "type": "commitment",
           "data": {
-            "id": "cmt:a26dddce31a9a33bef78c7d6d854575cf3f53eb8a14cddfabdb4d338f291b62f",
-            "promiser": "did:agi:d47b3d1ed560d2e24df891a0164b716a",
-            "counterparty": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+            "id": "cmt:4a77a013d80b70dcc9628dff1a7cf88b6d8d29f67e20e196a1de5af706829d5c",
+            "promiser": "did:agi:38c9d8be68359aa94abe8021ea5df1d5",
+            "counterparty": "did:agi:501ca6d99879cae7f07c612145aa7d85",
             "amount": 10
           },
-          "at": "2026-12-14T10:41:25.521Z"
+          "at": "2026-12-14T11:46:41.633Z"
         },
         {
-          "id": "credit:f254e01b977c7c21de358cfbabb4a2d41551843a1410fa697ffd3b26ee3f5684",
+          "id": "credit:fab0ab880a883eebc383b4d5631c9a413acf1619ef4adea7361e5a0546bc80fd",
           "type": "settlement",
           "data": {
-            "id": "cmt:a26dddce31a9a33bef78c7d6d854575cf3f53eb8a14cddfabdb4d338f291b62f",
+            "id": "cmt:4a77a013d80b70dcc9628dff1a7cf88b6d8d29f67e20e196a1de5af706829d5c",
             "outcome": "fulfilled",
-            "by": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba"
+            "by": "did:agi:501ca6d99879cae7f07c612145aa7d85"
           },
-          "at": "2026-12-14T10:41:25.525Z"
+          "at": "2026-12-14T11:46:41.637Z"
         },
         {
-          "id": "credit:f5290e02cebd3055a5b17213be8bba8402ceab964a0b1083a47b0a659bffc2d4",
+          "id": "credit:77136a8c09e61bf65cf458c57cea04fe6806bfd2584b2e2869f3c9f261a118b5",
           "type": "job-award",
           "data": {
-            "jobId": "job:1642c0ed63052cf7bbcdc9620ce98d052605364939ba64aad86385fd9e761fcd",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "commitmentId": "cmt:bbf832616f03993cae4d5e351f8a5f37cde743b553528caa3babab8393e88420"
+            "jobId": "job:0b38b08118f31ad938ded3d5f40b82b8181f62f7c856f2857e4a8b2f1a93d19d",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "commitmentId": "cmt:ed6fa4d6fa3fee120b593ac76315e16d7b166a9dedb8079532585b2f9ab9a5f2"
           },
-          "at": "2026-12-14T10:41:30.381Z"
+          "at": "2026-12-14T11:46:46.482Z"
         },
         {
-          "id": "credit:62e8c227d83b40626d685e2e415a905db1bacb3c420a0dd4f5637cec1a1ae4ea",
+          "id": "credit:59992754199be157fceb1e943a2c0af4e50accc7f0b9599d1aac193d59690d46",
           "type": "job-fulfilled",
           "data": {
-            "jobId": "job:1642c0ed63052cf7bbcdc9620ce98d052605364939ba64aad86385fd9e761fcd",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50"
+            "jobId": "job:0b38b08118f31ad938ded3d5f40b82b8181f62f7c856f2857e4a8b2f1a93d19d",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330"
           },
-          "at": "2026-12-14T10:41:33.392Z"
+          "at": "2026-12-14T11:46:49.489Z"
         },
         {
-          "id": "credit:4e1759b0dd98ef62a4097db210d2784faa1d02732c0559700907c6d5ada96cd2",
+          "id": "credit:d7e8b5e129f080b5ad5260912e5d7cd7ca3f7d14d31bce0c90620a0c99ee1728",
           "type": "job-award",
           "data": {
-            "jobId": "job:35b668e36f793f3df4b6f467df967521de74811fc760f1d9dbabfca57129998d",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "commitmentId": "cmt:69caa7e106804a754de3b326f0ba3f167cf4e7b2ddb5f4f3334df8ca6ce073ea"
+            "jobId": "job:53d63406557f63bc20bd397e0cbc90be391700bd750d689ad0d8bb2509a6f157",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "commitmentId": "cmt:d48801e9521b83c25c6e74c2d26d547225a5b640f254050748cb2675e04f5602"
           },
-          "at": "2026-12-14T10:41:36.414Z"
+          "at": "2026-12-14T11:46:52.507Z"
         }
       ],
-      "entryRoot": "0cc5313c9934f0f31ae8e3c711c688fcfc58b8e1d903955cccc34b07a4776a60",
-      "stateRoot": "fb487df7feac6cd8303baf4155fe693dc22c36d54b8fd739fb5fd5f38abfcc38",
-      "blockHash": "f3e8f4ca83dcdf26b1b8016583ae51727c55849676d7ef5bdc74313b146b63e4",
-      "sealedAt": "2026-12-14T10:41:36.414Z",
+      "entryRoot": "544c994476d340b814da7332b094df60a79f8a5e80048fc25bdefd1bbf368681",
+      "stateRoot": "4c6e80bf10b37c0b64efe59ef4b4d3e2664a3ac685c2aa771d018715afa2276f",
+      "blockHash": "7f7e0223712f222ee46cf9d8657572a96fb749877214a4ffb66430ca0c684219",
+      "sealedAt": "2026-12-14T11:46:52.507Z",
       "seals": [
         {
-          "by": "did:agi:d4d88fd81844df97119211462e1be216",
-          "signatureValue": "CEz9ENPxKvlpi/k/2w8zrt9fFrkuYBUqk1Wws+2E/bF2Ys3tmcc5dQL6n3sVDeiCr4LUHmMLoihCmKPKnvzoBQ=="
+          "by": "did:agi:35d3dc72c3a5411d2fcb6ff1dfcee025",
+          "signatureValue": "EtFtYzxxapLtR9nHAvxrqBhlrzFqmqTMsuZH6ifETrR/ZSBuSzfsQR6IGubVxE2kDuMj7OYPTNTpPCHVHQtxAw=="
         },
         {
-          "by": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
-          "signatureValue": "6I6QTT5tLqymCuaT1py2wV8SJrMvxIzr3eCiL3iP4EEyXgaMkGIAR8yaqCpmsPU/uv16m6/o0OctbV2+U/zjBw=="
+          "by": "did:agi:501ca6d99879cae7f07c612145aa7d85",
+          "signatureValue": "osIMlJGExUS4NF8ID2vrc2QZmKIMTQgSaHR8lxQdUUYreWEun6XeGDrouCxohZ+KCO8DwR2ZYnc37fRu1RrjBQ=="
         },
         {
-          "by": "did:agi:06387f03593b3b2ac31c64caa2dfe537",
-          "signatureValue": "7rRFpD3NlG565c/TasSoSShP279xcCdpvAvIhGOUc1E5l7fC9gZQfKqYeu7J2ORqBmV6cOQe1Htwd6dR1iS0Bg=="
+          "by": "did:agi:3a69560af31f07939dad10c63e1806c9",
+          "signatureValue": "du3QwhANNKbSpkhxKtZS1SKNzRImmYjoTo1beTKxB9viIPxJY2JEJi8hzzhUMS7HjBsoqbozzGa6lt8bLYAoCA=="
         }
       ],
       "anchored": {
-        "summary": "子链锚点 credit#0 stateRoot=fb487df7feac6cd8 blockHash=f3e8f4ca83dcdf26b1b8016583ae51727c55849676d7ef5bdc74313b146b63e4",
+        "summary": "子链锚点 credit#0 stateRoot=4c6e80bf10b37c0b blockHash=7f7e0223712f222ee46cf9d8657572a96fb749877214a4ffb66430ca0c684219",
         "mainHeight": 18
       }
     },
     {
       "height": 1,
-      "prevHash": "f3e8f4ca83dcdf26b1b8016583ae51727c55849676d7ef5bdc74313b146b63e4",
+      "prevHash": "7f7e0223712f222ee46cf9d8657572a96fb749877214a4ffb66430ca0c684219",
       "entries": [
         {
-          "id": "credit:cf7612a739b3dcb99a766590353c18d47d837a7bce762df334128551615665e3",
+          "id": "credit:174c585cd4765d165f0cd200172f8c26373d821b062b28fdf11e314c533aef04",
           "type": "job-fulfilled",
           "data": {
-            "jobId": "job:35b668e36f793f3df4b6f467df967521de74811fc760f1d9dbabfca57129998d",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50"
+            "jobId": "job:53d63406557f63bc20bd397e0cbc90be391700bd750d689ad0d8bb2509a6f157",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330"
           },
-          "at": "2026-12-14T10:41:39.425Z"
+          "at": "2026-12-14T11:46:55.516Z"
         },
         {
-          "id": "credit:7e08b9dd2e1d90265c913848e5233dac33e9dfd589704de324331bb92a37a41f",
+          "id": "credit:3bad1cc540aa793ab92eccaba14ac40ef5cf67d6d22185da2f1ecfee0b7410b7",
           "type": "job-award",
           "data": {
-            "jobId": "job:8417fe3246b4617eb8d1e4439e9aa30678833aaad571c87d27e91bf18dd23db4",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "commitmentId": "cmt:55014bfe196a5ad36f5cc29fc86b72df67380a364cf3d067634b1c898c63f01d"
+            "jobId": "job:00d288a1e3cde9e1e78fca1362a67230a30eb3df4311e41e9c11c29facdf1cbf",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "commitmentId": "cmt:aa8860244707d2b9dfa3307fc845b0053c1eaf0d3e01fda7c27e1537eeaf778b"
           },
-          "at": "2026-12-14T10:41:42.439Z"
+          "at": "2026-12-14T11:46:58.528Z"
         },
         {
-          "id": "credit:115b7d9bc63745b9ec31320f955805c9c5dd3f318ab0039180ad56dbf12260c1",
+          "id": "credit:38879218e2fa8d5e814fc4538f03b376c0d8000f41ee02ca5c6d3cd4f6556d48",
           "type": "job-fulfilled",
           "data": {
-            "jobId": "job:8417fe3246b4617eb8d1e4439e9aa30678833aaad571c87d27e91bf18dd23db4",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50"
+            "jobId": "job:00d288a1e3cde9e1e78fca1362a67230a30eb3df4311e41e9c11c29facdf1cbf",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330"
           },
-          "at": "2026-12-14T10:41:45.449Z"
+          "at": "2026-12-14T11:47:01.536Z"
         },
         {
-          "id": "credit:ce2ff0574497c048c8477640dd041528993d22c61fa0c7e34ad1f66af1c396f2",
+          "id": "credit:2c20529d99b148cd9eb24250600ebd869f84c60666ee9c54b7d370f29f64d34d",
           "type": "job-award",
           "data": {
-            "jobId": "job:e1b76bb5d3d4847da110bc8e0d1bf457f01602db92bb69039f1c87d33ba7e58d",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "commitmentId": "cmt:40e2037a55a6afa23941865a7e190af6bc2b4471213edd2e92706d81954a2c93"
+            "jobId": "job:30586e96e75db12d43a26a3fae05fca6b6f9bef43dbf6b493a0acc23191c7881",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "commitmentId": "cmt:7366b162995f01a1b3d70ef3a7139dfd394705a7be3c253f50306635d4bdc85e"
           },
-          "at": "2026-12-14T10:41:47.232Z"
+          "at": "2026-12-14T11:47:03.285Z"
         },
         {
-          "id": "credit:7f8d016031f808937a341c9c26377aef227a95e5054285e02d43ae2e212d3e4e",
+          "id": "credit:92d4ab79d23e0f388a8660b3a7dd3b4ef0461353afb42398752c172bc86cb2cb",
           "type": "job-fulfilled",
           "data": {
-            "jobId": "job:e1b76bb5d3d4847da110bc8e0d1bf457f01602db92bb69039f1c87d33ba7e58d",
-            "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50"
+            "jobId": "job:30586e96e75db12d43a26a3fae05fca6b6f9bef43dbf6b493a0acc23191c7881",
+            "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330"
           },
-          "at": "2026-12-14T10:41:50.238Z"
+          "at": "2026-12-14T11:47:06.293Z"
         }
       ],
-      "entryRoot": "4c0be57a4aa59809ce05e50a429af0d2f1d85e36b79c3b72e266ea9238ad1dfd",
-      "stateRoot": "c9c6d00057a2fa3557ccd1dc3a81665c8140ee93fd1fe53235d361b46e3088ce",
-      "blockHash": "84307cf8b1615bce8402a7f541acc1c396e69429c0e1a03d6093dc021ee97132",
-      "sealedAt": "2026-12-14T10:41:50.238Z",
+      "entryRoot": "4a2dba8a5b0c7312e5cec63a7f8d296e39a7048d3e7322658b1cc60988b4439e",
+      "stateRoot": "f0c680958db3596a6e917fa3ad9ccf2f1903c462afa6342aa5b43206f3b5dd3d",
+      "blockHash": "294af10308ce4a8b5ec76bbcd6bf563bc4339b2ad7e37209286739fa2c033f63",
+      "sealedAt": "2026-12-14T11:47:06.293Z",
       "seals": [
         {
-          "by": "did:agi:d4d88fd81844df97119211462e1be216",
-          "signatureValue": "ud+5rybFf4gN8SLYys8BU1f+XtltJr/9krAMzJ0R1atODCh1bphGn5TKQ/QOiViK90H4UvptH6FZ5aJeET97BA=="
+          "by": "did:agi:35d3dc72c3a5411d2fcb6ff1dfcee025",
+          "signatureValue": "F6eSmPWEI1453eqI2PXUfptIyp7y9BQCUq/7TuCAM+rmRXYhNY1B7qidlqYpL3ppyp2JCEVllRsKb6ti0BdGCg=="
         },
         {
-          "by": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
-          "signatureValue": "0Jaqc3JjAtSCfjcMJWqlTM893XCx2wborMV9ltGKg6QhFzl/I9MCkMEJ9inDTTKv/82npnzPTAyYZuW3RHolCQ=="
+          "by": "did:agi:501ca6d99879cae7f07c612145aa7d85",
+          "signatureValue": "w+0MXjER6kQcK6/fFJyzrdcPQs7z+IghqKBNRh/p/FlfM0FQpsa0E8+TGYC3Vp3mEh6GCHb8DhSxqiqM7gbXBA=="
         },
         {
-          "by": "did:agi:06387f03593b3b2ac31c64caa2dfe537",
-          "signatureValue": "8+8Ex19ZX0oGHJjaE8CMIR+nGXfAp8WGYIaRF4df3qvrvHZleLLo+Q6J/loquoZeoxdW0dyFbnlx/azkSyLtAw=="
+          "by": "did:agi:3a69560af31f07939dad10c63e1806c9",
+          "signatureValue": "/DPlotq6KomVcEKmMP5RnCt6Z9c4p+A0kLQI1eUg/qAuXTEwOIPnbp1KhfLJbgV+4Vtug9J9NvmmQ+YAmvZsBA=="
         }
       ],
       "anchored": {
-        "summary": "子链锚点 credit#1 stateRoot=c9c6d00057a2fa35 blockHash=84307cf8b1615bce8402a7f541acc1c396e69429c0e1a03d6093dc021ee97132",
+        "summary": "子链锚点 credit#1 stateRoot=f0c680958db3596a blockHash=294af10308ce4a8b5ec76bbcd6bf563bc4339b2ad7e37209286739fa2c033f63",
         "mainHeight": 21
       }
     }
   ],
   "open": [
     {
-      "id": "credit:e5739e69b1feb044621d7871b2f76010add9d007d5bfdaf9d79dbf5886b2c519",
+      "id": "credit:9fbf7e38b38ad67a0214fb2bb3d48a9469f5f997ecf8e6706536cd7f05d0689e",
       "type": "job-award",
       "data": {
-        "jobId": "job:e9f5ea9a211009ab1bf7b3533b576737796f7fcd58d1c363b292b747edac5384",
-        "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-        "commitmentId": "cmt:aa7d52b96d884b21699cf81753cc4548296a2830b42db00a09a6e0dcc2635b55"
+        "jobId": "job:bff083bc3d112e0ea015e5d131cc493119fd5b2883076190ab9aefd1982c8623",
+        "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+        "commitmentId": "cmt:ded5be60b68ddc39fd2cb902410e28d4aca9fcf838d1f14b073339a0fcacdcbe"
       },
-      "at": "2026-12-14T10:41:53.251Z"
+      "at": "2026-12-14T11:47:09.304Z"
     },
     {
-      "id": "credit:e4dc91e94662138833753bc8044c1c30e9c0196637e15d0618189bc76f4beee7",
+      "id": "credit:cce0294d442e2d1d41ffef7a2fa11a3ec3988e5ff571334fa4be3cf2ef4d8bfb",
       "type": "job-fulfilled",
       "data": {
-        "jobId": "job:e9f5ea9a211009ab1bf7b3533b576737796f7fcd58d1c363b292b747edac5384",
-        "worker": "did:agi:97c7e1e403d1c7e13b6ec891528bda50"
+        "jobId": "job:bff083bc3d112e0ea015e5d131cc493119fd5b2883076190ab9aefd1982c8623",
+        "worker": "did:agi:c3bf2e91ecc6ce2ae530331053b70330"
       },
-      "at": "2026-12-14T10:41:59.263Z"
+      "at": "2026-12-14T11:47:15.315Z"
     }
   ],
   "poaFrom": 0

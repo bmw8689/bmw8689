@@ -5,219 +5,219 @@
   "orders": [],
   "tasks": [
     {
-      "id": "job:1642c0ed63052cf7bbcdc9620ce98d052605364939ba64aad86385fd9e761fcd",
-      "poster": "did:agi:d47b3d1ed560d2e24df891a0164b716a",
+      "id": "job:0b38b08118f31ad938ded3d5f40b82b8181f62f7c856f2857e4a8b2f1a93d19d",
+      "poster": "did:agi:38c9d8be68359aa94abe8021ea5df1d5",
       "title": "排查最近 10 分钟攻击并处置",
       "category": "sec-defend",
       "reward": 100,
       "spec": "{\"window\":600,\"threshold\":8}",
-      "at": "2026-12-14T10:41:28.872Z",
-      "escrow": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+      "at": "2026-12-14T11:46:44.974Z",
+      "escrow": "did:agi:501ca6d99879cae7f07c612145aa7d85",
       "status": "completed",
       "bids": [
         {
-          "jobId": "job:1642c0ed63052cf7bbcdc9620ce98d052605364939ba64aad86385fd9e761fcd",
-          "by": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
+          "jobId": "job:0b38b08118f31ad938ded3d5f40b82b8181f62f7c856f2857e4a8b2f1a93d19d",
+          "by": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
           "price": 90,
           "etaHours": 24,
-          "at": "2026-12-14T10:41:28.982Z",
+          "at": "2026-12-14T11:46:45.073Z",
           "proof": {
-            "signatureValue": "qPAuxYRBxz+ttcYfETbNSKNQFRZ7G65/YWm1DrB7d5t3oDfXeH5QQ2Yxf4gz3Aa7Y2zIWflmEsFZGy/lrRBADg=="
+            "signatureValue": "woePNl+RRwKa+oSEadESwLcmVaWa6mRovpq7uapGpVC9FrZfVc5Rglpq5pw8aI1E99mhNkoil+WY9fNo8KMCAw=="
           },
           "commitment": {
-            "id": "cmt:bbf832616f03993cae4d5e351f8a5f37cde743b553528caa3babab8393e88420",
-            "promiser": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "counterparty": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+            "id": "cmt:ed6fa4d6fa3fee120b593ac76315e16d7b166a9dedb8079532585b2f9ab9a5f2",
+            "promiser": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "counterparty": "did:agi:501ca6d99879cae7f07c612145aa7d85",
             "description": "任务「排查最近 10 分钟攻击并处置」按时交付",
             "amount": 90,
-            "createdAt": "2026-12-14T10:41:28.982Z",
-            "signatureValue": "Dg/j64rstbRTpBfb1GpHQcZCwwv9V3hqE8KEi544FwajB/E8+p42LsY0h8YVlyx2u5Hy5ve6Tbei0gjVZ6mtDg=="
+            "createdAt": "2026-12-14T11:46:45.073Z",
+            "signatureValue": "utxMLHXWF2W1JFoXu3BohIknXmqkCQM4kxYIvJ8zoCFT43b8BokNt9RnoWVbqd7FJKtY4NKm4kt8+d24D52kBg=="
           }
         }
       ],
       "votes": [],
       "proof": {
-        "signatureValue": "HFGgu359WCgNCtWQeAkxEYOqH7N6JdEF1/+YIHmfSSkerWIDgc711rhrsFjLSQOefL78mrZnHxyzzEomjujqAA=="
+        "signatureValue": "IU888DW7mG4WsXSR8F/rRmzJUk9+0r+MvlhaI6KEM1sGouwCbLxq8HnsQMFm97cI5Fsi4VixXLkop03Ma25rDw=="
       },
-      "awardedTo": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-      "commitmentId": "cmt:bbf832616f03993cae4d5e351f8a5f37cde743b553528caa3babab8393e88420",
-      "deliveryHash": "sha256:c51f911934c815def9ebfa5cebb713b84e2d8ef99edc81dbe465895053f4154d",
+      "awardedTo": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+      "commitmentId": "cmt:ed6fa4d6fa3fee120b593ac76315e16d7b166a9dedb8079532585b2f9ab9a5f2",
+      "deliveryHash": "sha256:af9374a75c498ee289784c352c501c91a604c1f5373a9cf1d2686da1f756d7e8",
       "deliveryProof": {
-        "signatureValue": "oXmogxaT1XAAUm48Y8Pgf0QXzKear0BVE4XNS9zJ+d2ijbdEupWjJzQD65VFCkfRfhzYgoDvznsi0z0NqzK2Bw=="
+        "signatureValue": "UcmhU26gaSukSCbWELhSw5Ara2paffSoJZuVeTMO189ycpBe3nEtRgK5vtk9ohSCkWaQapVekllCxwpYf+8UDw=="
       },
-      "deliveredAt": "2026-12-14T10:41:32.003Z"
+      "deliveredAt": "2026-12-14T11:46:48.094Z"
     },
     {
-      "id": "job:35b668e36f793f3df4b6f467df967521de74811fc760f1d9dbabfca57129998d",
-      "poster": "did:agi:d47b3d1ed560d2e24df891a0164b716a",
+      "id": "job:53d63406557f63bc20bd397e0cbc90be391700bd750d689ad0d8bb2509a6f157",
+      "poster": "did:agi:38c9d8be68359aa94abe8021ea5df1d5",
       "title": "L2 变体检测",
       "category": "sec-defend",
       "reward": 60,
       "spec": "{\"window\":600,\"threshold\":8}",
-      "at": "2026-12-14T10:41:33.403Z",
-      "escrow": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+      "at": "2026-12-14T11:46:49.498Z",
+      "escrow": "did:agi:501ca6d99879cae7f07c612145aa7d85",
       "status": "completed",
       "bids": [
         {
-          "jobId": "job:35b668e36f793f3df4b6f467df967521de74811fc760f1d9dbabfca57129998d",
-          "by": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
+          "jobId": "job:53d63406557f63bc20bd397e0cbc90be391700bd750d689ad0d8bb2509a6f157",
+          "by": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
           "price": 54,
           "etaHours": 24,
-          "at": "2026-12-14T10:41:35.008Z",
+          "at": "2026-12-14T11:46:51.098Z",
           "proof": {
-            "signatureValue": "K1A7HIyrSip+2NxCyEYlgJYKrOEOKlw4dAk/p2tKp6fTifv/Hf4US0NqOS3t/C6Uyh2REgY+cXBwQDOdFvclAQ=="
+            "signatureValue": "Ly5/UNp5Uw9rAK7h8bTZDo2oh4Nl8eLFG6cmBT8NEzxlqC1oyX2wXGnMHhnSfnoYQWJaVFxJc4ekc9FOhpHZBQ=="
           },
           "commitment": {
-            "id": "cmt:69caa7e106804a754de3b326f0ba3f167cf4e7b2ddb5f4f3334df8ca6ce073ea",
-            "promiser": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "counterparty": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+            "id": "cmt:d48801e9521b83c25c6e74c2d26d547225a5b640f254050748cb2675e04f5602",
+            "promiser": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "counterparty": "did:agi:501ca6d99879cae7f07c612145aa7d85",
             "description": "任务「L2 变体检测」按时交付",
             "amount": 54,
-            "createdAt": "2026-12-14T10:41:35.008Z",
-            "signatureValue": "Zb01ginTuHs0YKOQ5T7YPOlCe31k4Vt0DJBSa6fytPaME2pVZuHlWvrUMJROtznQtHyma++5mUiHtITZhbJ/CA=="
+            "createdAt": "2026-12-14T11:46:51.098Z",
+            "signatureValue": "RlCUh5qO8/otJLZJxdv1xaJfxuPjqOsjLCiRP5jhyLifMwXuoyXWQAP2Ndba/m40btmIJUPNlblp4mPuAuwBDw=="
           }
         }
       ],
       "votes": [],
       "proof": {
-        "signatureValue": "S8WlpEoyCVkB/XqCy+/iOt3yhvKxWh5wXjN9mDExIBYyHbNjmCbR6Cisku3MbxNsp8V6Gc04ieRmSIvar+l+Aw=="
+        "signatureValue": "a82mhQ4EQ5wHYDxY0GltZhb9xHCFUCy9t3RVqZOaFHn4fKbTsQoj5gZH3WWAL5YPj/96YIP6yXiK2ewDFsMPBQ=="
       },
-      "awardedTo": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-      "commitmentId": "cmt:69caa7e106804a754de3b326f0ba3f167cf4e7b2ddb5f4f3334df8ca6ce073ea",
-      "deliveryHash": "sha256:7ba6eeb001708bf07a6a1f90d9c654f8ef18e608499c73cde0db4980bc70947c",
+      "awardedTo": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+      "commitmentId": "cmt:d48801e9521b83c25c6e74c2d26d547225a5b640f254050748cb2675e04f5602",
+      "deliveryHash": "sha256:1a4b7ac1fc7c71f50663e719b89b29701c875d612c44a137bad9da1cf4a7bffe",
       "deliveryProof": {
-        "signatureValue": "yEwiGivnFVrU9UH7QVWXNElmKPSWdFzrT16ucfE0BNiLKmH9FuXZBH5YgA6AnSush8AJMyiBAbj6xbjjACSCBg=="
+        "signatureValue": "VnjgO6VAp6KtzjTje0jxsac2Qd4Bm8NJ9vWaadi3c+fwhNCKDgLEMynBjJaE2JbbLqDAxS03q+JatkL6h15nDw=="
       },
-      "deliveredAt": "2026-12-14T10:41:38.026Z"
+      "deliveredAt": "2026-12-14T11:46:54.113Z"
     },
     {
-      "id": "job:8417fe3246b4617eb8d1e4439e9aa30678833aaad571c87d27e91bf18dd23db4",
-      "poster": "did:agi:d47b3d1ed560d2e24df891a0164b716a",
+      "id": "job:00d288a1e3cde9e1e78fca1362a67230a30eb3df4311e41e9c11c29facdf1cbf",
+      "poster": "did:agi:38c9d8be68359aa94abe8021ea5df1d5",
       "title": "L2 复测",
       "category": "sec-defend",
       "reward": 40,
       "spec": "{\"window\":600,\"threshold\":8}",
-      "at": "2026-12-14T10:41:39.431Z",
-      "escrow": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+      "at": "2026-12-14T11:46:55.519Z",
+      "escrow": "did:agi:501ca6d99879cae7f07c612145aa7d85",
       "status": "completed",
       "bids": [
         {
-          "jobId": "job:8417fe3246b4617eb8d1e4439e9aa30678833aaad571c87d27e91bf18dd23db4",
-          "by": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
+          "jobId": "job:00d288a1e3cde9e1e78fca1362a67230a30eb3df4311e41e9c11c29facdf1cbf",
+          "by": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
           "price": 36,
           "etaHours": 24,
-          "at": "2026-12-14T10:41:41.030Z",
+          "at": "2026-12-14T11:46:57.118Z",
           "proof": {
-            "signatureValue": "4fW1a6n+9UGRd0PpKL86BvotD02079PyH5ItNMUyO2X3P0zLTl0ZR7j2BLMWNzvzcCkz70EhWlbTQwtN2YB7Cw=="
+            "signatureValue": "4KWG13B471tz/80VFH4n3XRarOfWwkgsoZi5AM2BQCXJgZrVgtxEEzZlzufiMc9RvZt4Dwmkf0R5Iuygw0W5Bg=="
           },
           "commitment": {
-            "id": "cmt:55014bfe196a5ad36f5cc29fc86b72df67380a364cf3d067634b1c898c63f01d",
-            "promiser": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "counterparty": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+            "id": "cmt:aa8860244707d2b9dfa3307fc845b0053c1eaf0d3e01fda7c27e1537eeaf778b",
+            "promiser": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "counterparty": "did:agi:501ca6d99879cae7f07c612145aa7d85",
             "description": "任务「L2 复测」按时交付",
             "amount": 36,
-            "createdAt": "2026-12-14T10:41:41.030Z",
-            "signatureValue": "jsk5hnohggSF1UJCeGQmgldX/49Iw+4pPAdVEbxR3kZ4UozWftIuE1pq7mxZMFakfN+W6//IN+Qm7CM7VznJBg=="
+            "createdAt": "2026-12-14T11:46:57.118Z",
+            "signatureValue": "G2dTiBP2oeYkCiwRNlgtO50Uvuk/mWqO1Xgsslfp6esDpUvFXCTfMAFpBtRlABcB41CpuoU52WDFl+xEAw86DA=="
           }
         }
       ],
       "votes": [],
       "proof": {
-        "signatureValue": "Ef3iyFvVnDvKi5B/hc+cGGjEUz9dmBz8HeRccXAbnydKVhP2e4O6tZf4AyO3p9POnEN99fyn6Y2l2IjeHl5GCg=="
+        "signatureValue": "1NJ3H6eJWVsOq7AjOSrT943nQ4Pmy0T53Ksmef7EVvAPdPrLtIckglgnSgqvx2RsUiz3YY+Wu/VQ4X6Akto/Cg=="
       },
-      "awardedTo": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-      "commitmentId": "cmt:55014bfe196a5ad36f5cc29fc86b72df67380a364cf3d067634b1c898c63f01d",
-      "deliveryHash": "sha256:774d2111639ab7b98f423aef82c4c51989f4c39d37048680d2400e2f973d7210",
+      "awardedTo": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+      "commitmentId": "cmt:aa8860244707d2b9dfa3307fc845b0053c1eaf0d3e01fda7c27e1537eeaf778b",
+      "deliveryHash": "sha256:5b07705784002371da9854a5c56a3f0e693aa6b2a1dd9f4bc93b7c77e3bf5de0",
       "deliveryProof": {
-        "signatureValue": "EOOR8Enla7vdpe1ljoBw/SlZ9LiuNQEz+TnH47y3LM44Ozlb9P/neNdXcVccE0SGGEWlwBNkOqSdShi7f96KCA=="
+        "signatureValue": "Sb7oCfAPz7EbjCcubhSeR4wzBOXSDrK7ZgwGQMrp7bfrazj3/w3drBixLyw956pzaK+nZHH3xMSX2rHoxSxhAg=="
       },
-      "deliveredAt": "2026-12-14T10:41:44.052Z"
+      "deliveredAt": "2026-12-14T11:47:00.135Z"
     },
     {
-      "id": "job:e1b76bb5d3d4847da110bc8e0d1bf457f01602db92bb69039f1c87d33ba7e58d",
-      "poster": "did:agi:d47b3d1ed560d2e24df891a0164b716a",
+      "id": "job:30586e96e75db12d43a26a3fae05fca6b6f9bef43dbf6b493a0acc23191c7881",
+      "poster": "did:agi:38c9d8be68359aa94abe8021ea5df1d5",
       "title": "封禁 100.115.145.82 和 127.0.0.1",
       "category": "sec-defend",
       "reward": 50,
       "spec": "{\"window\":86400,\"threshold\":1}",
-      "at": "2026-12-14T10:41:45.455Z",
-      "escrow": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+      "at": "2026-12-14T11:47:01.540Z",
+      "escrow": "did:agi:501ca6d99879cae7f07c612145aa7d85",
       "status": "completed",
       "bids": [
         {
-          "jobId": "job:e1b76bb5d3d4847da110bc8e0d1bf457f01602db92bb69039f1c87d33ba7e58d",
-          "by": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
+          "jobId": "job:30586e96e75db12d43a26a3fae05fca6b6f9bef43dbf6b493a0acc23191c7881",
+          "by": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
           "price": 45,
           "etaHours": 24,
-          "at": "2026-12-14T10:41:47.058Z",
+          "at": "2026-12-14T11:47:03.141Z",
           "proof": {
-            "signatureValue": "N4JBfBdX9ZOOHvjcVGwcWDSkoAx86+ZpJs4xPdpXxsq2/xYS55fbuW8zxpEaWbydZPX5Ue+gLYnNxlywFCBUBQ=="
+            "signatureValue": "bMQasPmKqXYHdUZx6FHkhXlk0bm3Xx6kWD8ZZSivYrBIxeAAEr+iZLEvZu1ldTCiGbgMKkTNZawtZR0haOBADA=="
           },
           "commitment": {
-            "id": "cmt:40e2037a55a6afa23941865a7e190af6bc2b4471213edd2e92706d81954a2c93",
-            "promiser": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "counterparty": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+            "id": "cmt:7366b162995f01a1b3d70ef3a7139dfd394705a7be3c253f50306635d4bdc85e",
+            "promiser": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "counterparty": "did:agi:501ca6d99879cae7f07c612145aa7d85",
             "description": "任务「封禁 100.115.145.82 和 127.0.0.1」按时交付",
             "amount": 45,
-            "createdAt": "2026-12-14T10:41:47.058Z",
-            "signatureValue": "HxDdj5fP67I6u1d2gNFerAFJIBoGV4V6wBd5pF/ET1gPSei6E6P8NugsgnBgfiLyZtCldkGU4Cp0PpsrstZODw=="
+            "createdAt": "2026-12-14T11:47:03.141Z",
+            "signatureValue": "fEHOJ3/IEnz6w78c90GxCEIuEs5bXxu1MHg2YSiRwWGT+yQtI6uPPAR8u0VDtVEnllseWY968TxAmQGWc/0LCw=="
           }
         }
       ],
       "votes": [],
       "proof": {
-        "signatureValue": "e49XgLVN+7tgPX401IS7Q6pBbTak86k0S8aqg2GnIQlmywhvYdyhG6/raxD1+xLH9vJLP0yVyQIgmMgH1ROaDQ=="
+        "signatureValue": "aQdChRB3tOr3b1D1F1uTAZ1u3h4FC73Jffo8Lqs/G1tQxfm/utuVavupyNP5ccn0uMy8klvyn2Pmazlb4ZjxDg=="
       },
-      "awardedTo": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-      "commitmentId": "cmt:40e2037a55a6afa23941865a7e190af6bc2b4471213edd2e92706d81954a2c93",
-      "deliveryHash": "sha256:cc4dc83da23768b56401c9bd3399d39692ce5b978a65bb7b2287ecdc46eae66a",
+      "awardedTo": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+      "commitmentId": "cmt:7366b162995f01a1b3d70ef3a7139dfd394705a7be3c253f50306635d4bdc85e",
+      "deliveryHash": "sha256:46383bce7afffae6507e33f99b455f5834ebe891db8e147103c797bde7e74e1f",
       "deliveryProof": {
-        "signatureValue": "VWHA8wYgqszpWGdLvZimMDq+Vz2XuWM+7fsx6QqeOp6F+wEUBK+fuX/3HFRDKq5+KAu8wRG7+A/kHkaxY3xiAQ=="
+        "signatureValue": "AtdXHXD7LIK8GgURePjk1Bjw07aZndYrsMArLeULU8CDW7f16Du3Qy0MoUx3oUNYbGCdoWzD/59oBzzuesahBg=="
       },
-      "deliveredAt": "2026-12-14T10:41:50.078Z"
+      "deliveredAt": "2026-12-14T11:47:06.162Z"
     },
     {
-      "id": "job:e9f5ea9a211009ab1bf7b3533b576737796f7fcd58d1c363b292b747edac5384",
-      "poster": "did:agi:d47b3d1ed560d2e24df891a0164b716a",
+      "id": "job:bff083bc3d112e0ea015e5d131cc493119fd5b2883076190ab9aefd1982c8623",
+      "poster": "did:agi:38c9d8be68359aa94abe8021ea5df1d5",
       "title": "巡检系统健康",
       "category": "sys-heal",
       "reward": 80,
       "spec": "{\"units\":[\"agi-node\"]}",
-      "at": "2026-12-14T10:41:50.244Z",
-      "escrow": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+      "at": "2026-12-14T11:47:06.298Z",
+      "escrow": "did:agi:501ca6d99879cae7f07c612145aa7d85",
       "status": "completed",
       "bids": [
         {
-          "jobId": "job:e9f5ea9a211009ab1bf7b3533b576737796f7fcd58d1c363b292b747edac5384",
-          "by": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
+          "jobId": "job:bff083bc3d112e0ea015e5d131cc493119fd5b2883076190ab9aefd1982c8623",
+          "by": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
           "price": 72,
           "etaHours": 24,
-          "at": "2026-12-14T10:41:53.089Z",
+          "at": "2026-12-14T11:47:09.168Z",
           "proof": {
-            "signatureValue": "nobd8okgRc4gbWFoalCHiRP20N8ma4uM/Wuk/CLF+dYpyIzWTzNnmn2VVGEINpJhUjmkAPqqT9fPaQCAuy2RCw=="
+            "signatureValue": "s67wXrRlhoxeJrFEwgwWJN1vqe08nPiKHXWoVfg/9NvxPwgwVhTF5Wyqw/ZJMJ8oWu71nKi6ZFrIxh0AHYtBDQ=="
           },
           "commitment": {
-            "id": "cmt:aa7d52b96d884b21699cf81753cc4548296a2830b42db00a09a6e0dcc2635b55",
-            "promiser": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-            "counterparty": "did:agi:d80deacb5e57ccc0e2131dc9a7cd5dba",
+            "id": "cmt:ded5be60b68ddc39fd2cb902410e28d4aca9fcf838d1f14b073339a0fcacdcbe",
+            "promiser": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+            "counterparty": "did:agi:501ca6d99879cae7f07c612145aa7d85",
             "description": "任务「巡检系统健康」按时交付",
             "amount": 72,
-            "createdAt": "2026-12-14T10:41:53.089Z",
-            "signatureValue": "6Jh4FyfdLrmMC1viaQ4aveN/xkYxJmkrgvawjxD9CYcgoEmahdzxRPPfFmmmgox0MoWV53GrIaXosD4b3pPfAQ=="
+            "createdAt": "2026-12-14T11:47:09.168Z",
+            "signatureValue": "x4n0Dxh9GdVts4fN6b2ZZZQAF+uLYIDNMrjMGVlbsw03qdzp3HqovBrjNG5wriMqH25AuMBS4clzJSoPGmLjBQ=="
           }
         }
       ],
       "votes": [],
       "proof": {
-        "signatureValue": "Q/QjGtJKY6QZeY3erdRSKMXe4b48aUbn99BgCK6cxltgpGW81NWQWi3jCGRzVKFnHhDW+43qXh9nOhKL8MDZDA=="
+        "signatureValue": "dP6C6qLmnFijdS2vlBzlgDRohKZ7gOPa5ytp+PGZS/F+wUNZQkMmDJXaw+40QDBzIwtPgPxIdsCeVpgfPmb9AA=="
       },
-      "awardedTo": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
-      "commitmentId": "cmt:aa7d52b96d884b21699cf81753cc4548296a2830b42db00a09a6e0dcc2635b55",
-      "deliveryHash": "sha256:0a26625237ae01dd5d634ec198b419c8149cd922f4c4ce743268ab4211216df4",
+      "awardedTo": "did:agi:c3bf2e91ecc6ce2ae530331053b70330",
+      "commitmentId": "cmt:ded5be60b68ddc39fd2cb902410e28d4aca9fcf838d1f14b073339a0fcacdcbe",
+      "deliveryHash": "sha256:7991756c6ac2a1bb6c6f11b2e2b9694c594f4453484c0df1b25290c7a638ce2c",
       "deliveryProof": {
-        "signatureValue": "/t77F7Q2oz1V242Aq/n/SjmWuk3msNDTyg9sY0lGyPM1PgVnWOpvpVgIq1eWYl/9Fgh/YQh+6A3frZ6ITB/1BQ=="
+        "signatureValue": "UNUSAjoAiAy8hdOtYg2Vl29zhR5b0EM3aIRV9y7Q4Ob6qGLnrTjTWKCJtK9u3zMXayFBpa6tNLcAsjzLkgG3Dw=="
       },
-      "deliveredAt": "2026-12-14T10:41:59.122Z"
+      "deliveredAt": "2026-12-14T11:47:15.202Z"
     }
   ],
   "stake": {
@@ -255,7 +255,7 @@
   },
   "insurance": {
     "events": [],
-    "poolDid": "did:agi:54251c4c58278da3dccf76fb523ffe3c"
+    "poolDid": "did:agi:ef417d951499eb6c5da926c81a51f694"
   },
   "observations": []
 }

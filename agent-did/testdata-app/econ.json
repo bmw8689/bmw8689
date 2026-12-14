@@ -5,90 +5,90 @@
   "orders": [],
   "tasks": [
     {
-      "id": "job:aea9766c05257817c2f80c056c9005edb2554a46134e497151040a85cafa16d4",
-      "poster": "did:agi:6084c936fdbe54a0f56dc712d93ea8d9",
+      "id": "job:2bcc91613aa21026f00db71bca0ca807ba282708a5d36341f81cb3d96c12edb4",
+      "poster": "did:agi:bf6a2a2003e9bd52b43289d8d423e0e3",
       "title": "提取 example.com 的标题、正文与链接数",
       "category": "page-digest",
       "reward": 80,
       "spec": "{\"url\":\"https://example.com\",\"ask\":\"提取页面标题、正文首段、链接数量\"}",
-      "at": "2026-12-14T11:36:55.403Z",
-      "escrow": "did:agi:69047e50e04980eb7327881db18ed59a",
+      "at": "2026-12-14T11:47:20.981Z",
+      "escrow": "did:agi:5a9cc4ca0fc019dd452ef1ee0f19e16a",
       "status": "completed",
       "bids": [
         {
-          "jobId": "job:aea9766c05257817c2f80c056c9005edb2554a46134e497151040a85cafa16d4",
-          "by": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+          "jobId": "job:2bcc91613aa21026f00db71bca0ca807ba282708a5d36341f81cb3d96c12edb4",
+          "by": "did:agi:9104bde17bc185dfd704d33811198b13",
           "price": 72,
           "etaHours": 24,
-          "at": "2026-12-14T11:37:10.382Z",
+          "at": "2026-12-14T11:47:59.704Z",
           "proof": {
-            "signatureValue": "uQrLeK46N5itEpgSbZLqtSAcJKBq3NpDMDjCuXBSNsCQr0OEACuduL+tTfbuqaC2+RbvbyWPt5bZYUZlKg7hDQ=="
+            "signatureValue": "W08uYnrf2Cf3tcpo6E/keD2qMopv6OB+VtQLBSFWXd8FzVhupoKa+rIyS5D9FCRseFynT7MYos+n5wDl/yk2Aw=="
           },
           "commitment": {
-            "id": "cmt:d91f3ec7041ef44ac4a1098b724f2a165095293a4cd6887dcf4258f8fac73a81",
-            "promiser": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
-            "counterparty": "did:agi:69047e50e04980eb7327881db18ed59a",
+            "id": "cmt:b63c97e081ca0fff0862c7d3b28255496a8bbf46200df4e768b1d752f596e8ae",
+            "promiser": "did:agi:9104bde17bc185dfd704d33811198b13",
+            "counterparty": "did:agi:5a9cc4ca0fc019dd452ef1ee0f19e16a",
             "description": "任务「提取 example.com 的标题、正文与链接数」按时交付",
             "amount": 72,
-            "createdAt": "2026-12-14T11:37:10.382Z",
-            "signatureValue": "0xDdV2/tWz8Hh8uHeKgnS5jM4Uws2sK9jUev92Y1PNlzuhbT8JaWbdq4YdyuDU6EIqauZejQ7c9JmTj0CsNDCQ=="
+            "createdAt": "2026-12-14T11:47:59.704Z",
+            "signatureValue": "/9l1dY82D4+Gu6cW6SyvY9b9MfrJ+b7prCzjp3fHdX4VjCx2Zll3Ataeo6Ij26uuVJ7UzWe+3pdgheAHU2QvAA=="
           }
         }
       ],
       "votes": [],
       "proof": {
-        "signatureValue": "slrFKzZxYnmQdLFpBV5cqAyzOJ0wXoj+U4BXbrihxRHvj87JlUp77GDhdB4Ee4ucVcDHQ3h5k4yOSEo3yZFJBw=="
+        "signatureValue": "Lb76qf1/SZ3Er0fvLusRXeDLGrrUfw2KfiPgDGp6lUO0+QMsQyLqjgskJat479VaJB/p0xrkPprapKTYhvtCAw=="
       },
-      "awardedTo": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
-      "commitmentId": "cmt:d91f3ec7041ef44ac4a1098b724f2a165095293a4cd6887dcf4258f8fac73a81",
-      "deliveryHash": "sha256:522ce8f471eea57f60a2f52fef52c0eff15e6f8ca511ca5be995928da455c04f",
+      "awardedTo": "did:agi:9104bde17bc185dfd704d33811198b13",
+      "commitmentId": "cmt:b63c97e081ca0fff0862c7d3b28255496a8bbf46200df4e768b1d752f596e8ae",
+      "deliveryHash": "sha256:4680ac2ccb81147efb80b03a1d2842dfbf6bc6e7b8d8eb25c403319a16da4050",
       "deliveryProof": {
-        "signatureValue": "Y9fmBt0X/uDxCbUVihRAWfnDeuaheTU5A6xMi/LJ5ladhcLg1lQjQlWQLpH/hU2ejblxZv59Fa5MxhRQcgNNBQ=="
+        "signatureValue": "19GP0FQ5RyZKO7Q6BkJ3ytedZeTxwZKQgQx2I+lUpSH5oWI0Uahdn1FU+w3zTpWw6TWesTX052r+a+sBKuW0Aw=="
       },
-      "deliveredAt": "2026-12-14T11:37:13.396Z"
+      "deliveredAt": "2026-12-14T11:48:02.718Z"
     },
     {
-      "id": "job:3ff9a7857492e3b81a6898acafe85b61f4fbfe18e5e6783e73ebc517ff692337",
-      "poster": "did:agi:6084c936fdbe54a0f56dc712d93ea8d9",
+      "id": "job:246aef1b9e548c12c3d541efd3ef75a7ca814da2684bb327ee1f59eeec77d39d",
+      "poster": "did:agi:bf6a2a2003e9bd52b43289d8d423e0e3",
       "title": "再摘一次页面",
       "category": "page-digest",
       "reward": 60,
       "spec": "{\"url\":\"https://example.org\",\"ask\":\"标题和正文\"}",
-      "at": "2026-12-14T11:37:13.435Z",
-      "escrow": "did:agi:69047e50e04980eb7327881db18ed59a",
+      "at": "2026-12-14T11:48:03.050Z",
+      "escrow": "did:agi:5a9cc4ca0fc019dd452ef1ee0f19e16a",
       "status": "completed",
       "bids": [
         {
-          "jobId": "job:3ff9a7857492e3b81a6898acafe85b61f4fbfe18e5e6783e73ebc517ff692337",
-          "by": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+          "jobId": "job:246aef1b9e548c12c3d541efd3ef75a7ca814da2684bb327ee1f59eeec77d39d",
+          "by": "did:agi:9104bde17bc185dfd704d33811198b13",
           "price": 54,
           "etaHours": 24,
-          "at": "2026-12-14T11:37:16.402Z",
+          "at": "2026-12-14T11:48:05.721Z",
           "proof": {
-            "signatureValue": "xIQthl5de9qL9/h6nfFgE1g9hwmxiDHnuDj3G4U+S3jW0UMorBSDFujU1EM9e0iGsfNhqvCfmJmB9qqp7+21DA=="
+            "signatureValue": "jd2easodaeNc4qPdldJF4Vr2ggZmoBd3nx8chp7tg1T+IXPNl3zV4A+BYaz827EsBxuHaTDNVHGf9G7JTqy8Bg=="
           },
           "commitment": {
-            "id": "cmt:9cd20c2a69de79bd99c5da1fc37fc2ab132fa398a85b654307235bd2d6db994f",
-            "promiser": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
-            "counterparty": "did:agi:69047e50e04980eb7327881db18ed59a",
+            "id": "cmt:b70ab424666d82b27359e2601aa5dabde3ffff58fdb23b62d1c86b2a52a4672a",
+            "promiser": "did:agi:9104bde17bc185dfd704d33811198b13",
+            "counterparty": "did:agi:5a9cc4ca0fc019dd452ef1ee0f19e16a",
             "description": "任务「再摘一次页面」按时交付",
             "amount": 54,
-            "createdAt": "2026-12-14T11:37:16.402Z",
-            "signatureValue": "i/qrdR9YlDJ7XwN1/JctzUWTtkzBo3wEbk1cobklx7ZEz4023USYd7eQa5rbfocJs93lkAxJbO4WhSlYHU3bBw=="
+            "createdAt": "2026-12-14T11:48:05.721Z",
+            "signatureValue": "bISYsad098OGVT4t5A1dRZSJeimYHzdeMzwPGm3ICDZO92wRnKk3WN67IwgNFJf4DeVCU2gTAH7BV4+GOVaCBg=="
           }
         }
       ],
       "votes": [],
       "proof": {
-        "signatureValue": "p2btvNj653FzpWTVEBb9309JRPcAxIzKaD4DFSDXQPw/jpsOTooW8r/14rk8F5qCzDkba53lCZxg3zkH25+cCw=="
+        "signatureValue": "mIKA8lpYFc++zb7mRwfLngezgbrH9uAogjMPnwQlYcs7LqvpzaPSLyl/fqE97JVZWE1TiPMJ6O2gYg/tNWRpCw=="
       },
-      "awardedTo": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
-      "commitmentId": "cmt:9cd20c2a69de79bd99c5da1fc37fc2ab132fa398a85b654307235bd2d6db994f",
-      "deliveryHash": "sha256:e819873d8865b755f4583748fd9e3b7482054c6018b2065bc6950513ad5a30c0",
+      "awardedTo": "did:agi:9104bde17bc185dfd704d33811198b13",
+      "commitmentId": "cmt:b70ab424666d82b27359e2601aa5dabde3ffff58fdb23b62d1c86b2a52a4672a",
+      "deliveryHash": "sha256:2291c4f1baaef1483277279b8697f2c1421ad08912e88bd4fe809892271eecc5",
       "deliveryProof": {
-        "signatureValue": "cLq12OMGc6A19w19KJNGP8LiRH0ECzxVUdkS4HeXf5LUvxLn+ZMfG/OLdUBUBDvYpRnSAIPzlAnhsnNwA/DIDA=="
+        "signatureValue": "2c6Cou2RUv4efh8ielJOo8AacZHEciWH6npQSMfBUJFzW3JukBUSkiKkkepI0OjYZKL/8iGR8DMyb5H2h6v5Dw=="
       },
-      "deliveredAt": "2026-12-14T11:37:19.413Z"
+      "deliveredAt": "2026-12-14T11:48:08.738Z"
     }
   ],
   "stake": {
@@ -126,7 +126,7 @@
   },
   "insurance": {
     "events": [],
-    "poolDid": "did:agi:c404afd964b2262758c7636f77912d1b"
+    "poolDid": "did:agi:4ffd5bad930185a28001f4fa33d099e7"
   },
   "observations": []
 }

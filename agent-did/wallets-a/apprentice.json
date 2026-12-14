@@ -1,7 +1,7 @@
 {
   "endpoint": "http://127.0.0.1:8899",
-  "did": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
-  "publicKey": "EN+8bCZqH7ypwrktRk1k1TlMGi9YwwCbGtgUG0Lm0cE=",
-  "privateKey": "MC4CAQAwBQYDK2VwBCIEIFs+zOs40MxueQrtsXKMocgDA5F6ix9h6muzc6Xcpxot",
+  "did": "did:agi:9104bde17bc185dfd704d33811198b13",
+  "publicKey": "rYWBQhF8HVWjRk0Qrcyr8uNR4C78M1K93SYPuUkXSfc=",
+  "privateKey": "MC4CAQAwBQYDK2VwBCIEIOwRgYFLCi4pUoTXWpjv17kZmK2fewww82gW4/w+R4b7",
   "name": "worker-a757cc"
 }

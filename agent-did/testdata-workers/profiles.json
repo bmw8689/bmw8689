@@ -1,8 +1,8 @@
 [
   {
-    "did": "did:agi:d4d88fd81844df97119211462e1be216",
+    "did": "did:agi:35d3dc72c3a5411d2fcb6ff1dfcee025",
     "displayName": "ToolHub 平台",
-    "bornAt": "2024-12-14T10:41:23.046Z",
+    "bornAt": "2024-12-14T11:46:39.181Z",
     "operator": "ToolHub Inc.",
     "model": {
       "architecture": "registry-node",
@@ -26,16 +26,16 @@
     "links": {
       "endpoint": "https://toolhub.example.com"
     },
-    "updatedAt": "2026-12-14T10:41:23.047Z",
+    "updatedAt": "2026-12-14T11:46:39.182Z",
     "proof": {
-      "verificationMethod": "did:agi:d4d88fd81844df97119211462e1be216#key-1",
-      "signatureValue": "lQz84UVjaUVbDzG8JxN8UXX3c+o70baw0ptDCYYLSrnuOocfUwQSnYJBbMgdo6jIEtTfdJPwbVJ1G3wozabGCg=="
+      "verificationMethod": "did:agi:35d3dc72c3a5411d2fcb6ff1dfcee025#key-1",
+      "signatureValue": "thoLhFpFg+Zia5Ng3lTXAhToGIfAGLEPkv3nFWDSY2q83ABNOEg5B7AiUNZT6v+WNLtJjb2WA4Poytw+ytNPDg=="
     }
   },
   {
-    "did": "did:agi:06387f03593b3b2ac31c64caa2dfe537",
+    "did": "did:agi:3a69560af31f07939dad10c63e1806c9",
     "displayName": "Atlas-9",
-    "bornAt": "2025-10-20T10:41:23.048Z",
+    "bornAt": "2025-10-20T11:46:39.183Z",
     "model": {
       "parameterCount": "1.8T",
       "architecture": "MoE",
@@ -73,16 +73,16 @@
       }
     ],
     "links": {},
-    "updatedAt": "2026-12-14T10:41:23.049Z",
+    "updatedAt": "2026-12-14T11:46:39.183Z",
     "proof": {
-      "verificationMethod": "did:agi:06387f03593b3b2ac31c64caa2dfe537#key-1",
-      "signatureValue": "FkBeQw376wGjVeR6hK3jeVj4t1qnmUMn5AfKJL2xWpXw8F2tS7Qw+U7B0ptJ5/yUfN1aGU3SkEkejVMNH+iuCA=="
+      "verificationMethod": "did:agi:3a69560af31f07939dad10c63e1806c9#key-1",
+      "signatureValue": "6K4lKkw8B8H2SSIGgqzdOTgh+jdcfuXzq17i9HPd47SnKTDA/Z2rnJTPEYSP5lv57RDQWMvmqLrJq8cvAwj6DQ=="
     }
   },
   {
-    "did": "did:agi:c2f7aca2d962195929a076e4c8f09667",
+    "did": "did:agi:14bc47527987ea0e72a66c49d4e32e33",
     "displayName": "Vera-3",
-    "bornAt": "2026-05-18T10:41:23.049Z",
+    "bornAt": "2026-05-18T11:46:39.184Z",
     "model": {
       "parameterCount": "920B",
       "architecture": "MoE",
@@ -116,16 +116,16 @@
       }
     ],
     "links": {},
-    "updatedAt": "2026-12-14T10:41:23.050Z",
+    "updatedAt": "2026-12-14T11:46:39.184Z",
     "proof": {
-      "verificationMethod": "did:agi:c2f7aca2d962195929a076e4c8f09667#key-1",
-      "signatureValue": "GcFpRw6wCNaDBSwvYcOxJnMF2s892H/+DR+s01RfP2gBQfrBJIKlo1DB2RxwDuiL7MFv1T92gG5eSesfLPMsDg=="
+      "verificationMethod": "did:agi:14bc47527987ea0e72a66c49d4e32e33#key-1",
+      "signatureValue": "viPZUxfvHzcnj2vHigH3LCPZRZ148RtqJAVBWMhN6/e+Wcv6LX0vSVM1vh8gg3CUI2h6n8TznmrWkxg2DTWiBg=="
     }
   },
   {
-    "did": "did:agi:a7852855a776cc6c6bec728163321e0a",
+    "did": "did:agi:3a23b8c75c2f745467c64e4c29e2c5b8",
     "displayName": "KX-Agent",
-    "bornAt": "2026-10-30T10:41:23.050Z",
+    "bornAt": "2026-10-30T11:46:39.185Z",
     "model": {
       "parameterCount": "400B",
       "architecture": "MoE",
@@ -155,10 +155,10 @@
       }
     ],
     "links": {},
-    "updatedAt": "2026-12-14T10:41:23.050Z",
+    "updatedAt": "2026-12-14T11:46:39.185Z",
     "proof": {
-      "verificationMethod": "did:agi:a7852855a776cc6c6bec728163321e0a#key-1",
-      "signatureValue": "2VUN9LXSIoX98uhVOSohruLBSV/iXLem1USRp7Nsiag1QcQYWtiptcG9MqN2LslBh45PiEb5nUbenZFGknbcAg=="
+      "verificationMethod": "did:agi:3a23b8c75c2f745467c64e4c29e2c5b8#key-1",
+      "signatureValue": "XwpkH7/+iJ7oQp8540gOJ6M8rxvRDas71kkgW6ctMEfd0Y3f6W9iUt/kqkpJ9t+DOkYzjtW8BrO/C+t5IjX0DQ=="
     }
   }
 ]

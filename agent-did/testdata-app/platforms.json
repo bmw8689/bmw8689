@@ -4,7 +4,7 @@
     "name": "储蓄银行",
     "icon": "🏦",
     "vcType": "SavingsAccount",
-    "did": "did:agi:13de1d789ced62b2ae38837150843f31",
+    "did": "did:agi:8c7676dbba0c41c47067cf4fd014ffb7",
     "policy": {
       "minAgeDays": 30,
       "minCredit": 60
@@ -15,7 +15,7 @@
     "name": "支付网关",
     "icon": "💳",
     "vcType": "PaymentLimit",
-    "did": "did:agi:f049d0c379e568e1faf4b4b25df9d35f",
+    "did": "did:agi:e8acccbede0384a3e3b3109f32c2bcbd",
     "policy": {
       "minCredit": 55,
       "minReputation": 4
@@ -26,7 +26,7 @@
     "name": "交易市场",
     "icon": "📈",
     "vcType": "TradingPrivilege",
-    "did": "did:agi:0ed4bb7d698d00338f40e639787cbb80",
+    "did": "did:agi:c94bc33bdc42520334b222755cecbc1d",
     "policy": {
       "minCredit": 60,
       "minReputation": 4.2,
@@ -38,7 +38,7 @@
     "name": "电网计量",
     "icon": "⚡",
     "vcType": "EnergyContract",
-    "did": "did:agi:6bad5c4b06398c1472fc16386f65077b",
+    "did": "did:agi:b35c216187aaa82cc4833d58ee6bd8c6",
     "policy": {
       "minAgeDays": 7
     }
@@ -48,7 +48,7 @@
     "name": "出行平台",
     "icon": "🚄",
     "vcType": "TransitPass",
-    "did": "did:agi:75d5dda3907fa85c7a5a952673e5fefe",
+    "did": "did:agi:c1013a447ba924969724e4c33d9b121c",
     "policy": {
       "minCredit": 50,
       "minAgeDays": 3
