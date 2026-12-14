@@ -1,0 +1,5 @@
+node_modules/
+data/
+*.log
+keystore-*.json
+cli-ks*.json
