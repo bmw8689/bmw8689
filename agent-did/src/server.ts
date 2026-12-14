@@ -43,12 +43,14 @@ const DATA = process.env.DATA_DIR ?? join(process.cwd(), "data");
 mkdirSync(DATA, { recursive: true });
 
 // ---------- 多节点：PEERS 非空即进入多节点模式，本节点独立持钥 ----------
+// OBSERVER=1：观察节点——不持钥、不注册验证身份、不参与封块，只从 peers 同步账本并对外提供只读镜像
 const PEERS = parsePeers();
-const nodeIdentity = PEERS.length ? loadNodeIdentity(DATA, process.env.NODE_NAME) : undefined;
+const OBSERVER = process.env.OBSERVER === "1";
+const nodeIdentity = PEERS.length && !OBSERVER ? loadNodeIdentity(DATA, process.env.NODE_NAME) : undefined;
 // 非创世节点跳过本地引导，全部状态靠 gossip 同步（GENESIS=1 的节点负责发国库等）
-const doBootstrap = !nodeIdentity || process.env.GENESIS === "1";
+const doBootstrap = OBSERVER ? false : !nodeIdentity || process.env.GENESIS === "1";
 const ADVERTISE = process.env.ADVERTISE_URL ?? `http://127.0.0.1:${PORT}`;
-const registry = new Registry(join(DATA, "ledger.json"), nodeIdentity);
+const registry = new Registry(join(DATA, "ledger.json"), nodeIdentity, OBSERVER);
 if (nodeIdentity) {
   registry.onLocalAppend = (entry) => {
     for (const peer of PEERS) fireAndForget(peer + "/api/net/entry", { entry });
@@ -402,10 +404,12 @@ if (nodeIdentity && !registry.getNode(nodeIdentity.did)) {
     endpoint: ADVERTISE,
   });
 }
-if (nodeIdentity) {
-  // 入站可能不通（NAT/容器用户态网络）：启动即把本地全量条目推给各 peer，幂等去重，自愈失联条目
-  for (const e of registry.entriesAfter(new Set()))
-    for (const peer of PEERS) fireAndForget(peer + "/api/net/entry", { entry: e });
+if (nodeIdentity || OBSERVER) {
+  if (nodeIdentity) {
+    // 入站可能不通（NAT/容器用户态网络）：启动即把本地全量条目推给各 peer，幂等去重，自愈失联条目
+    for (const e of registry.entriesAfter(new Set()))
+      for (const peer of PEERS) fireAndForget(peer + "/api/net/entry", { entry: e });
+  }
   const syncOnce = async () => {
     for (const peer of PEERS) {
       // 主链条目追赶
@@ -454,6 +458,9 @@ const onboardCheck = (plat: ServicePlatform, did: string) => {
 
 async function handleApi(req: { method?: string }, url: URL, body: Record<string, unknown>): Promise<unknown> {
   const p = url.pathname;
+  // 观察节点只读：拒绝一切业务写入（网络同步类 POST 除外），防止本地状态被污染、镜像失真
+  if (OBSERVER && req.method === "POST" && !p.startsWith("/api/net/"))
+    throw new Error("观察节点为只读镜像，业务写入请访问验证节点");
   const seg = p.split("/").filter(Boolean); // api / x / y
 
   // 创建 agent
@@ -1585,7 +1592,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   // ---------- 多节点网络 ----------
   if (p === "/api/net/info" && req.method === "GET") {
     return {
-      node: nodeIdentity ? { did: nodeIdentity.did, name: nodeIdentity.name, endpoint: ADVERTISE } : null,
+      node: nodeIdentity ? { did: nodeIdentity.did, name: nodeIdentity.name, endpoint: ADVERTISE } : OBSERVER ? { role: "observer", name: process.env.NODE_NAME ?? "observer" } : null,
       peers: PEERS,
       height: registry.chain.length,
       nodes: registry.nodeList(),
@@ -1593,22 +1600,22 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     };
   }
   if (p === "/api/net/entry" && req.method === "POST") {
-    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    if (!nodeIdentity && !OBSERVER) throw new Error("本节点未启用多节点模式");
     return registry.ingest(body.entry as LedgerEntry);
   }
   if (p === "/api/net/sync" && req.method === "POST") {
-    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    if (!nodeIdentity && !OBSERVER) throw new Error("本节点未启用多节点模式");
     const have = new Set((body.have as string[]) ?? []);
     return { entries: registry.entriesAfter(have), height: registry.chain.length };
   }
   if (p === "/api/net/subentry" && req.method === "POST") {
-    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    if (!nodeIdentity && !OBSERVER) throw new Error("本节点未启用多节点模式");
     const chain = (allChains() as Record<string, SubChain>)[String(body.chainId)];
     if (!chain) return { ok: false, reason: "未知子链" };
     return { ok: chain.addRemote(body.entry as SubEntry) };
   }
   if (p === "/api/net/subsync" && req.method === "POST") {
-    if (!nodeIdentity) throw new Error("本节点未启用多节点模式");
+    if (!nodeIdentity && !OBSERVER) throw new Error("本节点未启用多节点模式");
     const chain = (allChains() as Record<string, SubChain>)[String(body.chainId)];
     if (!chain) return { blocks: [], entries: [] };
     // 已封块追赶：对方链尾之后的成品块（重启/掉线恢复用）
@@ -1677,6 +1684,8 @@ server.listen(PORT, () =>
   console.log(
     nodeIdentity
       ? `多节点验证节点「${nodeIdentity.name}」(${nodeIdentity.did.slice(0, 20)}…) 运行于 http://localhost:${PORT}，peers=${PEERS.join(",")}`
-      : `Agent DID 原型运行于 http://localhost:${PORT}`
+      : OBSERVER
+        ? `只读观察节点运行于 http://localhost:${PORT}，同步源=${PEERS.join(",")}`
+        : `Agent DID 原型运行于 http://localhost:${PORT}`
   )
 );

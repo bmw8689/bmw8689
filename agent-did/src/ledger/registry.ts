@@ -64,12 +64,14 @@ export class Registry {
   private pool: Map<string, LedgerEntry> = new Map(); // eid -> 已接受条目
   private waiting: Map<string, LedgerEntry> = new Map(); // 来源节点尚未注册的条目，稍后重试
   private netNodes: Map<string, { name: string; publicKeyBase64: string; endpoint: string }> = new Map();
+  private multiMode: boolean;
   // 本节点新产生条目时的回调（server 用来即时广播给 peer）
   onLocalAppend?: (entry: LedgerEntry) => void;
 
-  constructor(filePath: string, identity?: NodeIdentity) {
+  constructor(filePath: string, identity?: NodeIdentity, multiMode = false) {
     this.filePath = filePath;
     this.identity = identity;
+    this.multiMode = multiMode;
     if (existsSync(filePath)) {
       try {
         this.blocks = JSON.parse(readFileSync(filePath, "utf8"));
@@ -90,7 +92,7 @@ export class Registry {
   }
 
   get multi(): boolean {
-    return !!this.identity;
+    return !!this.identity || this.multiMode;
   }
 
   private apply(entry: LedgerEntry, _persist: boolean) {
