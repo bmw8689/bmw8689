@@ -1515,7 +1515,11 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
       delegations: { checked: dlChecks.length, allValid: dlChecks.every((d) => d.valid) },
       calib: { checked: calibChecks.length, allValid: calibChecks.every((c) => c.valid) },
       subchains: Object.fromEntries(Object.entries(allChains()).map(([k, ch]) => [k, chainVerify(ch)])),
-      node: nodeIdentity ? { did: nodeIdentity.did, name: nodeIdentity.name, peers: PEERS.length, network: registry.nodeList().length } : null,
+      node: nodeIdentity
+        ? { did: nodeIdentity.did, name: nodeIdentity.name, peers: PEERS.length, network: registry.nodeList().length }
+        : OBSERVER
+          ? { role: "observer", name: process.env.NODE_NAME ?? "observer", peers: PEERS.length, network: registry.nodeList().length }
+          : null,
       validators: { set: validators.length, quorum: Math.ceil((validators.length * 2) / 3) },
     };
   }
