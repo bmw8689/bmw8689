@@ -83,6 +83,90 @@
         "summary": "子链锚点 pay#0 stateRoot=99a5f4cf1b2d1def blockHash=13e66b823a5a5dd2d8ec8d4ae63fd767f248d529a4c91b4269fe9a7947521c47",
         "mainHeight": 17
       }
+    },
+    {
+      "height": 1,
+      "prevHash": "13e66b823a5a5dd2d8ec8d4ae63fd767f248d529a4c91b4269fe9a7947521c47",
+      "entries": [
+        {
+          "id": "pay:325a30d5c693c9147dc151610885ca993c4b45f15647d1d14dccdb6ac55fa51d",
+          "type": "transfer",
+          "data": {
+            "id": "tx:40335306f48e4562d2bbecf7e6b9b0c046eccb0701e979f9c505973fc37a6488",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 1,
+            "memo": "重启后多签1"
+          },
+          "at": "2026-12-14T07:05:43.450Z"
+        },
+        {
+          "id": "pay:91554216748dd5b3e366ca9b9b465934512ab54d01d52a9630d2d2d3ba0bf46f",
+          "type": "transfer",
+          "data": {
+            "id": "tx:7baaad8c915c325c1bfbc438d0e5534b4d53c75d3e7b8f43c0de033327cb72b1",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 2,
+            "memo": "重启后多签2"
+          },
+          "at": "2026-12-14T07:05:44.301Z"
+        },
+        {
+          "id": "pay:68709c9b21d40d7f6d354a331a39fdd5eacbc9b8559a2ad867bf6540ca92bba9",
+          "type": "transfer",
+          "data": {
+            "id": "tx:6552ac4496146ed5e1871140119ccea0d713e6efec624ebee923344bc7c6a492",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 3,
+            "memo": "重启后多签3"
+          },
+          "at": "2026-12-14T07:05:44.913Z"
+        },
+        {
+          "id": "pay:c6658758fef67d6d28bfde394ce80d48986b4fd2ab04b0e9fc9868d2eb8e4908",
+          "type": "transfer",
+          "data": {
+            "id": "tx:9a17bd2fd9b8f66f3bdae1417190864b51c173f2d98cfd9d7746f24d28180e4b",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 4,
+            "memo": "重启后多签4"
+          },
+          "at": "2026-12-14T07:05:46.576Z"
+        },
+        {
+          "id": "pay:0827c6cd05782e3adb6aef21711888bb2a89561cc5ce15d2924ed4a22ceab278",
+          "type": "transfer",
+          "data": {
+            "id": "tx:468af410019d6bf401f100563ce8b7ead37e1f771e452b14df85458d96908ad4",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 5,
+            "memo": "重启后多签5"
+          },
+          "at": "2026-12-14T07:05:47.663Z"
+        }
+      ],
+      "entryRoot": "0bd7d8099c101498ec9f28994fc556ccedad9e87f558a55848fed538acbb8caf",
+      "stateRoot": "823214fa79e8561008e98d29c9546f2f014764fe94cb86a19deb32b978a44dd3",
+      "sealedAt": "2026-12-14T07:05:57.500Z",
+      "blockHash": "d04ba9fb67cd69c610736524332091d8cd3949dd2064df51a8b2a035d94dff8a",
+      "seals": [
+        {
+          "by": "did:agi:81efabd8443598183463d042d92f1774",
+          "signatureValue": "IrchnJsEfjMZvERFuzTgYejH84l3Xl0zsULYZdXAJeFcDcv3ue3S5baK4Xu2SFg8+2Q8eYJsVNxqYzuf3BPHDA=="
+        },
+        {
+          "by": "did:agi:6bc9fa91d4d0f66f8dbcdc9cb14ffeb1",
+          "signatureValue": "YaQQqZvwXSMJEJCSoUrGbNvd2RbBhbbkr2jRGuV4G3SvD8Z502jsw4uXYzJfx+/ovpdvWFpnyTyCC/NcVrDOCw=="
+        }
+      ],
+      "anchored": {
+        "summary": "子链锚点 pay#1 stateRoot=823214fa79e85610 blockHash=d04ba9fb67cd69c610736524332091d8cd3949dd2064df51a8b2a035d94dff8a",
+        "mainHeight": 19
+      }
     }
   ],
   "open": [],

@@ -856,5 +856,37 @@
     },
     "prevHash": "1a985f414b1daff233586ce5e70c7e0f5ecddb3035eb1f616a442ef53707deea",
     "hash": "0e916834ac214abc7a5d63e7ec1201f79db6b2cbef574584f6fd93ee2094064a"
+  },
+  {
+    "height": 19,
+    "timestamp": "2026-12-14T07:06:02.378Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "anchor:pay:1",
+      "kind": "subchain-anchor",
+      "summary": "子链锚点 pay#1 stateRoot=823214fa79e85610 blockHash=96cca322e124017cf1db1986aa9c04b43dbed166589998f2d727f8c9ebae87d1",
+      "eid": "7de6062e973ec4083ff1f7baac691ad70ccc7dbb98109d37ad77efed125a1481",
+      "origin": "did:agi:9b6c88e2ee04f00b90b7572870c4dd94",
+      "ets": "2026-12-14T07:06:02.378Z",
+      "esig": "1D+MUnmm+MOr8MxLVtH+UNcm/HBaD19PVTTP0PwTh9w0Ljzilwo4ewY4IPZAmttkPzE+Nyva16rCT2iOjwddAg=="
+    },
+    "prevHash": "0e916834ac214abc7a5d63e7ec1201f79db6b2cbef574584f6fd93ee2094064a",
+    "hash": "974d35675c7615ff39870963b7b6f8cd1dcf27b6ca2dfef2f57c461b1e4eb88b"
+  },
+  {
+    "height": 20,
+    "timestamp": "2026-12-14T07:06:06.094Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "anchor:pay:1",
+      "kind": "subchain-anchor",
+      "summary": "子链锚点 pay#1 stateRoot=823214fa79e85610 blockHash=d04ba9fb67cd69c610736524332091d8cd3949dd2064df51a8b2a035d94dff8a",
+      "eid": "3833a9a8727fec6ca847b258fe762d2e238398b234b27ca7efa5de2ab6dc8d5e",
+      "origin": "did:agi:81efabd8443598183463d042d92f1774",
+      "ets": "2026-12-14T07:06:06.094Z",
+      "esig": "sIJouTfpe8MGxUERQmTDkAoOxYty1GeM9ozblz7RcXfMErpaOLjmHTAakOgJGOsvviJqkqj2ixMFBP8sTc/yDw=="
+    },
+    "prevHash": "974d35675c7615ff39870963b7b6f8cd1dcf27b6ca2dfef2f57c461b1e4eb88b",
+    "hash": "67a2f4bdcecba456276e05585395cc010f07b7f492722829c3255a24b8e7f64c"
   }
 ]
