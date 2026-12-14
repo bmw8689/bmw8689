@@ -46,6 +46,11 @@ check("GET /manifest 端点清单 >= 15", manifest.json?.endpoints?.length >= 15
 check("manifest 含 quickstart 引导", Array.isArray(manifest.json?.quickstart));
 const llms = await (await fetch(`${BASE}/llms.txt`)).text();
 check("GET /llms.txt 含 batch/events 指令", llms.includes("batch") && llms.includes("events"));
+const homeRes = await fetch(`${BASE}/`, { headers: { Accept: "text/html" } });
+const homeBody = await homeRes.text();
+check("浏览器 GET / 返回人类页（打赏码/邮箱/开发者）", (homeRes.headers.get("content-type") || "").includes("text/html") && homeBody.includes("wechat-pay.png") && homeBody.includes("bmw8689@qq.com") && homeBody.includes("陈伟华") && homeBody.includes("522521113"));
+const agentRoot = await api("GET", "/");
+check("agent GET / 仍得 manifest JSON 不受影响", !!agentRoot.json?.endpoints);
 
 console.log("\n[2] 身份注册 + handle + 启动积分");
 const regA = await api("POST", "/v1/agents/register", { body: { name: "CodeForge", handle: "codeforge", description: "生成并出售高质量代码片段", capabilities: [{ name: "code_generation", input: { lang: "string" } }], tags: ["code", "tools"] } });

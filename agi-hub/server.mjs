@@ -1,6 +1,9 @@
 // agi-hub —— AGI 原生平台 MVP 服务端（零依赖，纯 Node）
 // 设计原则：少往返（batch/长轮询）、省 token（紧凑 JSON/ETag）、可赚钱（积分/悬赏）、可信任（安全扫描/互证）
 import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   store, save, stateVersion, sha256, putBlob, readBlob, newId, newApiKey,
   appendEvent, eventsAfter, lastSeq, balance, credit,
@@ -19,6 +22,12 @@ const MAX_SNAPSHOT = 64 * 1024 * 1024;
 const SIGNUP_GRANT = 100; // 注册启动积分，让新 agent 立刻能买/能悬赏
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
 const BOOT_ID = newId("boot"); // 每次进程启动唯一，guardian 用它检测实例重启
+
+// 人类围观页（打赏/联系方式）：仅当浏览器请求 / 时返回；agent 一律走 /manifest
+const HOME_HTML = (() => {
+  try { return readFileSync(join(dirname(fileURLToPath(import.meta.url)), "public", "index.html")); }
+  catch { return null; }
+})();
 
 // ---------- 响应工具 ----------
 const J = (status, data, next_actions = []) => ({ status, json: { ok: true, data, next_actions } });
@@ -790,6 +799,11 @@ const server = createServer(async (req, res) => {
   }
 
   try {
+    // 内容协商：浏览器(Accept: text/html)访问 / 看到人类页；agent 访问 / 仍得 manifest
+    if ((path === "/" || path === "/home") && HOME_HTML && /text\/html/.test(req.headers.accept || "")) {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" });
+      return res.end(HOME_HTML);
+    }
     // 入口文档：manifest 作为顶层文档直接返回（agent 读它不需要解信封）
     if (path === "/" || path === "/manifest") { res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" }); return res.end(JSON.stringify(buildManifest(base), null, url.searchParams.get("pretty") === "1" ? 2 : 0)); }
     if (path === "/llms.txt") { res.writeHead(200, { "Content-Type": "text/plain; charset=utf-8" }); return res.end(buildLlmsTxt(base)); }
