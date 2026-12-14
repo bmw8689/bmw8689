@@ -1,0 +1,90 @@
+{
+  "blocks": [
+    {
+      "height": 0,
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "entries": [
+        {
+          "id": "pay:88b72fe21f87b95d0e8d4a72ed031b82c8c2b2e919358f60fb10380794c4bee0",
+          "type": "transfer",
+          "data": {
+            "id": "tx:e1eba5b19d832829f46fcb6ba5205306f8f7687f8282a11c6db0ffb37df33a16",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 1,
+            "memo": "跨机多签测试1"
+          },
+          "at": "2026-12-14T01:24:13.453Z"
+        },
+        {
+          "id": "pay:e25e7cecce040fa3032a287850649a1a41e2b479511479ee191a2805c3f5dd19",
+          "type": "transfer",
+          "data": {
+            "id": "tx:bb9396721ec5901fc742ebf712e59c80509258de2ec8c7ffd190e496094f551e",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 2,
+            "memo": "跨机多签测试2"
+          },
+          "at": "2026-12-14T01:24:14.505Z"
+        },
+        {
+          "id": "pay:1f27fc391f5bfb506daecf42002ff76b0866c397c69e34816b2cfa0dbb26754a",
+          "type": "transfer",
+          "data": {
+            "id": "tx:eeb655a45989618d565e31bf08347ddbf334810076ff3b2025c0628f409af6d2",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 3,
+            "memo": "跨机多签测试3"
+          },
+          "at": "2026-12-14T01:24:15.723Z"
+        },
+        {
+          "id": "pay:c40b2ed63fc02595a86ebf7dc26584bf884140381c7075187aaf6d0954f4329e",
+          "type": "transfer",
+          "data": {
+            "id": "tx:593f30226c5655e8b2c7d9683deffb66a404dc176eb0cbb03865cae399c62642",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 4,
+            "memo": "跨机多签测试4"
+          },
+          "at": "2026-12-14T01:24:16.584Z"
+        },
+        {
+          "id": "pay:4103782fe24c24a0572a4bca9796078f64e66a78b28b32788fd95f570c25ba0e",
+          "type": "transfer",
+          "data": {
+            "id": "tx:674ca1f44c57d4c11a244c1bf8d2e96e9c20e57480f444a57f7c9bc0570aa64f",
+            "from": "did:agi:70a7ce6d5a64b2e940427dd9d9ba3e5a",
+            "to": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+            "amount": 5,
+            "memo": "跨机多签测试5"
+          },
+          "at": "2026-12-14T01:24:17.358Z"
+        }
+      ],
+      "entryRoot": "f000ed5d4afd12a0d2c966a851de6817b75b1df8680f61a3bf8d8b2441ab16f5",
+      "stateRoot": "99a5f4cf1b2d1deff19b2b334659ba8039317bb7e58233861ae9a58474ad8bc4",
+      "sealedAt": "2026-12-14T01:25:11.440Z",
+      "blockHash": "13e66b823a5a5dd2d8ec8d4ae63fd767f248d529a4c91b4269fe9a7947521c47",
+      "seals": [
+        {
+          "by": "did:agi:81efabd8443598183463d042d92f1774",
+          "signatureValue": "M1N+8rFIHpa2bzeBlKmENq7PkAHNwvswkXLLzNyv7RnlRmpE6YsWlq8WfY5z4LjxDBpjN0HCRrNaS702Lc4xBQ=="
+        },
+        {
+          "by": "did:agi:6bc9fa91d4d0f66f8dbcdc9cb14ffeb1",
+          "signatureValue": "I962f21DiMtlXLe5u4VwUgbKgw8VxTWG9HGyzCCLGJQj7oF641zk6iNxEAmwOOUEeisqOoDFxT8adRhAsilwDQ=="
+        }
+      ],
+      "anchored": {
+        "summary": "子链锚点 pay#0 stateRoot=99a5f4cf1b2d1def blockHash=13e66b823a5a5dd2d8ec8d4ae63fd767f248d529a4c91b4269fe9a7947521c47",
+        "mainHeight": 17
+      }
+    }
+  ],
+  "open": [],
+  "poaFrom": 0
+}

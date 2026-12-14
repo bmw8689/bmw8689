@@ -403,6 +403,9 @@ if (nodeIdentity && !registry.getNode(nodeIdentity.did)) {
   });
 }
 if (nodeIdentity) {
+  // 入站可能不通（NAT/容器用户态网络）：启动即把本地全量条目推给各 peer，幂等去重，自愈失联条目
+  for (const e of registry.entriesAfter(new Set()))
+    for (const peer of PEERS) fireAndForget(peer + "/api/net/entry", { entry: e });
   const syncOnce = async () => {
     for (const peer of PEERS) {
       // 主链条目追赶
@@ -423,7 +426,12 @@ if (nodeIdentity) {
     // 追赶后补封：开放条目满批但还没封（多签曾不足 / 刚同步到）
     for (const chain of Object.values(allChains())) maybeSeal(chain);
   };
-  setInterval(() => void syncOnce().catch(() => {}), 2000);
+  let syncing = false;
+  setInterval(() => {
+    if (syncing) return;
+    syncing = true;
+    void syncOnce().catch(() => {}).finally(() => { syncing = false; });
+  }, 2000);
 }
 
 const hasAccount = (did: string, vcType: string) =>
