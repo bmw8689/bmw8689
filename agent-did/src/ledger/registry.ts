@@ -235,7 +235,10 @@ export class Registry {
   }
 
   nodeList(): { did: string; name: string; publicKeyBase64: string; endpoint: string }[] {
-    return [...this.netNodes.entries()].map(([did, n]) => ({ did, ...n }));
+    // 必须确定性排序：各节点注册顺序不同会导致轮值提议者不一致而分叉
+    return [...this.netNodes.entries()]
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+      .map(([did, n]) => ({ did, ...n }));
   }
 
   getNode(did: string) {

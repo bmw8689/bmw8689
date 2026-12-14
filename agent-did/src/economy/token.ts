@@ -41,6 +41,7 @@ const pubKey = (registry: Registry, did: string): string | null => {
   if (!doc || registry.isDidRevoked(did)) return null;
   return doc.verificationMethod[0].publicKeyBase64;
 };
+export { pubKey as pubKeyOf };
 
 export function transfer(
   s: TokenState,

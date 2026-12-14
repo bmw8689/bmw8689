@@ -24,7 +24,7 @@ import { createDisclosure, verifyDisclosure } from "./vc/disclosure.js";
 import { transfer as acuTransfer, proposeMint, approveMint, burn as acuBurn, balance as acuBalance, transferPreSigned, type TokenState } from "./economy/token.js";
 import { deposit as bankDeposit, settleDeposit, borrow, repay, declareDefault, type Deposit, type Loan } from "./economy/bank.js";
 import { createListing, placeOrder, markDelivered, releaseOrder, disputeOrder, arbitrate, verifyListing, type Listing, type Order } from "./economy/market.js";
-import { createJob, bid as jobBid, awardJob, deliverJob, settleJob, disputeJob, arbitrateJob, type Job } from "./economy/jobs.js";
+import { createJob, bid as jobBid, awardJob, deliverJob, settleJob, disputeJob, arbitrateJob, createJobExternal, bidExternal, awardExternal, deliverExternal, type Job } from "./economy/jobs.js";
 import { stake as stakePut, requestUnstake, claimUnstake, slash, type StakeState } from "./economy/stake.js";
 import { openStream, closeStream, type Stream } from "./economy/stream.js";
 import { joinOracle, reportPrice, publish as oraclePublish, defaultFeeds, type OracleState } from "./economy/oracle.js";
@@ -296,12 +296,15 @@ async function sealRound(chain: SubChain): Promise<{ sealed: boolean; reason?: s
     for (const n of nodes) {
       if (n.did === nodeIdentity.did) continue;
       try {
-        const r = await postJson(n.endpoint + "/api/net/seal-approve", { chainId: chain.id, block: candidate });
-        if (r && r.ok && r.signatureValue && r.by) seals.push({ by: r.by, signatureValue: r.signatureValue });
-      } catch { /* 节点掉线：不等它，凑够法定人数继续 */ }
+        const r = await postJson(n.endpoint + "/api/net/seal-approve", { chainId: chain.id, proposer: nodeIdentity.did, block: candidate }, 15000);
+        if (r && r.ok && r.signatureValue && r.by && !seals.some((s) => s.by === r.by)) seals.push({ by: r.by, signatureValue: r.signatureValue });
+        for (const extra of (r?.relaySeals ?? []) as { by: string; signatureValue: string }[])
+          if (!seals.some((s) => s.by === extra.by)) seals.push(extra);
+        if (!r || !r.ok) console.log(`[seal:${chain.id}] ${n.name ?? n.did.slice(0, 16)} 拒签: ${r?.reason ?? "无响应"}`);
+      } catch (e) { console.log(`[seal:${chain.id}] ${n.endpoint} 请求失败: ${(e as Error).message}`); }
     }
     const quorum = Math.ceil((nodes.length * 2) / 3);
-    if (seals.length < quorum) return { sealed: false, reason: `多签 ${seals.length}/${quorum} 不足，稍后重试` };
+    if (seals.length < quorum) { console.log(`[seal:${chain.id}] 多签 ${seals.length}/${quorum} 不足（nodes=${nodes.length}，open=${chain.open.length}）`); return { sealed: false, reason: `多签 ${seals.length}/${quorum} 不足，稍后重试` }; }
     if (chain.blocks.length !== candidate.height) return { sealed: false, reason: "该高度已被他节点抢先封块" };
     const block = chain.finalize(candidate, seals, registry);
     for (const n of nodes)
@@ -348,6 +351,8 @@ const getAgent = (did: string): AgentIdentity => {
   if (!a) throw new Error("密钥不在钱包中，无法签名");
   return a;
 };
+// 外部持钥身份：服务器无私钥，仅凭链上公钥验签客户端提交的签名体
+const isExternal = (did: string): boolean => !agents.has(did) && !!registry.resolve(did);
 
 if (doBootstrap && !token.custodians.length) {
   const bank = createAgent({ agentName: "AGI 结算银行", modelFamily: "treasury-node", operator: "AGI 网络共建体", capabilities: ["custody", "settlement", "lending"], bornDaysAgo: 120 });
@@ -1200,7 +1205,18 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   // ---------- 任务市场 / 质押 / 流式支付 ----------
   if (p === "/api/jobs/create" && req.method === "POST") {
     const did = String(body.did);
-    const j = createJob(token, registry, getAgent(bankDid()), getAgent(did), { title: String(body.title), category: String(body.category ?? "general"), reward: Number(body.reward), spec: String(body.spec ?? "") }, { minCredit: 55 }, creditOf(did).score);
+    const credit = creditOf(did).score;
+    let j: Job;
+    if (isExternal(did)) {
+      if (!body.job || !body.tx) throw new Error("外部持钥发单需本地签署 job 与托管转账 tx（服务器无你的私钥）");
+      const jb = body.job as Record<string, unknown>, tx = body.tx as Record<string, unknown>;
+      j = createJobExternal(token, registry, getAgent(bankDid()), did, {
+        job: { id: String(jb.id), title: String(jb.title), category: String(jb.category ?? "general"), reward: Number(jb.reward), spec: String(jb.spec ?? ""), at: String(jb.at), signatureValue: String(jb.signatureValue) },
+        tx: { id: String(tx.id), at: String(tx.at), signatureValue: String(tx.signatureValue) },
+      }, econ.tasks.map((x) => x.id), token.transfers.map((x) => x.id), { minCredit: 55 }, credit);
+    } else {
+      j = createJob(token, registry, getAgent(bankDid()), getAgent(did), { title: String(body.title), category: String(body.category ?? "general"), reward: Number(body.reward), spec: String(body.spec ?? "") }, { minCredit: 55 }, credit);
+    }
     econ.tasks.push(j);
     saveToken(); saveEcon();
     payEntry("job-create", { id: j.id, poster: j.poster, reward: j.reward, title: j.title });
@@ -1210,7 +1226,9 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const j = econ.tasks.find((x) => x.id === String(body.jobId));
     if (!j) throw new Error("任务不存在");
     const did = String(body.did);
-    jobBid(j, registry, getAgent(did), Number(body.price), Number(body.etaHours ?? 24), creditOf(did).score, 50);
+    if (isExternal(did))
+      bidExternal(j, registry, { jobId: String(body.jobId), by: did, price: Number(body.price), etaHours: Number(body.etaHours ?? 24), at: String(body.at), signatureValue: String(body.signatureValue) }, creditOf(did).score, 50);
+    else jobBid(j, registry, getAgent(did), Number(body.price), Number(body.etaHours ?? 24), creditOf(did).score, 50);
     saveEcon();
     payEntry("job-bid", { jobId: j.id, by: did, price: Number(body.price) });
     return j;
@@ -1218,7 +1236,15 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/jobs/award" && req.method === "POST") {
     const j = econ.tasks.find((x) => x.id === String(body.jobId));
     if (!j) throw new Error("任务不存在");
-    awardJob(registry, getAgent(bankDid()), j, getAgent(String(body.did)), getAgent(String(body.workerDid)), commitments);
+    const posterActor = (agents.get(String(body.did)) ?? { did: String(body.did) }) as AgentIdentity;
+    const workerDid = String(body.workerDid);
+    if (isExternal(workerDid)) {
+      if (!body.commitment) throw new Error("外部持钥 worker 定标须提交其本地签署的履约承诺 commitment");
+      const c = body.commitment as Record<string, unknown>;
+      awardExternal(registry, getAgent(bankDid()), j, String(body.did), workerDid, { id: String(c.id), description: String(c.description), amount: Number(c.amount), createdAt: String(c.createdAt), signatureValue: String(c.signatureValue) }, commitments);
+    } else {
+      awardJob(registry, getAgent(bankDid()), j, posterActor, getAgent(workerDid), commitments);
+    }
     saveEcon(); saveCmt();
     creditEntry("job-award", { jobId: j.id, worker: j.awardedTo, commitmentId: j.commitmentId });
     return j;
@@ -1226,7 +1252,9 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/jobs/deliver" && req.method === "POST") {
     const j = econ.tasks.find((x) => x.id === String(body.jobId));
     if (!j) throw new Error("任务不存在");
-    deliverJob(j, registry, getAgent(String(body.did)), String(body.hash));
+    const did = String(body.did);
+    if (isExternal(did)) deliverExternal(j, registry, did, { hash: String(body.hash), signatureValue: String(body.signatureValue) });
+    else deliverJob(j, registry, getAgent(did), String(body.hash));
     saveEcon();
     payEntry("job-deliver", { jobId: j.id, hash: String(body.hash).slice(0, 16) });
     return j;
@@ -1234,7 +1262,7 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   if (p === "/api/jobs/settle" && req.method === "POST") {
     const j = econ.tasks.find((x) => x.id === String(body.jobId));
     if (!j) throw new Error("任务不存在");
-    settleJob(token, registry, getAgent(bankDid()), j, getAgent(String(body.did)), commitments);
+    settleJob(token, registry, getAgent(bankDid()), j, (agents.get(String(body.did)) ?? { did: String(body.did) }) as AgentIdentity, commitments);
     saveToken(); saveEcon(); saveCmt();
     payEntry("job-completed", { jobId: j.id, worker: j.awardedTo, reward: j.reward });
     creditEntry("job-fulfilled", { jobId: j.id, worker: j.awardedTo });
@@ -1491,7 +1519,11 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
   }
 
   if (p === "/api/public/economy" && req.method === "GET") {
-    return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders, tasks: econ.tasks, stake: econ.stake, streams: econ.streams, oracle: econ.oracle, insurance: { ...econ.insurance, poolBalance: acuBalance(token, poolDid()) }, observations: econ.observations, validators };
+    return { supply: token.supply, minted: token.minted, inflationCap: params.acuInflationCap, bank: bankDid(), custodians: token.custodians, threshold: token.threshold, mints: token.mints, transfers: token.transfers, listings: econ.listings, orders: econ.orders, tasks: econ.tasks, stake: econ.stake, streams: econ.streams, oracle: econ.oracle, insurance: { ...econ.insurance, poolBalance: acuBalance(token, poolDid()) }, observations: econ.observations, validators };
+  }
+  if (p === "/api/public/balance" && req.method === "GET") {
+    const did = decodeURIComponent(url.searchParams.get("did") ?? "");
+    return { did, balance: acuBalance(token, did) };
   }
 
   if (p === "/api/public/audit" && req.method === "GET") {
@@ -1636,7 +1668,31 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const block = body.block as SubBlock;
     const bad = chain.validateCandidate(block);
     if (bad) return { ok: false, reason: bad };
-    return { ok: true, by: nodeIdentity.did, signatureValue: signBytes(block.blockHash, nodeIdentity.privateKey) };
+    // 轮值提议者强制：分叉根因是各节点 nodeList 顺序不一致导致多头封块。
+    // 指定提议者（按 DID 排序）之外的提案，仅当指定者联系不上（掉线补位）才签。
+    const nodes = registry.nodeList();
+    const designated = nodes.length ? nodes[block.height % nodes.length].did : null;
+    const proposer = body.proposer ? String(body.proposer) : null;
+    if (proposer && designated && proposer !== designated) {
+      const d = nodes.find((n) => n.did === designated)!;
+      let designatedAlive = true;
+      try { await postJson(d.endpoint + "/api/net/info", {}, 1500); } catch { designatedAlive = false; }
+      if (designatedAlive) return { ok: false, reason: `高度 ${block.height} 的轮值提议者是 ${d.name ?? designated.slice(0, 16)}，补位提案被拒` };
+    }
+    const sig = { by: nodeIdentity.did, signatureValue: signBytes(block.blockHash, nodeIdentity.privateKey) };
+    // 单向可达网络中继：把签核请求转发给本节点够得着、且尚未见过的节点，签名随响应回传
+    const via = (Array.isArray(body.via) ? body.via.map(String) : []) as string[];
+    const relaySeals: { by: string; signatureValue: string }[] = [];
+    for (const n of nodes) {
+      if (n.did === nodeIdentity.did || n.did === proposer || via.includes(n.did)) continue;
+      try {
+        const rr = await postJson(n.endpoint + "/api/net/seal-approve", { chainId: String(body.chainId), proposer: proposer ?? nodeIdentity.did, block, via: [...via, nodeIdentity.did] }, 8000);
+        if (rr && rr.ok && rr.signatureValue && rr.by) relaySeals.push({ by: rr.by, signatureValue: rr.signatureValue });
+        for (const x of (rr?.relaySeals ?? []) as typeof relaySeals)
+          if (!relaySeals.some((s) => s.by === x.by)) relaySeals.push(x);
+      } catch { /* 对端不可达 */ }
+    }
+    return { ok: true, ...sig, relaySeals };
   }
   // 成品块广播：验多签法定人数才接受；接受后转发其余节点
   if (p === "/api/net/block" && req.method === "POST") {
@@ -1644,9 +1700,11 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
     const chain = (allChains() as Record<string, SubChain>)[String(body.chainId)];
     if (!chain) return { ok: false, reason: "未知子链" };
     const r = chain.acceptRemoteBlock(body.block as SubBlock, nodeKeys());
-    if (r.ok)
+    if (r.ok) {
+      const seen = new Set<string>([nodeIdentity.did, ...(Array.isArray(body.via) ? body.via.map(String) : [])]);
       for (const n of registry.nodeList())
-        if (n.did !== nodeIdentity.did) fireAndForget(n.endpoint + "/api/net/block", { chainId: chain.id, block: body.block });
+        if (!seen.has(n.did)) fireAndForget(n.endpoint + "/api/net/block", { chainId: chain.id, block: body.block, via: [...seen, nodeIdentity.did] });
+    }
     return r;
   }
 
