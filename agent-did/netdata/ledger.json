@@ -805,5 +805,56 @@
     },
     "prevHash": "b160c1867fa1a08e0db7e8b84972d5970150413a525353d0a108eec2ac69d486",
     "hash": "1a985f414b1daff233586ce5e70c7e0f5ecddb3035eb1f616a442ef53707deea"
+  },
+  {
+    "height": 18,
+    "timestamp": "2026-12-14T05:45:33.756Z",
+    "entry": {
+      "type": "anchor",
+      "did": "did:agi:306956fa93a4e832d7bbb7badc3fdd50",
+      "doc": {
+        "@context": "https://www.w3.org/ns/did/v1",
+        "id": "did:agi:306956fa93a4e832d7bbb7badc3fdd50",
+        "alsoKnownAs": [],
+        "controller": [
+          "did:agi:306956fa93a4e832d7bbb7badc3fdd50"
+        ],
+        "verificationMethod": [
+          {
+            "id": "did:agi:306956fa93a4e832d7bbb7badc3fdd50#key-1",
+            "type": "Ed25519VerificationKey2020",
+            "controller": "did:agi:306956fa93a4e832d7bbb7badc3fdd50",
+            "publicKeyBase64": "/jrLsZbmYk0u5qxG+klyJJxKFKnE5P6RjyLBAISL0u4="
+          }
+        ],
+        "authentication": [
+          "did:agi:306956fa93a4e832d7bbb7badc3fdd50#key-1"
+        ],
+        "capabilityInvocation": [
+          "did:agi:306956fa93a4e832d7bbb7badc3fdd50#key-1"
+        ],
+        "service": [
+          {
+            "id": "did:agi:306956fa93a4e832d7bbb7badc3fdd50#a2a",
+            "type": "AgentToAgentEndpoint",
+            "endpoint": "https://localhost:8788"
+          }
+        ],
+        "createdAt": "2026-12-14T05:45:33.752Z",
+        "metadata": {
+          "agentName": "橱窗镜像测试-Agent",
+          "capabilities": [
+            "demo"
+          ]
+        }
+      },
+      "docHash": "8691ec797ea884947089b9ad66b38eeb8a6eb9302cc100837b1ac0b2c618405c",
+      "eid": "aa6fad3c72fc57f15abb245e12f3cad5bc31cc3b29b12adf7a48464b5ff65986",
+      "origin": "did:agi:6bc9fa91d4d0f66f8dbcdc9cb14ffeb1",
+      "ets": "2026-12-14T05:45:33.756Z",
+      "esig": "K8RoX2WC5i8C5RbSyRWUsHlSLHVvvyaHve0QgalWY5nqq+5cQ1ZN4pKvCmvTg7QC7M6I+JUd37JBVMyxDcCKCQ=="
+    },
+    "prevHash": "1a985f414b1daff233586ce5e70c7e0f5ecddb3035eb1f616a442ef53707deea",
+    "hash": "0e916834ac214abc7a5d63e7ec1201f79db6b2cbef574584f6fd93ee2094064a"
   }
 ]
