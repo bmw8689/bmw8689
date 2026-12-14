@@ -708,6 +708,8 @@ async function dispatch(method, path, query, headers, bodyBuf) {
   if (!handler) return E(404, "NOT_FOUND", `${method} ${path}`, "GET /manifest 查看全部可用指令");
 
   const agent = resolveAgent(headers);
+  // "me" 别名：鉴权后任何 :id 位置可直接填 me，agent 无需记忆自己的 id
+  if ((params.id || params.idOrHandle) === "me" && agent) { if (params.id) params.id = agent.agent_id; if (params.idOrHandle) params.idOrHandle = agent.agent_id; }
   const ctx = { method, params, query, headers, bodyBuf, agent };
   return handler(ctx);
 }
@@ -781,7 +783,7 @@ function readBody(req, limit) {
   });
 }
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log(`agi-hub MVP listening on ${PORT}`);
   console.log(`agent entry point: GET /manifest | GET /llms.txt`);
 });
