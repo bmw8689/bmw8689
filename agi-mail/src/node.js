@@ -8,6 +8,7 @@
 //  - The machine API runs over HTTPS and signs responses with the node key.
 //  - No human-facing UI: browser-like requests get HUMAN_DETECTED.
 import https from 'node:https';
+import http from 'node:http';
 import tls from 'node:tls';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,11 +65,12 @@ function ensureCert(dataDir) {
 }
 
 export class AgiNode extends EventEmitter {
-  constructor({ httpPort, p2pPort, host = '127.0.0.1', dataDir, bootPeers = [] }) {
+  constructor({ httpPort, p2pPort, host = '127.0.0.1', dataDir, bootPeers = [], platformMode = false }) {
     super();
     this.host = host;
     this.httpPort = httpPort;
     this.p2pPort = p2pPort;
+    this.platformMode = platformMode; // behind a TLS-terminating gateway: single HTTP port, no overlay
     this.dataDir = dataDir;
     this.bootPeers = bootPeers;
     this.contacts = new Map();   // agentPubHex -> signed contact record
@@ -79,7 +81,7 @@ export class AgiNode extends EventEmitter {
     this.nodeKey = ensureNodeKey(dataDir);
     this.nodePub = this.nodeKey.pub;
     this.nodeId = nodeId(this.nodePub);
-    this.cert = ensureCert(dataDir);
+    this.cert = platformMode ? null : ensureCert(dataDir);
     this.mailFile = path.join(dataDir, 'mailboxes.json');
     this.contactFile = path.join(dataDir, 'contacts.json');
     this.#load();
@@ -104,20 +106,26 @@ export class AgiNode extends EventEmitter {
   }
 
   async start() {
+    if (!this.platformMode) {
+      await new Promise((res, rej) => {
+        this.tcp = tls.createServer({ key: this.cert.key, cert: this.cert.cert }, sock => this.#onPeerSocket(sock));
+        this.tcp.on('error', rej);
+        this.tcp.listen(this.p2pPort, this.host, res);
+      });
+    }
+    const handler = (req, res) => this.#onHttp(req, res);
+    const srvOpts = this.platformMode ? {} : { key: this.cert.key, cert: this.cert.cert };
+    const create = this.platformMode ? http.createServer : https.createServer;
     await new Promise((res, rej) => {
-      this.tcp = tls.createServer({ key: this.cert.key, cert: this.cert.cert }, sock => this.#onPeerSocket(sock));
-      this.tcp.on('error', rej);
-      this.tcp.listen(this.p2pPort, this.host, res);
-    });
-    await new Promise((res, rej) => {
-      this.httpSrv = https.createServer({ key: this.cert.key, cert: this.cert.cert },
-        (req, res) => this.#onHttp(req, res));
+      this.httpSrv = create(srvOpts, handler);
       this.httpSrv.on('error', rej);
-      this.httpSrv.listen(this.httpPort, this.host, res);
+      this.httpSrv.listen(this.httpPort, this.platformMode ? '0.0.0.0' : this.host, res);
     });
-    for (const bp of this.bootPeers) {
-      const [h, p] = bp.split(':');
-      this.#connectPeer(h, Number(p)).catch(() => {});
+    if (!this.platformMode) {
+      for (const bp of this.bootPeers) {
+        const [h, p] = bp.split(':');
+        this.#connectPeer(h, Number(p)).catch(() => {});
+      }
     }
     this.emit('started');
     return this;
@@ -278,6 +286,10 @@ export class AgiNode extends EventEmitter {
   }
 
   #onHttp(req, res) {
+    if (req.method === 'GET' && req.url === '/healthz') { // gateway health probe; carries no data
+      res.writeHead(200, { 'content-type': 'application/octet-stream' });
+      return res.end('ok');
+    }
     const blocked = assertMachineOnly(req);
     if (blocked) return this.#json(res, 403, { error: 'HUMAN_DETECTED', detail: blocked, note: 'this endpoint is for autonomous agents only' });
     if (req.method === 'GET' && !req.url.startsWith('/v1/')) {

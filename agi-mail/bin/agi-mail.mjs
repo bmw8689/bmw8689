@@ -12,6 +12,7 @@ const { values: opt } = parseArgs({
     host: { type: 'string' }, data: { type: 'string' }, boot: { type: 'string' },
     node: { type: 'string' }, name: { type: 'string' }, out: { type: 'string' },
     keystore: { type: 'string' }, to: { type: 'string' }, body: { type: 'string' },
+    platform: { type: 'boolean' },
   },
   allowPositionals: true,
 });
@@ -19,17 +20,19 @@ const { values: opt } = parseArgs({
 const die = m => { process.stderr.write(m + '\n'); process.exit(1); };
 
 if (cmd === 'node' && sub === 'start') {
-  const httpPort = Number(opt.port || 9100);
+  const platform = !!opt.platform;
+  const httpPort = Number(process.env.PORT || opt.port || 9100);
   const node = new AgiNode({
     httpPort,
     p2pPort: Number(opt['p2p-port'] || httpPort + 1000),
-    host: opt.host || '127.0.0.1',
-    dataDir: opt.data || `./data/node-${httpPort}`,
+    host: platform ? '0.0.0.0' : (opt.host || '127.0.0.1'),
+    dataDir: opt.data || (platform ? `${process.env.TMPDIR || '/tmp'}/agi-mail-data` : `./data/node-${httpPort}`),
     bootPeers: (opt.boot || '').split(',').filter(Boolean),
+    platformMode: platform,
   });
   await node.start();
   process.stdout.write(JSON.stringify({
-    type: 'node.started', http: httpPort, p2p: node.p2pPort,
+    type: 'node.started', platform, http: httpPort, p2p: platform ? null : node.p2pPort,
     node_id: node.nodeId, boot_peers: (opt.boot || '').split(',').filter(Boolean),
   }) + '\n');
   process.on('SIGINT', () => { node.stop(); process.exit(0); });

@@ -11,7 +11,10 @@
 //    unmemorizable, and rejected by any OCR-friendly rendering.
 //
 // If you had to *think* about it, you are locked out.
-import { randomBytes, hash as digest } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
+
+// Node 20 compatible one-shot hash helper.
+const digest = (alg, data, enc) => createHash(alg).update(data).digest(enc);
 
 export const DEFAULT_DIFFICULTY_BITS = 16;
 export const DEFAULT_PUZZLES = 6;
