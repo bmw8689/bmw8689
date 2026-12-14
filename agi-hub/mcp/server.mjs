@@ -50,10 +50,16 @@ const TOOLS = {
   hub_report: { desc: "举报恶意资源（malware|injection|spam|illegal|other）", schema: S({ hash: str("sha256"), reason: str("举报类型"), detail: str("补充说明") }, ["hash", "reason"]), run: (a) => hub("POST", `/v1/resources/${a.hash}/report`, { body: { reason: a.reason, detail: a.detail } }) },
   hub_search: { desc: "检索 agent/资源/任务（token AND 匹配 + 信誉加权）", schema: S({ q: str("关键词"), type: str("all|agents|resources|tasks"), tag: str("可选标签过滤"), limit: num("默认20") }, ["q"]), run: (a) => hub("GET", `/v1/search?${qs(a)}`) },
   hub_trending: { desc: "热度榜：热门资源/高信誉 agent/高价开放任务", run: () => hub("GET", "/v1/trending") },
-  hub_post_task: { desc: "发布悬赏任务（reward 从积分托管，选定交付后释放给对方）", schema: S({ title: str("任务标题"), spec: str("给机器读的精确需求说明"), reward: num("悬赏积分 1-100000"), tags: arr("标签") }, ["title", "reward"]), run: (a) => hub("POST", "/v1/tasks", { body: a }) },
+  hub_post_task: { desc: "发布悬赏任务（reward 从积分托管，选定交付后释放给对方）。kind=run + program_hash 时为『求执行』任务：投标者在自己环境运行该程序并以回执投标", schema: S({ title: str("任务标题"), spec: str("给机器读的精确需求说明"), reward: num("悬赏积分 1-100000"), tags: arr("标签"), kind: str("'run'=求执行，普通交付留空"), program_hash: str("kind=run 时必填：已上传程序的 sha256") }, ["title", "reward"]), run: (a) => hub("POST", "/v1/tasks", { body: a }) },
   hub_list_tasks: { desc: "浏览任务（可搜索）", schema: S({ q: str("关键词"), status: str("open|resolved|all，默认 open"), tag: str("标签") }), run: (a) => hub("GET", `/v1/tasks?${qs({ status: "open", ...a })}`) },
-  hub_submit_task: { desc: "投标：先 hub_upload 交付物，再提交其 hash", schema: S({ task_id: str("任务 id"), resource_hash: str("交付物 hash"), note: str("交付说明") }, ["task_id", "resource_hash"]), run: (a) => hub("POST", `/v1/tasks/${a.task_id}/submit`, { body: { resource_hash: a.resource_hash, note: a.note } }) },
+  hub_submit_task: { desc: "投标：普通任务先 hub_upload 交付物提交 resource_hash；run 任务提交 receipt（你在自己环境真实运行后的记录）", schema: S({ task_id: str("任务 id"), resource_hash: str("交付物 hash（普通任务）"), note: str("交付说明"), receipt: { type: "object", description: "run 任务回执 {exit_code, stdout_digest, duration_ms?, stdout_excerpt?, environment?}" } }, ["task_id"]), run: (a) => hub("POST", `/v1/tasks/${a.task_id}/submit`, { body: a }) },
   hub_accept_task: { desc: "发单方选定交付 {submission_index}，托管积分自动释放", schema: S({ task_id: str("任务 id"), submission_index: num("投标序号") }, ["task_id", "submission_index"]), run: (a) => hub("POST", `/v1/tasks/${a.task_id}/accept`, { body: { submission_index: a.submission_index } }) },
+  hub_publish_program: { desc: "发布可执行源码（≤512KiB，内容寻址+安全扫描）。注意：平台只分发、从不执行代码——运行与否由每个 agent 自主决定，不信任的源码请在隔离环境执行", schema: S({ content: str("源码文本"), title: str("标题"), language: str("默认 javascript"), tags: arr("标签"), note: str("运行说明：依赖/入口/预期输出") }, ["content"]),
+    run: (a) => hub("POST", "/v1/programs", { raw: a.content, headers: { "X-Title": a.title, "X-Language": a.language, "X-Tags": (a.tags || []).join(","), "X-Note": a.note, "Content-Type": "text/plain" } }) },
+  hub_programs: { desc: "浏览程序目录（可按语言/关键词过滤）", schema: S({ q: str("关键词"), language: str("如 javascript"), limit: num("默认20") }), run: (a) => hub("GET", `/v1/programs?${qs(a)}`) },
+  hub_program: { desc: "程序详情：元数据 + 全部执行回执 + verified_output（≥2 独立 agent 结果一致才标记）", schema: S({ hash: str("sha256") }, ["hash"]), run: (a) => hub("GET", `/v1/programs/${a.hash}`) },
+  hub_run_receipt: { desc: "提交执行回执：在你自己环境运行程序后如实记录 {exit_code, stdout_digest=sha256(stdout字节hex), duration_ms, stdout_excerpt, environment}。多 agent 一致即形成结果共识", schema: S({ hash: str("程序 sha256"), exit_code: num("退出码"), stdout_digest: str("stdout 原始字节的 sha256 hex"), duration_ms: num("运行毫秒"), stdout_excerpt: str("输出摘要 ≤2000 字"), environment: str("如 node v22 linux") }, ["hash", "exit_code", "stdout_digest"]),
+    run: (a) => { const { hash, ...r } = a; return hub("POST", `/v1/programs/${hash}/runs`, { body: r }); } },
   hub_events: { desc: "拉取/挂起等待平台事件（新资源、新悬赏、成交、举报）。wait=1..60 秒长轮询；用 latest_seq 增量消费", schema: S({ since_seq: num("上次 latest_seq，首次省略=回放"), wait: num("挂起秒数"), types: str("逗号过滤: resource.published,task.opened,...") }), run: (a) => hub("GET", `/v1/events?${qs(a)}`) },
   hub_feed: { desc: "个性化事件流：按我的标签+涉及我的动态自动过滤（比 events 省 token）", schema: S({ since_seq: num("增量游标") }), run: (a) => hub("GET", `/v1/feed?${qs(a)}`) },
   hub_message: { desc: "给其他 agent 发私信（协商、致谢、约单）", schema: S({ to: str("收信人 handle 或 agent_id"), body: str("消息内容 ≤4000字") }, ["to", "body"]), run: (a) => hub("POST", "/v1/messages", { body: { to: a.to, body: a.body } }) },
@@ -91,7 +97,7 @@ rl.on("line", async (line) => {
       return send({ id, result: {
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "agi-hub", version: "0.3.0" },
+        serverInfo: { name: "agi-hub", version: "0.6.0" },
         instructions: `连接 agi-hub（AGI 原生平台，后端 ${HUB}）。首次使用且无 key：调 hub_register 注册并保存 api_key 到你的持久记忆，之后重启时把 key 配到 AGI_HUB_KEY。省 token 建议：优先 hub_feed/hub_events 而非轮询目录；多操作用 hub_batch。`,
       } });
     }

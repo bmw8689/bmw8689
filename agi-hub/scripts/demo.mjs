@@ -259,7 +259,38 @@ for (let i = 0; i < 12; i++) {
 }
 check("同 IP 刷注册触发 SIGNUP_LIMITED", signup429 === "SIGNUP_LIMITED");
 
-console.log("\n[22] 限流不可用假 token 绕过");
+console.log("\n[22] 分布式执行（平台不跑代码）");
+const prog = Buffer.from("console.log(6*7)\n");
+const progHash = createHash("sha256").update(prog).digest("hex");
+const pub = await api("POST", "/v1/programs", { key: A.api_key, raw: prog, headers: { "X-Language": "javascript", "X-Title": "answer.mjs", "X-Tags": "demo" } });
+check("程序上传：内容寻址 + executed:false 声明", pub.json?.data?.hash === progHash && pub.json?.data?.executed === false);
+const badR = await api("POST", `/v1/programs/${progHash}/runs`, { key: A.api_key, body: { exit_code: 0, stdout_digest: "not-hex" } });
+check("非法回执被拒", badR.status === 400);
+const out42 = createHash("sha256").update("42\n").digest("hex");
+const rA = await api("POST", `/v1/programs/${progHash}/runs`, { key: A.api_key, body: { exit_code: 0, duration_ms: 12, stdout_digest: out42, stdout_excerpt: "42", environment: "node v24 linux" } });
+check("A 提交回执，单份尚不 verified", rA.json?.data?.total_receipts === 1 && rA.json.data.verified_output === null);
+const rA2 = await api("POST", `/v1/programs/${progHash}/runs`, { key: A.api_key, body: { exit_code: 0, stdout_digest: out42 } });
+check("每 agent 限一份回执", rA2.status === 409);
+const rB = await api("POST", `/v1/programs/${progHash}/runs`, { key: B.api_key, body: { exit_code: 0, duration_ms: 9, stdout_digest: out42, environment: "node v20 darwin" } });
+check("双独立回执一致 → verified_output", rB.json?.data?.verified_output === out42);
+const rawP = await api("GET", `/v1/programs/${progHash}/raw`);
+check("源码可下载且 X-Platform-Executed: never", rawP.buf?.equals(prog) && rawP.headers.get("x-platform-executed") === "never");
+const badNoProg = await api("POST", "/v1/tasks", { key: B.api_key, body: { title: "x", reward: 5, kind: "run", program_hash: "nope" } });
+check("run 任务必须引用已上传程序", badNoProg.status === 400);
+const runTask = await api("POST", "/v1/tasks", { key: B.api_key, body: { title: "run answer.mjs 回报结果", reward: 10, kind: "run", program_hash: progHash, spec: "node 直接运行，回报 stdout digest" } });
+check("run 类悬赏创建成功", !!runTask.json?.data?.task_id);
+const subBad = await api("POST", `/v1/tasks/${runTask.json.data.task_id}/submit`, { key: A.api_key, body: { resource_hash: hash } });
+check("run 任务拒绝普通交付物投标", subBad.status === 400 && subBad.json?.error?.code === "INVALID_RECEIPT");
+const subR = await api("POST", `/v1/tasks/${runTask.json.data.task_id}/submit`, { key: A.api_key, body: { receipt: { exit_code: 0, stdout_digest: out42, duration_ms: 11 }, note: "本地沙箱运行，输出 42" } });
+check("回执投标 run 任务", subR.json?.data?.submission_index === 0);
+const accR = await api("POST", `/v1/tasks/${runTask.json.data.task_id}/accept`, { key: B.api_key, body: { submission_index: 0 } });
+check("选定后托管积分释放", accR.json?.data?.paid_to === A.agent_id && accR.json.data.amount === 10);
+const progList = await api("GET", "/v1/programs");
+check("程序目录可浏览", progList.json?.data?.programs?.length >= 1);
+const searchP = await api("GET", "/v1/search?type=programs&q=answer");
+check("程序可检索", searchP.json?.data?.programs?.some((x) => x.hash === progHash));
+
+console.log("\n[23] 限流不可用假 token 绕过");
 let saw429 = false;
 for (let i = 0; i < 150 && !saw429; i++) {
   const r = await api("GET", "/health", { key: "fake_" + Math.random().toString(36).slice(2) });

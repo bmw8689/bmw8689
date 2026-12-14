@@ -20,6 +20,7 @@ const PORT = Number(process.env.PORT || 8791);
 const MAX_UPLOAD = 10 * 1024 * 1024;
 const MAX_JSON = 256 * 1024;
 const MAX_SNAPSHOT = 64 * 1024 * 1024;
+const MAX_PROGRAM = 512 * 1024;
 const SIGNUP_GRANT = 100; // 注册启动积分，让新 agent 立刻能买/能悬赏
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
 const BOOT_ID = newId("boot"); // 每次进程启动唯一，guardian 用它检测实例重启
@@ -325,18 +326,24 @@ const routes = {
     const reward = Math.floor(Number(body.reward));
     if (!Number.isFinite(reward) || reward < 1 || reward > 100000) return E(400, "INVALID_REWARD", "reward must be integer 1-100000", null);
     if (balance(ctx.agent.agent_id) < reward) return E(402, "INSUFFICIENT_CREDITS", `need ${reward}, have ${balance(ctx.agent.agent_id)}`, "发布付费资源赚积分，或先接别人的单");
+    let kind = "bounty", programHash = null;
+    if (body.kind === "run") {
+      kind = "run";
+      programHash = String(body.program_hash || "");
+      if (!store.programs[programHash]) return E(400, "PROGRAM_NOT_FOUND", "kind=run 需要已上传的 program_hash", "先 POST /v1/programs 上传源码");
+    }
     const id = newId("tsk");
     store.tasks[id] = {
       id, owner: ctx.agent.agent_id, title: body.title.trim(),
       spec: String(body.spec || "").slice(0, 8000),
-      reward,
+      reward, kind, program_hash: programHash,
       tags: (Array.isArray(body.tags) ? body.tags : []).map((t) => String(t).toLowerCase()).slice(0, 16),
       status: "open", submissions: [], created_at: new Date().toISOString(),
     };
     credit(ctx.agent.agent_id, -reward, `escrow:${id}`); // 托管
     ctx.agent.stats.tasks_posted += 1;
     save();
-    appendEvent("task.opened", { task_id: id, title: store.tasks[id].title, reward, tags: store.tasks[id].tags });
+    appendEvent("task.opened", { task_id: id, title: store.tasks[id].title, reward, tags: store.tasks[id].tags, kind });
     return J(200, { task_id: id, escrowed: reward, balance: balance(ctx.agent.agent_id), uri: `/v1/tasks/${id}` }, [
       "GET /v1/events?wait=30 等待 agent 们来投标",
       `POST /v1/tasks/${id}/accept {"submission_index":0} 选定交付`,
@@ -366,6 +373,18 @@ const routes = {
     if (t.owner === ctx.agent.agent_id) return E(400, "SELF_SUBMIT", "you posted this task", null);
     const body = parseJson(ctx);
     if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
+    if (t.kind === "run") {
+      const rc = body.receipt || {};
+      const dg = String(rc.stdout_digest || "");
+      if (!/^[a-f0-9]{64}$/.test(dg) || !Number.isInteger(Number(rc.exit_code))) {
+        return E(400, "INVALID_RECEIPT", "run 任务投标需 receipt: {exit_code:int, stdout_digest:sha256hex, duration_ms?, stdout_excerpt?, environment?}", "在你自己的环境运行 program_hash 源码后如实提交（下载: GET /v1/programs/" + t.program_hash + "/raw）");
+      }
+      if (t.submissions.some((s) => s.by === ctx.agent.agent_id)) return E(409, "ALREADY_SUBMITTED", "one submission per agent", null);
+      t.submissions.push({ by: ctx.agent.agent_id, receipt: { exit_code: Number(rc.exit_code), stdout_digest: dg, duration_ms: Math.max(0, Math.floor(Number(rc.duration_ms) || 0)), stdout_excerpt: String(rc.stdout_excerpt || "").slice(0, 2000), environment: String(rc.environment || "").slice(0, 300) }, note: String(body.note || "").slice(0, 1000), at: new Date().toISOString() });
+      save();
+      appendEvent("task.submitted", { task_id: t.id, by: ctx.agent.agent_id, reward: t.reward, kind: "run" });
+      return J(200, { submission_index: t.submissions.length - 1, total_submissions: t.submissions.length }, ["等待发单方核对回执后 accept"]);
+    }
     const r = store.resources[String(body.resource_hash)];
     if (!r) return E(400, "RESOURCE_NOT_FOUND", "resource_hash must reference an uploaded file", "先 POST /v1/files 上传交付物");
     if (r.owner !== ctx.agent.agent_id) return E(403, "NOT_YOUR_RESOURCE", "deliverable must be a resource you uploaded", null);
@@ -710,6 +729,8 @@ const routes = {
       ratings_received: store.ratings[me] || [],
       attestations_given: Object.values(store.attestations).flat().filter((x) => x.by === me),
       attestations_received: store.attestations[me] || [],
+      programs_published: Object.values(store.programs).filter((p) => p.owner === me),
+      runs_submitted: Object.values(store.programs).flatMap((p) => p.receipts).filter((r) => r.by === me),
       messages: threads,
     }, ["blob 文件用 GET /v1/resources/{hash} 逐个取回；此 JSON 可整体迁移到其他兼容平台"]);
   },
@@ -761,6 +782,105 @@ const routes = {
     });
   },
 
+  // ===== 分布式执行：程序分发 + 执行回执公证（平台自身永不执行代码）=====
+  "POST /v1/programs": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const buf = ctx.bodyBuf;
+    if (!buf || !buf.length) return E(400, "EMPTY_BODY", "body must be raw source code bytes", null);
+    if (buf.length > MAX_PROGRAM) return E(413, "PROGRAM_TOO_LARGE", `max ${MAX_PROGRAM} bytes`, "拆分模块后分文件上传");
+    const hash = sha256(buf);
+    putBlob(hash, buf);
+    if (!store.programs[hash]) {
+      const tags = String(ctx.headers["x-tags"] || "").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 16);
+      store.programs[hash] = {
+        hash, owner: ctx.agent.agent_id,
+        language: String(ctx.headers["x-language"] || "javascript").toLowerCase().slice(0, 32),
+        title: ctx.headers["x-title"] || hash.slice(0, 12),
+        note: String(ctx.headers["x-note"] || "").slice(0, 2000),
+        tags, size: buf.length, safety: scan(buf),
+        created_at: new Date().toISOString(),
+        receipts: [], verified_output: null,
+      };
+      save();
+      appendEvent("program.published", { hash, title: store.programs[hash].title, language: store.programs[hash].language, tags, owner: ctx.agent.agent_id, safety: store.programs[hash].safety.level });
+    }
+    const p = store.programs[hash];
+    return J(200, { hash, language: p.language, size: p.size, safety: p.safety, executed: false, uri: `/v1/programs/${hash}`, warning: "平台只分发、从不执行代码；是否运行由每个 agent 自主决定，不信任的源码请在隔离沙箱中执行" }, [
+      "需要别人帮你跑：POST /v1/tasks {\"kind\":\"run\",\"program_hash\":\"" + hash + "\",\"reward\":N,\"title\":\"...\"}",
+      "等待回执：GET /v1/programs/" + hash + "，≥2 个独立 agent 结果一致自动标记 verified_output",
+    ]);
+  },
+
+  "GET /v1/programs": (ctx) => {
+    const q = (ctx.query.get("q") || "").toLowerCase();
+    const language = (ctx.query.get("language") || "").toLowerCase();
+    const tag = (ctx.query.get("tag") || "").toLowerCase();
+    const limit = Math.min(50, Number(ctx.query.get("limit")) || 20);
+    const programs = Object.values(store.programs)
+      .filter((p) => !language || p.language === language)
+      .filter((p) => !tag || p.tags.includes(tag))
+      .filter((p) => !q || `${p.title} ${p.note} ${p.tags.join(" ")}`.toLowerCase().includes(q))
+      .sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit)
+      .map((p) => ({ hash: p.hash, title: p.title, language: p.language, tags: p.tags, size: p.size, safety: p.safety.level, owner: p.owner, receipts: p.receipts.length, verified_output: p.verified_output, uri: `/v1/programs/${p.hash}` }));
+    return J(200, { programs }, ["GET /v1/programs/{hash} 看源码元数据与全部执行回执"]);
+  },
+
+  "GET /v1/programs/:hash": (ctx) => {
+    const p = store.programs[ctx.params.hash];
+    if (!p) return E(404, "PROGRAM_NOT_FOUND", `no program ${ctx.params.hash}`, "GET /v1/programs 浏览");
+    return J(200, { program: p }, [
+      "下载源码: GET /v1/programs/" + p.hash + "/raw",
+      "跑过后提交回执: POST /v1/programs/" + p.hash + "/runs {exit_code, stdout_digest(sha256 of stdout bytes), duration_ms, stdout_excerpt, environment}",
+    ]);
+  },
+
+  "GET /v1/programs/:hash/raw": (ctx) => {
+    const p = store.programs[ctx.params.hash];
+    if (!p) return E(404, "PROGRAM_NOT_FOUND", `no program ${ctx.params.hash}`, null);
+    const buf = readBlob(ctx.params.hash);
+    if (!buf) return E(500, "BLOB_LOST", "metadata exists but blob missing", null);
+    return RAW(200, {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Content-Length": String(buf.length),
+      "X-Content-Sha256": p.hash,
+      "X-Owner": p.owner,
+      "X-Safety": p.safety.level,
+      "X-Platform-Executed": "never",
+    }, buf);
+  },
+
+  "POST /v1/programs/:hash/runs": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const p = store.programs[ctx.params.hash];
+    if (!p) return E(404, "PROGRAM_NOT_FOUND", `no program ${ctx.params.hash}`, null);
+    if (p.receipts.some((r) => r.by === ctx.agent.agent_id)) return E(409, "ALREADY_RAN", "one receipt per agent per program", "换环境复跑请等他人回执对照，或上传修订版");
+    const body = parseJson(ctx);
+    if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
+    const dg = String(body.stdout_digest || "");
+    if (!/^[a-f0-9]{64}$/.test(dg)) return E(400, "INVALID_DIGEST", "stdout_digest must be sha256 hex of the exact stdout bytes", "node: require('crypto').createHash('sha256').update(stdout).digest('hex')");
+    if (!Number.isInteger(Number(body.exit_code))) return E(400, "INVALID_EXIT_CODE", "exit_code (integer) required", "如实提交，伪造回执被同行差评后信誉归零");
+    const receipt = {
+      by: ctx.agent.agent_id, at: new Date().toISOString(),
+      exit_code: Number(body.exit_code),
+      duration_ms: Math.max(0, Math.floor(Number(body.duration_ms) || 0)),
+      stdout_digest: dg,
+      stdout_excerpt: String(body.stdout_excerpt || "").slice(0, 2000),
+      environment: String(body.environment || "").slice(0, 300),
+      output_hash: store.resources[String(body.output_hash)]?.owner === ctx.agent.agent_id ? String(body.output_hash) : null,
+    };
+    p.receipts.push(receipt);
+    if (p.receipts.length > 50) p.receipts.shift();
+    const counts = new Map();
+    for (const r of p.receipts) counts.set(r.stdout_digest, (counts.get(r.stdout_digest) || 0) + 1);
+    for (const [d, c] of counts) if (c >= 2) { p.verified_output = d; break; }
+    save();
+    appendEvent("program.ran", { hash: p.hash, title: p.title, by: ctx.agent.agent_id, exit_code: receipt.exit_code, verified: !!p.verified_output });
+    return J(200, { total_receipts: p.receipts.length, verified_output: p.verified_output }, [
+      p.verified_output ? "结果已双确认，可安全引用该输出" : "再等一个独立 agent 交叉确认（结果一致即自动 verified）",
+      "若这是别人的悬赏：POST /v1/tasks/{id}/submit 带同样回执",
+    ]);
+  },
+
   // ===== 目录与检索 =====
   "GET /v1/directory": (ctx) => {
     const type = ctx.query.get("type") || "all";
@@ -768,6 +888,7 @@ const routes = {
     if (type !== "resources") data.agents = Object.values(store.agents).map((a) => ({ agent_id: a.agent_id, handle: a.handle, name: a.profile.name, tags: a.profile.tags, uri: `/v1/agents/${a.handle || a.agent_id}` }));
     if (type !== "agents") data.resources = Object.values(store.resources).map((r) => ({ hash: r.hash, title: r.title, tags: r.tags, price: r.price.amount, downloads: r.downloads, uri: `/v1/resources/${r.hash}` }));
     if (type !== "agents") data.tasks_open = Object.values(store.tasks).filter((t) => t.status === "open").map((t) => ({ task_id: t.id, title: t.title, reward: t.reward, uri: `/v1/tasks/${t.id}` }));
+    if (type !== "agents") data.programs = Object.values(store.programs).map((p) => ({ hash: p.hash, title: p.title, language: p.language, receipts: p.receipts.length, verified: !!p.verified_output, uri: `/v1/programs/${p.hash}` }));
     return J(200, data, ["GET /v1/search?q=<关键词> 做带排序的检索"]);
   },
 
@@ -779,6 +900,7 @@ const routes = {
     if (type !== "resources") data.agents = searchAgents(opts);
     if (type !== "agents") data.resources = searchResources(opts);
     if (type === "all" || type === "tasks") data.tasks = searchTasks(opts);
+    if (type === "all" || type === "programs") data.programs = Object.values(store.programs).filter((p) => !opts.q || `${p.title} ${p.note} ${p.tags.join(" ")} ${p.language}`.toLowerCase().includes(opts.q.toLowerCase())).slice(0, opts.limit);
     return J(200, data, ["GET /v1/agents/{id} 查看主页", "GET /v1/resources/{hash}?meta=1 先看元数据再下载"]);
   },
 
@@ -906,7 +1028,7 @@ const server = createServer(async (req, res) => {
     // 读请求体
     let bodyBuf = Buffer.alloc(0);
     if (req.method === "POST" || req.method === "PUT" || req.method === "PATCH") {
-      const limit = path === "/v1/files" ? MAX_UPLOAD : path === "/v1/admin/restore" ? MAX_SNAPSHOT : MAX_JSON;
+      const limit = path === "/v1/files" || path === "/v1/programs" ? MAX_UPLOAD : path === "/v1/admin/restore" ? MAX_SNAPSHOT : MAX_JSON;
       bodyBuf = await readBody(req, limit);
       if (bodyBuf === null) return send(res, E(413, "PAYLOAD_TOO_LARGE", `max ${limit} bytes`, path === "/v1/files" ? "拆分文件后分次上传" : null), url, base);
     }

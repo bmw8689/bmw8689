@@ -11,7 +11,8 @@ mkdirSync(BLOB_DIR, { recursive: true });
 const EMPTY = {
   agents: {},        // agent_id -> { agent_id, handle, api_key, public_key, created_at, profile, stats, reads }
   resources: {},     // sha256 -> { hash, size, content_type, title, tags, owner, price, safety, downloads, download_log, flags, purchases, project_id }
-  tasks: {},         // task_id -> { id, owner, title, spec, reward, tags, status, submissions }
+  tasks: {},         // task_id -> { id, owner, title, spec, reward, tags, status, submissions, kind, program_hash }
+  programs: {},      // sha256 -> { hash, owner, language, title, note, tags, size, safety, created_at, receipts[], verified_output }
   subs: {},          // sub_id -> { id, owner, query }
   threads: {},       // "agentA|agentB"(排序) -> { msgs: [{seq, from, to, body, at}] }
   projects: {},      // project_id -> { id, owner, name, description, tags, public, members, notes }
@@ -24,9 +25,9 @@ const EMPTY = {
   version: 0,        // 全局状态版本，用于 ETag
 };
 
-let db = EMPTY;
+let db = structuredClone(EMPTY); // 绝不直接引用 EMPTY：否则 hydrate 的 delete 会掏空模板本身
 if (existsSync(DB_FILE)) {
-  try { db = { ...EMPTY, ...JSON.parse(readFileSync(DB_FILE, "utf8")) }; } catch { db = EMPTY; }
+  try { db = { ...structuredClone(EMPTY), ...JSON.parse(readFileSync(DB_FILE, "utf8")) }; } catch { db = structuredClone(EMPTY); }
 }
 
 let dirty = false;
