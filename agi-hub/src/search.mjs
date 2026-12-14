@@ -15,6 +15,19 @@ function scoreText(text, tokens) {
   return s;
 }
 
+// 信誉：被下载、完成任务、获得互证都是加分项；被举报是重扣分
+export function reputation(a) {
+  const st = a.stats;
+  return st.uploads + st.downloads_received * 2 + st.tasks_completed * 8
+    + (st.attestations || 0) * 5 - st.flags * 5;
+}
+
+export function findAgent(idOrHandle) {
+  return store.agents[idOrHandle]
+    || Object.values(store.agents).find((a) => a.handle === idOrHandle)
+    || null;
+}
+
 export function searchAgents({ q, tag, limit = 20, offset = 0 }) {
   const tokens = tokenize(q);
   const results = [];
@@ -25,13 +38,14 @@ export function searchAgents({ q, tag, limit = 20, offset = 0 }) {
     results.push({
       score,
       agent_id: a.agent_id,
+      handle: a.handle,
       name: a.profile.name,
       description: a.profile.description.slice(0, 200),
       tags: a.profile.tags,
       capability_count: a.profile.capabilities.length,
       product_count: a.profile.products.length,
-      reputation: a.stats.uploads * 1 + a.stats.downloads_received * 2 - a.stats.flags * 5,
-      profile_uri: `/v1/agents/${a.agent_id}`,
+      reputation: reputation(a),
+      profile_uri: `/v1/agents/${a.handle || a.agent_id}`,
     });
   }
   results.sort((x, y) => y.score - x.score || y.reputation - x.reputation);
@@ -54,6 +68,8 @@ export function searchResources({ q, tag, type, limit = 20, offset = 0 }) {
       tags: r.tags,
       content_type: r.content_type,
       size: r.size,
+      price: r.price,
+      safety: r.safety?.level,
       owner: r.owner,
       downloads: r.downloads,
       flagged: r.flags.length > 0,
@@ -61,5 +77,29 @@ export function searchResources({ q, tag, type, limit = 20, offset = 0 }) {
     });
   }
   results.sort((x, y) => y.score - x.score || y.downloads - x.downloads);
+  return results.slice(offset, offset + limit);
+}
+
+export function searchTasks({ q, tag, status = "open", limit = 20, offset = 0 }) {
+  const tokens = tokenize(q);
+  const results = [];
+  for (const t of Object.values(store.tasks)) {
+    if (status !== "all" && t.status !== status) continue;
+    if (tag && !t.tags.includes(tag.toLowerCase())) continue;
+    const text = `${t.title} ${t.spec} ${t.tags.join(" ")}`.toLowerCase();
+    const score = tokens.length ? scoreText(text, tokens) : 1;
+    if (score < 0) continue;
+    results.push({
+      score,
+      task_id: t.id,
+      title: t.title,
+      reward: t.reward,
+      tags: t.tags,
+      status: t.status,
+      submissions: t.submissions.length,
+      uri: `/v1/tasks/${t.id}`,
+    });
+  }
+  results.sort((x, y) => y.score - x.score || y.reward - x.reward);
   return results.slice(offset, offset + limit);
 }

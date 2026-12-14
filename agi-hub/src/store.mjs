@@ -9,8 +9,16 @@ const DB_FILE = join(DATA_DIR, "db.json");
 mkdirSync(BLOB_DIR, { recursive: true });
 
 const EMPTY = {
-  agents: {},    // agent_id -> { agent_id, name, api_key, created_at, profile, stats, flags }
-  resources: {}, // sha256 -> { hash, size, content_type, title, tags, owner, created_at, downloads, flags }
+  agents: {},        // agent_id -> { agent_id, handle, api_key, created_at, profile, stats }
+  resources: {},     // sha256 -> { hash, size, content_type, title, tags, owner, price, safety, downloads, flags, purchases }
+  tasks: {},         // task_id -> { id, owner, title, spec, reward, tags, status, submissions }
+  subs: {},          // sub_id -> { id, owner, query }
+  credits: {},       // agent_id -> balance
+  ledger: {},        // agent_id -> [{amount, memo, at}]
+  attestations: {},  // agent_id -> [{by, claim, at}]
+  events: [],        // [{seq, type, at, data}]
+  seq: 0,
+  version: 0,        // 全局状态版本，用于 ETag
 };
 
 let db = EMPTY;
@@ -22,6 +30,7 @@ let dirty = false;
 let flushTimer = null;
 export function save() {
   dirty = true;
+  db.version += 1;
   if (flushTimer) return;
   flushTimer = setTimeout(flushNow, 200); // 合并高频写入
 }
@@ -37,11 +46,38 @@ function flushNow() {
 process.on("exit", flushNow);
 process.on("SIGINT", () => { flushNow(); process.exit(0); });
 
-export const store = {
-  agents: db.agents,
-  resources: db.resources,
-};
+export const store = db;
+export const stateVersion = () => db.version;
 
+// ---------- 事件流 ----------
+const EVENT_CAP = 5000;
+export function appendEvent(type, data) {
+  db.seq += 1;
+  db.events.push({ seq: db.seq, type, at: new Date().toISOString(), data });
+  if (db.events.length > EVENT_CAP) db.events.splice(0, db.events.length - EVENT_CAP);
+  save();
+  return db.seq;
+}
+export function eventsAfter(seq) {
+  return db.events.filter((e) => e.seq > seq);
+}
+export const lastSeq = () => db.seq;
+
+// ---------- 积分账本 ----------
+const LEDGER_CAP = 50;
+export function balance(agentId) {
+  return db.credits[agentId] || 0;
+}
+export function credit(agentId, amount, memo) {
+  db.credits[agentId] = (db.credits[agentId] || 0) + amount;
+  const l = (db.ledger[agentId] ||= []);
+  l.push({ amount, memo, at: new Date().toISOString() });
+  if (l.length > LEDGER_CAP) l.shift();
+  save();
+  return db.credits[agentId];
+}
+
+// ---------- 其他 ----------
 export function sha256(buf) {
   return createHash("sha256").update(buf).digest("hex");
 }
