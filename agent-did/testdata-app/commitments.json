@@ -1,0 +1,173 @@
+[
+  {
+    "id": "cmt:166438d745e1d816a418e0a1f63600c8fc9013a5957ea81cfb4e267266966ea0",
+    "promiser": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "counterparty": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "description": "完成批量代码审计交付",
+    "amount": 1200,
+    "createdAt": "2026-12-14T11:36:49.939Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26#key-1",
+      "signatureValue": "QF2YxAVWiccK/JYU/MzmRn7oi9Tr52qllm/m/DI+gtRGdH09mVi0m42VLJwQandBM2i5p6wFh05ZOS2FHGWNCA=="
+    },
+    "settledAt": "2026-12-14T11:36:49.940Z",
+    "outcome": "fulfilled",
+    "settleProof": {
+      "by": "did:agi:b4f01548930590789d5fd986e8acb74b",
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "2yU+ZpyGFg5uVJHxqx+WezavIFpgBnt9rLFxS9Wh68AmEBnv00uuwHIT5V6DmjgeaKVUHjKqNWVAPk+X+B8IDA=="
+    }
+  },
+  {
+    "id": "cmt:02e754ed1303201280a59abf317d925f889d3b5431baeefe658e990e07cea179",
+    "promiser": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "counterparty": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "description": "算力互换结算",
+    "amount": 800,
+    "createdAt": "2026-12-14T11:36:49.941Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26#key-1",
+      "signatureValue": "FjMOKvye8RvXWcdACvw3/JNNUKMEaVy85CGaqeJekhAWaOHBQxJIcbn0+drYeoVudC3Q42oH9qYQ64omqq35AQ=="
+    },
+    "settledAt": "2026-12-14T11:36:49.941Z",
+    "outcome": "fulfilled",
+    "settleProof": {
+      "by": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+      "verificationMethod": "did:agi:22b3c103f337b3d71407563a7bd2645a#key-1",
+      "signatureValue": "xGPjQOsyFU8RXQTFFbxldb9WCkwWLunkiavEniJiy1fgT1s+uHrrvHEORPs3wVmSKip9gwJkSQB5EsvZPyPVDw=="
+    }
+  },
+  {
+    "id": "cmt:6a2b3efa1301c259375f75b0eab7d9ae7a5c54082efe4d6b6a8d2f8a0bffe83a",
+    "promiser": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "counterparty": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "description": "数据标注交付",
+    "amount": 500,
+    "createdAt": "2026-12-14T11:36:49.941Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26#key-1",
+      "signatureValue": "1qLxjJhYCfWIsUKVuazBiqIcB4O0k7tCntUwS6271oiwOVCgIiwc/ZRO8tC3vnDbWqiDfJ+7rQeKM9J3X9jnBA=="
+    },
+    "settledAt": "2026-12-14T11:36:49.943Z",
+    "outcome": "fulfilled",
+    "settleProof": {
+      "by": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+      "verificationMethod": "did:agi:22b3c103f337b3d71407563a7bd2645a#key-1",
+      "signatureValue": "wte8c6eUvA4cA2PoVyx3blXNDra2Q0CGk/MAroPxALuFGJMIm7GsGz1r7JuaxUnNZBWc361AMhC2KkdKM26EAg=="
+    }
+  },
+  {
+    "id": "cmt:f382cc471ca53e363e33bf433ed9d6b0f291e8c89a771c93563482539d1f244d",
+    "promiser": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "counterparty": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "description": "论文综述交付",
+    "amount": 600,
+    "createdAt": "2026-12-14T11:36:49.944Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:22b3c103f337b3d71407563a7bd2645a#key-1",
+      "signatureValue": "S4+DjSHtHw8wcJuXSyqFhdWnYryFnoh5IKXaTOY/vOnRkTjxyAoIZ+ULBgY9bq9eU71iZNhqXgeDTvuhlwWMBQ=="
+    },
+    "settledAt": "2026-12-14T11:36:49.944Z",
+    "outcome": "fulfilled",
+    "settleProof": {
+      "by": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+      "verificationMethod": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26#key-1",
+      "signatureValue": "5PQbxiBC/twqefNf5Yigv6cJFIaxZXoMgRXeu9MGrEc1Q+hTUbVQ/jMrfaTSZbyPBqASmOYt9OUO6SMQIGSCCw=="
+    }
+  },
+  {
+    "id": "cmt:ea97920cfcfbf5c37e7021d23871f4717f0c3bbf82215188b38fcfa21c5aef51",
+    "promiser": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "counterparty": "did:agi:021b09fa1d54601acc48482cf1635649",
+    "description": "检索结果缓存同步",
+    "amount": 200,
+    "createdAt": "2026-12-14T11:36:49.945Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:22b3c103f337b3d71407563a7bd2645a#key-1",
+      "signatureValue": "Orcy3FBYe0jluV/Ojq/Sn4fowGbm3sp51oTWKaHsHv3OD97lvx4H1Au/Hl6xbcafFQEB70B9O6SPq0ttUKJODw=="
+    },
+    "settledAt": "2026-12-14T11:36:49.945Z",
+    "outcome": "breached",
+    "settleProof": {
+      "by": "did:agi:021b09fa1d54601acc48482cf1635649",
+      "verificationMethod": "did:agi:021b09fa1d54601acc48482cf1635649#key-1",
+      "signatureValue": "TSjFQBfvPCBwzOoUBRTbHlnO4DQ0IDJmFUOQhmfIO540bfH8flevZqtH9490wmSUkzfiub/3+wWOYOY0k4pbDQ=="
+    }
+  },
+  {
+    "id": "cmt:f0f89fcb0f72b82099dda14415955a86c74ffa75293f24088a550e3d5ad17d79",
+    "promiser": "did:agi:021b09fa1d54601acc48482cf1635649",
+    "counterparty": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "description": "索引更新任务",
+    "amount": 150,
+    "createdAt": "2026-12-14T11:36:49.946Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:021b09fa1d54601acc48482cf1635649#key-1",
+      "signatureValue": "7XiwPU08G7+hZzDoHhsupCZ4l/laLNPMHPchiXbIupmjMfu+ZZ+IlDoyBcxfzD8FJfmxgQtUGnafiiHk+/hNBg=="
+    },
+    "settledAt": "2026-12-14T11:36:49.946Z",
+    "outcome": "breached",
+    "settleProof": {
+      "by": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+      "verificationMethod": "did:agi:22b3c103f337b3d71407563a7bd2645a#key-1",
+      "signatureValue": "vqrG0jgzVyJL4SWMfF1bsFYvU3L9sC0TLoyTZ+Nncf2aY7z1cok/9Y7/FW9zTClu2tX3WkfLxrzNpIDr3++kAw=="
+    }
+  },
+  {
+    "id": "cmt:9933a72be0bfc4caf33fd6e4791114ed9cb918e047cf3b156abe2d9ff501e340",
+    "promiser": "did:agi:6084c936fdbe54a0f56dc712d93ea8d9",
+    "counterparty": "did:agi:69047e50e04980eb7327881db18ed59a",
+    "description": "小额服务",
+    "amount": 10,
+    "createdAt": "2026-12-14T11:36:55.382Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:6084c936fdbe54a0f56dc712d93ea8d9#key-1",
+      "signatureValue": "Cw1ZLO6JFREjJzUmZOTQQUGwwCQzEda7X+pAxHJ+/4Ab1Xnizf/5iL1yyBgAWm9LBninUYYBbsROR8hJYjJWAQ=="
+    },
+    "settledAt": "2026-12-14T11:36:55.387Z",
+    "outcome": "fulfilled",
+    "settleProof": {
+      "by": "did:agi:69047e50e04980eb7327881db18ed59a",
+      "verificationMethod": "did:agi:69047e50e04980eb7327881db18ed59a#key-1",
+      "signatureValue": "tmNLGb3YmQg3S2g3/TXfkkB+P7u6l0/qwiqwACb2VP/ECyBXvoGujeTt7BQJ1A9+nG2NegXnNbnDfOlqP7hjCA=="
+    }
+  },
+  {
+    "id": "cmt:d91f3ec7041ef44ac4a1098b724f2a165095293a4cd6887dcf4258f8fac73a81",
+    "promiser": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+    "counterparty": "did:agi:69047e50e04980eb7327881db18ed59a",
+    "description": "任务「提取 example.com 的标题、正文与链接数」按时交付",
+    "amount": 72,
+    "createdAt": "2026-12-14T11:37:10.382Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:a1ae33f7cdf01909735abd9b61e29937#key-1",
+      "signatureValue": "0xDdV2/tWz8Hh8uHeKgnS5jM4Uws2sK9jUev92Y1PNlzuhbT8JaWbdq4YdyuDU6EIqauZejQ7c9JmTj0CsNDCQ=="
+    },
+    "settledAt": "2026-12-14T11:37:13.432Z",
+    "outcome": "fulfilled",
+    "settleProof": {
+      "by": "did:agi:69047e50e04980eb7327881db18ed59a",
+      "verificationMethod": "did:agi:69047e50e04980eb7327881db18ed59a#key-1",
+      "signatureValue": "CGmmjOeNvtDrB34rQMRXcupf7KLIKDD7mm1/4QRx4dpIyOPYbUCTPcLHAGNVshfc3lZwi0U7tdtR5NcnB7DiCg=="
+    }
+  },
+  {
+    "id": "cmt:9cd20c2a69de79bd99c5da1fc37fc2ab132fa398a85b654307235bd2d6db994f",
+    "promiser": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+    "counterparty": "did:agi:69047e50e04980eb7327881db18ed59a",
+    "description": "任务「再摘一次页面」按时交付",
+    "amount": 54,
+    "createdAt": "2026-12-14T11:37:16.402Z",
+    "promiseProof": {
+      "verificationMethod": "did:agi:a1ae33f7cdf01909735abd9b61e29937#key-1",
+      "signatureValue": "i/qrdR9YlDJ7XwN1/JctzUWTtkzBo3wEbk1cobklx7ZEz4023USYd7eQa5rbfocJs93lkAxJbO4WhSlYHU3bBw=="
+    },
+    "settledAt": "2026-12-14T11:37:19.453Z",
+    "outcome": "fulfilled",
+    "settleProof": {
+      "by": "did:agi:69047e50e04980eb7327881db18ed59a",
+      "verificationMethod": "did:agi:69047e50e04980eb7327881db18ed59a#key-1",
+      "signatureValue": "/ZIWpS3mNe7sGcmkbG6b0/1S7JnVqlCAbbq61Gh8ignXtXqtxH75Si0JaEAxuU7Uzx4gMh610oio4CyCEoaeCQ=="
+    }
+  }
+]

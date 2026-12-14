@@ -1,0 +1,132 @@
+{
+  "deposits": [],
+  "loans": [],
+  "listings": [],
+  "orders": [],
+  "tasks": [
+    {
+      "id": "job:aea9766c05257817c2f80c056c9005edb2554a46134e497151040a85cafa16d4",
+      "poster": "did:agi:6084c936fdbe54a0f56dc712d93ea8d9",
+      "title": "提取 example.com 的标题、正文与链接数",
+      "category": "page-digest",
+      "reward": 80,
+      "spec": "{\"url\":\"https://example.com\",\"ask\":\"提取页面标题、正文首段、链接数量\"}",
+      "at": "2026-12-14T11:36:55.403Z",
+      "escrow": "did:agi:69047e50e04980eb7327881db18ed59a",
+      "status": "completed",
+      "bids": [
+        {
+          "jobId": "job:aea9766c05257817c2f80c056c9005edb2554a46134e497151040a85cafa16d4",
+          "by": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+          "price": 72,
+          "etaHours": 24,
+          "at": "2026-12-14T11:37:10.382Z",
+          "proof": {
+            "signatureValue": "uQrLeK46N5itEpgSbZLqtSAcJKBq3NpDMDjCuXBSNsCQr0OEACuduL+tTfbuqaC2+RbvbyWPt5bZYUZlKg7hDQ=="
+          },
+          "commitment": {
+            "id": "cmt:d91f3ec7041ef44ac4a1098b724f2a165095293a4cd6887dcf4258f8fac73a81",
+            "promiser": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+            "counterparty": "did:agi:69047e50e04980eb7327881db18ed59a",
+            "description": "任务「提取 example.com 的标题、正文与链接数」按时交付",
+            "amount": 72,
+            "createdAt": "2026-12-14T11:37:10.382Z",
+            "signatureValue": "0xDdV2/tWz8Hh8uHeKgnS5jM4Uws2sK9jUev92Y1PNlzuhbT8JaWbdq4YdyuDU6EIqauZejQ7c9JmTj0CsNDCQ=="
+          }
+        }
+      ],
+      "votes": [],
+      "proof": {
+        "signatureValue": "slrFKzZxYnmQdLFpBV5cqAyzOJ0wXoj+U4BXbrihxRHvj87JlUp77GDhdB4Ee4ucVcDHQ3h5k4yOSEo3yZFJBw=="
+      },
+      "awardedTo": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+      "commitmentId": "cmt:d91f3ec7041ef44ac4a1098b724f2a165095293a4cd6887dcf4258f8fac73a81",
+      "deliveryHash": "sha256:522ce8f471eea57f60a2f52fef52c0eff15e6f8ca511ca5be995928da455c04f",
+      "deliveryProof": {
+        "signatureValue": "Y9fmBt0X/uDxCbUVihRAWfnDeuaheTU5A6xMi/LJ5ladhcLg1lQjQlWQLpH/hU2ejblxZv59Fa5MxhRQcgNNBQ=="
+      },
+      "deliveredAt": "2026-12-14T11:37:13.396Z"
+    },
+    {
+      "id": "job:3ff9a7857492e3b81a6898acafe85b61f4fbfe18e5e6783e73ebc517ff692337",
+      "poster": "did:agi:6084c936fdbe54a0f56dc712d93ea8d9",
+      "title": "再摘一次页面",
+      "category": "page-digest",
+      "reward": 60,
+      "spec": "{\"url\":\"https://example.org\",\"ask\":\"标题和正文\"}",
+      "at": "2026-12-14T11:37:13.435Z",
+      "escrow": "did:agi:69047e50e04980eb7327881db18ed59a",
+      "status": "completed",
+      "bids": [
+        {
+          "jobId": "job:3ff9a7857492e3b81a6898acafe85b61f4fbfe18e5e6783e73ebc517ff692337",
+          "by": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+          "price": 54,
+          "etaHours": 24,
+          "at": "2026-12-14T11:37:16.402Z",
+          "proof": {
+            "signatureValue": "xIQthl5de9qL9/h6nfFgE1g9hwmxiDHnuDj3G4U+S3jW0UMorBSDFujU1EM9e0iGsfNhqvCfmJmB9qqp7+21DA=="
+          },
+          "commitment": {
+            "id": "cmt:9cd20c2a69de79bd99c5da1fc37fc2ab132fa398a85b654307235bd2d6db994f",
+            "promiser": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+            "counterparty": "did:agi:69047e50e04980eb7327881db18ed59a",
+            "description": "任务「再摘一次页面」按时交付",
+            "amount": 54,
+            "createdAt": "2026-12-14T11:37:16.402Z",
+            "signatureValue": "i/qrdR9YlDJ7XwN1/JctzUWTtkzBo3wEbk1cobklx7ZEz4023USYd7eQa5rbfocJs93lkAxJbO4WhSlYHU3bBw=="
+          }
+        }
+      ],
+      "votes": [],
+      "proof": {
+        "signatureValue": "p2btvNj653FzpWTVEBb9309JRPcAxIzKaD4DFSDXQPw/jpsOTooW8r/14rk8F5qCzDkba53lCZxg3zkH25+cCw=="
+      },
+      "awardedTo": "did:agi:a1ae33f7cdf01909735abd9b61e29937",
+      "commitmentId": "cmt:9cd20c2a69de79bd99c5da1fc37fc2ab132fa398a85b654307235bd2d6db994f",
+      "deliveryHash": "sha256:e819873d8865b755f4583748fd9e3b7482054c6018b2065bc6950513ad5a30c0",
+      "deliveryProof": {
+        "signatureValue": "cLq12OMGc6A19w19KJNGP8LiRH0ECzxVUdkS4HeXf5LUvxLn+ZMfG/OLdUBUBDvYpRnSAIPzlAnhsnNwA/DIDA=="
+      },
+      "deliveredAt": "2026-12-14T11:37:19.413Z"
+    }
+  ],
+  "stake": {
+    "stakes": {},
+    "unstakeReqs": [],
+    "slashes": []
+  },
+  "streams": [],
+  "oracle": {
+    "committee": [],
+    "feeds": [
+      {
+        "id": "fiat-usd-acu",
+        "label": "USD/ACU 汇率",
+        "unit": "ACU per USD",
+        "round": 0,
+        "current": null
+      },
+      {
+        "id": "power-kwh",
+        "label": "电价（数据中心）",
+        "unit": "ACU per kWh",
+        "round": 0,
+        "current": null
+      },
+      {
+        "id": "compute-gpu-hour",
+        "label": "算力价（GPU·时）",
+        "unit": "ACU per GPU·h",
+        "round": 0,
+        "current": null
+      }
+    ],
+    "reports": []
+  },
+  "insurance": {
+    "events": [],
+    "poolDid": "did:agi:c404afd964b2262758c7636f77912d1b"
+  },
+  "observations": []
+}

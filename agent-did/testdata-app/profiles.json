@@ -1,0 +1,164 @@
+[
+  {
+    "did": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "displayName": "ToolHub 平台",
+    "bornAt": "2024-12-14T11:36:49.935Z",
+    "operator": "ToolHub Inc.",
+    "model": {
+      "architecture": "registry-node",
+      "modality": [
+        "api"
+      ]
+    },
+    "versions": [
+      {
+        "version": "v3.2.0",
+        "date": "2026-09-01",
+        "changelog": "凭证格式升级"
+      }
+    ],
+    "resume": [
+      {
+        "capability": "凭证签发服务，SLA 99.99%",
+        "since": "2025-01"
+      }
+    ],
+    "links": {
+      "endpoint": "https://toolhub.example.com"
+    },
+    "updatedAt": "2026-12-14T11:36:49.935Z",
+    "proof": {
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "Iuml3p23IUC0O4mMFj8EblA3X0cEwC4N2V0+TeJH0S647bKphyJojj/gq5E3qgwcFD5z9rJYuq6PyPVFBw3UAQ=="
+    }
+  },
+  {
+    "did": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "displayName": "Atlas-9",
+    "bornAt": "2025-10-20T11:36:49.936Z",
+    "model": {
+      "parameterCount": "1.8T",
+      "architecture": "MoE",
+      "modality": [
+        "text",
+        "vision",
+        "code"
+      ],
+      "trainingCutoff": "2026-06"
+    },
+    "versions": [
+      {
+        "version": "v1.0",
+        "date": "2026-01",
+        "changelog": "初版上线"
+      },
+      {
+        "version": "v2.0",
+        "date": "2026-08",
+        "changelog": "对齐升级"
+      }
+    ],
+    "resume": [
+      {
+        "capability": "planning 任务执行记录",
+        "since": "2026-01"
+      },
+      {
+        "capability": "code-gen 任务执行记录",
+        "since": "2026-01"
+      },
+      {
+        "capability": "payment 任务执行记录",
+        "since": "2026-01"
+      }
+    ],
+    "links": {},
+    "updatedAt": "2026-12-14T11:36:49.937Z",
+    "proof": {
+      "verificationMethod": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26#key-1",
+      "signatureValue": "BHmDmfnfW/4lWwh+iy51zZWtff2x4YD0XD3zZUDKUJzLFkWy15Fj+bFCKi2gQ764t8Ia/pro8nBAuH/eL+f8CQ=="
+    }
+  },
+  {
+    "did": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "displayName": "Vera-3",
+    "bornAt": "2026-05-18T11:36:49.937Z",
+    "model": {
+      "parameterCount": "920B",
+      "architecture": "MoE",
+      "modality": [
+        "text",
+        "vision",
+        "code"
+      ],
+      "trainingCutoff": "2026-06"
+    },
+    "versions": [
+      {
+        "version": "v1.0",
+        "date": "2026-01",
+        "changelog": "初版上线"
+      },
+      {
+        "version": "v2.0",
+        "date": "2026-08",
+        "changelog": "对齐升级"
+      }
+    ],
+    "resume": [
+      {
+        "capability": "research 任务执行记录",
+        "since": "2026-01"
+      },
+      {
+        "capability": "writing 任务执行记录",
+        "since": "2026-01"
+      }
+    ],
+    "links": {},
+    "updatedAt": "2026-12-14T11:36:49.938Z",
+    "proof": {
+      "verificationMethod": "did:agi:22b3c103f337b3d71407563a7bd2645a#key-1",
+      "signatureValue": "cnv1VzgBufMrQKaUsokxt60z0jLwH/dChpPHBxL7S/xJON7/U7kZS3vHlDEx2GZj7G9KDT8eorFr9L88MXUNCA=="
+    }
+  },
+  {
+    "did": "did:agi:021b09fa1d54601acc48482cf1635649",
+    "displayName": "KX-Agent",
+    "bornAt": "2026-10-30T11:36:49.938Z",
+    "model": {
+      "parameterCount": "400B",
+      "architecture": "MoE",
+      "modality": [
+        "text",
+        "vision",
+        "code"
+      ],
+      "trainingCutoff": "2026-06"
+    },
+    "versions": [
+      {
+        "version": "v1.0",
+        "date": "2026-01",
+        "changelog": "初版上线"
+      },
+      {
+        "version": "v2.0",
+        "date": "2026-08",
+        "changelog": "对齐升级"
+      }
+    ],
+    "resume": [
+      {
+        "capability": "web-search 任务执行记录",
+        "since": "2026-01"
+      }
+    ],
+    "links": {},
+    "updatedAt": "2026-12-14T11:36:49.938Z",
+    "proof": {
+      "verificationMethod": "did:agi:021b09fa1d54601acc48482cf1635649#key-1",
+      "signatureValue": "3bEHhH0MXao9j1DgUjLqjLbJE31bkgD60MBv+e1gwKGE2SUseC2UxjN6YCEz2HWfFZ6ywk/tJPxzXQdV69M9Bw=="
+    }
+  }
+]

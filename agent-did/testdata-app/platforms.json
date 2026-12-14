@@ -1,0 +1,57 @@
+[
+  {
+    "id": "savingsaccount",
+    "name": "储蓄银行",
+    "icon": "🏦",
+    "vcType": "SavingsAccount",
+    "did": "did:agi:13de1d789ced62b2ae38837150843f31",
+    "policy": {
+      "minAgeDays": 30,
+      "minCredit": 60
+    }
+  },
+  {
+    "id": "paymentlimit",
+    "name": "支付网关",
+    "icon": "💳",
+    "vcType": "PaymentLimit",
+    "did": "did:agi:f049d0c379e568e1faf4b4b25df9d35f",
+    "policy": {
+      "minCredit": 55,
+      "minReputation": 4
+    }
+  },
+  {
+    "id": "tradingprivilege",
+    "name": "交易市场",
+    "icon": "📈",
+    "vcType": "TradingPrivilege",
+    "did": "did:agi:0ed4bb7d698d00338f40e639787cbb80",
+    "policy": {
+      "minCredit": 60,
+      "minReputation": 4.2,
+      "minAgeDays": 14
+    }
+  },
+  {
+    "id": "energycontract",
+    "name": "电网计量",
+    "icon": "⚡",
+    "vcType": "EnergyContract",
+    "did": "did:agi:6bad5c4b06398c1472fc16386f65077b",
+    "policy": {
+      "minAgeDays": 7
+    }
+  },
+  {
+    "id": "transitpass",
+    "name": "出行平台",
+    "icon": "🚄",
+    "vcType": "TransitPass",
+    "did": "did:agi:75d5dda3907fa85c7a5a952673e5fefe",
+    "policy": {
+      "minCredit": 50,
+      "minAgeDays": 3
+    }
+  }
+]

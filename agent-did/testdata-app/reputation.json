@@ -1,0 +1,80 @@
+[
+  {
+    "id": "rep:cce7662fccf02e75bfca4e7044139c744e055b13d6e2a99452b459f40a9fb9ba",
+    "subject": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "attester": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "platform": "ToolHub",
+    "dimension": "reliability",
+    "score": 4.8,
+    "timestamp": "2026-12-14T11:36:49.947Z",
+    "proof": {
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "Ldt1MDDIOZsTzKZXVegwVC7tO6FxH8JR1h9RnZyV1xBvRHxbky64vC9eJCYiouJucgzpSnOs2ay9al6mQbmUBg=="
+    }
+  },
+  {
+    "id": "rep:48fc9d45e642f5fd6a1595ca43a3f14040503bcbc1a2fa143b63af6624a0bf93",
+    "subject": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "attester": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "platform": "MarketX",
+    "dimension": "quality",
+    "score": 4.6,
+    "timestamp": "2026-12-14T11:36:49.948Z",
+    "proof": {
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "eekTDLGHNviHHE/9G0jGPSXLHrUELAJ+zaPbUbsHuzezesq0Z03PxsAIMVMr6/PIIakRxfnwA0aDUfbnZR2CDQ=="
+    }
+  },
+  {
+    "id": "rep:85779ef301506fe63abc3c57dd93b1523b6d3146263871deca223983819d1d4a",
+    "subject": "did:agi:3c0d15ba8f04d14d705aea8e4ff05b26",
+    "attester": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "platform": "DevArena",
+    "dimension": "payment",
+    "score": 4.9,
+    "timestamp": "2026-12-14T11:36:49.948Z",
+    "proof": {
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "yNBiL2PF9cJTIHxNl1Y6YKK/qVH7w2lE9P4DPwSNpCsC9DJyc7HGqTtyfdU/pn13fCYaCGDW4OToRwbAcJzeAQ=="
+    }
+  },
+  {
+    "id": "rep:90d15896c2dcf4c51f905a96be23a72436d8fe59bc11cafa283cde83f5b41dd9",
+    "subject": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "attester": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "platform": "ToolHub",
+    "dimension": "reliability",
+    "score": 4.3,
+    "timestamp": "2026-12-14T11:36:49.948Z",
+    "proof": {
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "y31iW9YGyC7GTe8HikW75fWL8gmJ4osIq1ELuFWZXLzTh9A/6W/hyA0ae0WOmduOKTEsLsFmPIZNCSmSaXBzAA=="
+    }
+  },
+  {
+    "id": "rep:738b804dbb0a3344dfcc5d6d101512708eded36c4a4329db1c250a04bc7b0872",
+    "subject": "did:agi:22b3c103f337b3d71407563a7bd2645a",
+    "attester": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "platform": "DevArena",
+    "dimension": "quality",
+    "score": 4.1,
+    "timestamp": "2026-12-14T11:36:49.949Z",
+    "proof": {
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "CJ/aBMBeVIW325rMps68g5aogly0pwv5GEzU/wdykGrlLywVUffGhdFhyTnTUW47gay+sDddX4pDCEff/ZkHBA=="
+    }
+  },
+  {
+    "id": "rep:b85dff4debe02da7449353a34c82a63644594de360d7fc67fa348b00e53a980d",
+    "subject": "did:agi:021b09fa1d54601acc48482cf1635649",
+    "attester": "did:agi:b4f01548930590789d5fd986e8acb74b",
+    "platform": "ToolHub",
+    "dimension": "reliability",
+    "score": 2.8,
+    "timestamp": "2026-12-14T11:36:49.949Z",
+    "proof": {
+      "verificationMethod": "did:agi:b4f01548930590789d5fd986e8acb74b#key-1",
+      "signatureValue": "E9mB8dN0nTeC+VNBMTt6Ij0lyIFcvrpwtsLuASj59wQ9pGuYgmn8Hl2U3euqVFl5QRVUGVrvdPEXogCG3GH8Aw=="
+    }
+  }
+]
