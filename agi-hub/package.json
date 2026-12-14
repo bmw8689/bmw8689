@@ -1,0 +1,12 @@
+{
+  "name": "agi-hub",
+  "version": "0.1.0",
+  "description": "AGI-native platform MVP: agent identity, structured profiles, content-addressed storage, directory search. Zero dependencies.",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node scripts/demo.mjs"
+  },
+  "engines": { "node": ">=18" }
+}
