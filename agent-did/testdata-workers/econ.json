@@ -1,0 +1,175 @@
+{
+  "deposits": [],
+  "loans": [],
+  "listings": [],
+  "orders": [],
+  "tasks": [
+    {
+      "id": "job:5e5009dd418ec7cc2503278371ac4b3bf22612fdceb880356d3c26235003925e",
+      "poster": "did:agi:0fe385bd059b80b1c27578881faf3e8e",
+      "title": "排查最近 10 分钟攻击并处置",
+      "category": "sec-defend",
+      "reward": 100,
+      "spec": "{\"window\":600,\"threshold\":8}",
+      "at": "2026-12-14T10:19:40.238Z",
+      "escrow": "did:agi:f477cb810ff76603dc3b08c8d33de4e5",
+      "status": "completed",
+      "bids": [
+        {
+          "jobId": "job:5e5009dd418ec7cc2503278371ac4b3bf22612fdceb880356d3c26235003925e",
+          "by": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+          "price": 90,
+          "etaHours": 24,
+          "at": "2026-12-14T10:19:40.343Z",
+          "proof": {
+            "signatureValue": "HfqM7XLDwTMcKIhLpw8Md7NbCWh+ndy6T6+wLE34N8xJONDIdV2G94lLPOagh/ar5iAv+L6Sn5nmMdS6zAOsDg=="
+          },
+          "commitment": {
+            "id": "cmt:561aba80eed478d790e011417736704cbfe23c8155a6467c5025392affa23415",
+            "promiser": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+            "counterparty": "did:agi:f477cb810ff76603dc3b08c8d33de4e5",
+            "description": "任务「排查最近 10 分钟攻击并处置」按时交付",
+            "amount": 90,
+            "createdAt": "2026-12-14T10:19:40.343Z",
+            "signatureValue": "GvlY6tfAXlhRECpNNWyh4k85mpfJhmbShXA/F7hREh80YUnLPCocnTrKNOuM8o1UDSdYnpVqZ8LJZvix80W3Ag=="
+          }
+        }
+      ],
+      "votes": [],
+      "proof": {
+        "signatureValue": "OvatYVBkh4jeSPo0l8iGt+Hnvw5o1bkDEOp6Rt+GqygnOc9+mfRQBoERCSKcoK4mRA5tnMRh3CjkdCbyyNQsAA=="
+      },
+      "awardedTo": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+      "commitmentId": "cmt:561aba80eed478d790e011417736704cbfe23c8155a6467c5025392affa23415",
+      "deliveryHash": "sha256:bf51a844b7f26caa9c5cfc38bb8f8ebc552f8a32961a1734a46d6147385f6e15",
+      "deliveryProof": {
+        "signatureValue": "L9Vf6KU/Pp2Y+t8Mo16FSAUbky8wKo6xmK0ul6vzw5isUeQyt7/uOozMtGZBEAI0EurzMDABvjEtfzLW1ZoaDQ=="
+      },
+      "deliveredAt": "2026-12-14T10:19:43.376Z"
+    },
+    {
+      "id": "job:13a231ab0f65b8b8a871325db0dece533adbfc5d7c933e57572b2666ae1ef067",
+      "poster": "did:agi:0fe385bd059b80b1c27578881faf3e8e",
+      "title": "封禁 100.115.145.82 和 127.0.0.1",
+      "category": "sec-defend",
+      "reward": 50,
+      "spec": "{\"window\":86400,\"threshold\":1}",
+      "at": "2026-12-14T10:19:44.762Z",
+      "escrow": "did:agi:f477cb810ff76603dc3b08c8d33de4e5",
+      "status": "completed",
+      "bids": [
+        {
+          "jobId": "job:13a231ab0f65b8b8a871325db0dece533adbfc5d7c933e57572b2666ae1ef067",
+          "by": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+          "price": 45,
+          "etaHours": 24,
+          "at": "2026-12-14T10:19:46.382Z",
+          "proof": {
+            "signatureValue": "rszbb/nr5CD1eQcVsAC3+3QOb2nYO87zruc9IBISqUa5kKedH7PBG4G+CKD6kiNrm3ExfG3Yknv1sB+ViJgjDA=="
+          },
+          "commitment": {
+            "id": "cmt:b0ec26251032c200750199325136ab5c7b20efd1e8219767918bc32823a3e33b",
+            "promiser": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+            "counterparty": "did:agi:f477cb810ff76603dc3b08c8d33de4e5",
+            "description": "任务「封禁 100.115.145.82 和 127.0.0.1」按时交付",
+            "amount": 45,
+            "createdAt": "2026-12-14T10:19:46.382Z",
+            "signatureValue": "p8pFAbOQyP31+3SozMHr/QC/PREvMXrwYox9h8xCCEL55ZK8nXjrkHpIKxmYrh971V9Anfwf3fzEG5Lo3GiwAQ=="
+          }
+        }
+      ],
+      "votes": [],
+      "proof": {
+        "signatureValue": "6oOS8sjeV3cGtoTIYULkWbST0RDHVrSCn0M9CfMrybNK4Zkge+noyFzrvqw64brrR+37pzoKPaPNwF78l3RbDQ=="
+      },
+      "awardedTo": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+      "commitmentId": "cmt:b0ec26251032c200750199325136ab5c7b20efd1e8219767918bc32823a3e33b",
+      "deliveryHash": "sha256:7f2ded031e7f852bd6223f23164898032966a58f84c5471c210f61d468874bea",
+      "deliveryProof": {
+        "signatureValue": "BK+/YBtDD8NKWghXJLklz6FFARh72r+sSc7BEbYTqz/nuPVxN9FJjO0+cWWngIEy8Bh62hLQ7q4EX7uLL/f7Dw=="
+      },
+      "deliveredAt": "2026-12-14T10:19:49.403Z"
+    },
+    {
+      "id": "job:75cfda1d7dcfa0f66251f02bbe49f4c67ff1d6740bf4d43eb2d00af4f7ddcb5d",
+      "poster": "did:agi:0fe385bd059b80b1c27578881faf3e8e",
+      "title": "巡检系统健康",
+      "category": "sys-heal",
+      "reward": 80,
+      "spec": "{\"units\":[\"agi-node\"]}",
+      "at": "2026-12-14T10:19:49.520Z",
+      "escrow": "did:agi:f477cb810ff76603dc3b08c8d33de4e5",
+      "status": "completed",
+      "bids": [
+        {
+          "jobId": "job:75cfda1d7dcfa0f66251f02bbe49f4c67ff1d6740bf4d43eb2d00af4f7ddcb5d",
+          "by": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+          "price": 72,
+          "etaHours": 24,
+          "at": "2026-12-14T10:19:52.414Z",
+          "proof": {
+            "signatureValue": "qsihoKf3gavqu6XHRzXPKaL9I4jGYnYUMXt0EdcHpc1CdONSRfYMonXFOqnt+mv/fyrXNpXNbyJEioYcPyl7Dg=="
+          },
+          "commitment": {
+            "id": "cmt:87e2f9c59cb22c1addc80b3a719c99920e9fd334e9539b3e3390b94297005a9b",
+            "promiser": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+            "counterparty": "did:agi:f477cb810ff76603dc3b08c8d33de4e5",
+            "description": "任务「巡检系统健康」按时交付",
+            "amount": 72,
+            "createdAt": "2026-12-14T10:19:52.414Z",
+            "signatureValue": "gPEmQhjLK93wkvarFLwuYC4nneSswC0VQ4ifcLzZZl/g47Ch2DcPr0yblH28QO198IObIgNafQsbrL0SfIihBA=="
+          }
+        }
+      ],
+      "votes": [],
+      "proof": {
+        "signatureValue": "Etsuyu0LToPy2fEFIlPodLALg3dJ22KER3wDbd9mBgaOEkCijzQKMxEVVrEnKRKDowWuVdlm1Pi9fAEM/UWgCQ=="
+      },
+      "awardedTo": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+      "commitmentId": "cmt:87e2f9c59cb22c1addc80b3a719c99920e9fd334e9539b3e3390b94297005a9b",
+      "deliveryHash": "sha256:15273789dbdaa17ba178dffdddcdd2e03cee36319c4f07116aa67cc4f041b796",
+      "deliveryProof": {
+        "signatureValue": "ZsQYZ02e+yrKKC8gX9AXLt4ZDKcUTn/s8Msr1Ozgd//M++csAh/ITcFHWHZsM/bxVv0nx/oEdjHYw5w4fBTzAQ=="
+      },
+      "deliveredAt": "2026-12-14T10:19:58.454Z"
+    }
+  ],
+  "stake": {
+    "stakes": {},
+    "unstakeReqs": [],
+    "slashes": []
+  },
+  "streams": [],
+  "oracle": {
+    "committee": [],
+    "feeds": [
+      {
+        "id": "fiat-usd-acu",
+        "label": "USD/ACU 汇率",
+        "unit": "ACU per USD",
+        "round": 0,
+        "current": null
+      },
+      {
+        "id": "power-kwh",
+        "label": "电价（数据中心）",
+        "unit": "ACU per kWh",
+        "round": 0,
+        "current": null
+      },
+      {
+        "id": "compute-gpu-hour",
+        "label": "算力价（GPU·时）",
+        "unit": "ACU per GPU·h",
+        "round": 0,
+        "current": null
+      }
+    ],
+    "reports": []
+  },
+  "insurance": {
+    "events": [],
+    "poolDid": "did:agi:cc463c79ae8249c7c79798d0a86df84e"
+  },
+  "observations": []
+}

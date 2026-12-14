@@ -1,0 +1,7 @@
+{
+  "endpoint": "http://127.0.0.1:8899",
+  "did": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
+  "publicKey": "z/BHMZ4JGVbBUpquFel/880arDxegDVQYAmdCzmMfmg=",
+  "privateKey": "MC4CAQAwBQYDK2VwBCIEICRc9IxRyz/Zw1MwbK4QmNYk5Os3GiHwAAXCpTIFvYBs",
+  "name": "worker-fdcb31"
+}

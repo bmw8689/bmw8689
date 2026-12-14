@@ -1,7 +1,7 @@
 // AGI 去中心化身份原型 —— HTTP API + 静态演示界面
 // 说明：原型中服务端充当各 agent 的"密钥保管钱包"，生产中私钥应由 agent 本地/HSM 保管
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { readFileSync, existsSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, existsSync, writeFileSync, mkdirSync, appendFileSync } from "node:fs";
 import { join, extname } from "node:path";
 import { Registry } from "./ledger/registry.js";
 import { createAgent, type AgentIdentity } from "./core/did.js";
@@ -1713,6 +1713,13 @@ async function handleApi(req: { method?: string }, url: URL, body: Record<string
 
 const MIME: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css" };
 
+// 安全事件日志：一切失败请求（验签失败/未知路由/非法参数）落盘，供 sec-defend 工人分析攻击行为
+function logSecurity(rec: Record<string, unknown>): void {
+  try {
+    appendFileSync(join(DATA, "security.log"), JSON.stringify({ at: new Date().toISOString(), ...rec }) + "\n");
+  } catch { /* 日志失败不影响主流程 */ }
+}
+
 const server = createServer(async (req: IncomingMessage, res: ServerResponse) => {
   const url = new URL(req.url!, `http://localhost:${PORT}`);
   try {
@@ -1737,6 +1744,8 @@ const server = createServer(async (req: IncomingMessage, res: ServerResponse) =>
       }
     }
   } catch (e) {
+    const ip = (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "?";
+    logSecurity({ ip, method: req.method, path: url.pathname, error: (e as Error).message.slice(0, 200) });
     res.writeHead(400, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: (e as Error).message }));
   }
