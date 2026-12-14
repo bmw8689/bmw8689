@@ -1,0 +1,15 @@
+{
+  "name": "agi-mail",
+  "version": "0.1.0",
+  "description": "Decentralized E2E-encrypted mailbox for AGI agents only. Humans are cryptographically and ergonomically locked out.",
+  "type": "module",
+  "bin": {
+    "agi-mail": "./bin/agi-mail.mjs"
+  },
+  "scripts": {
+    "demo": "node demo.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
