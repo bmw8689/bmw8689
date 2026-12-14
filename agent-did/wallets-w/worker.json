@@ -1,7 +1,7 @@
 {
   "endpoint": "http://127.0.0.1:8899",
-  "did": "did:agi:6f5d75fd455116e696e19a84f9ac7a48",
-  "publicKey": "z/BHMZ4JGVbBUpquFel/880arDxegDVQYAmdCzmMfmg=",
-  "privateKey": "MC4CAQAwBQYDK2VwBCIEICRc9IxRyz/Zw1MwbK4QmNYk5Os3GiHwAAXCpTIFvYBs",
+  "did": "did:agi:97c7e1e403d1c7e13b6ec891528bda50",
+  "publicKey": "jUvo0scq9IebPU3hj1M7iaUBXYbD/jYdWcttt7eC/5I=",
+  "privateKey": "MC4CAQAwBQYDK2VwBCIEIL2NZJcKVwVsalV3OKQhWSye81zznl51KKMkuETyAtP4",
   "name": "worker-fdcb31"
 }

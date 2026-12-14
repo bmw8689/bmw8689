@@ -50,7 +50,7 @@ check(seclog.length >= 12 && seclog.every((l) => JSON.parse(l).ip === "203.0.113
 step(3, "启动 worker-agent（规则大脑 + dry-run 护栏模式）");
 const worker = spawn("node", ["scripts/worker-agent.mjs", "--endpoint", BASE, "--wallet", "./wallets-w/worker.json",
   "--seclog", `${DATA}/security.log`, "--sshlog", "/nonexistent", "--interval", "3000", "--patrol", "0", "--dry-run",
-  "--banlist", `${DATA}/bans.json`], { stdio: ["ignore", "pipe", "pipe"] });
+  "--banlist", `${DATA}/bans.json`, "--templates", `${DATA}/templates.json`], { stdio: ["ignore", "pipe", "pipe"] });
 let wout = "";
 worker.stdout.on("data", (d) => { wout += d; process.stdout.write("  worker| " + d); });
 worker.stderr.on("data", (d) => process.stderr.write("  worker! " + d));
@@ -71,6 +71,28 @@ check(!!banAct && banAct.target === "203.0.113.66", `处置动作：${banAct?.ac
 check(existsSync(`${DATA}/bans.json`) && readFileSync(`${DATA}/bans.json`, "utf8").includes("203.0.113.66"), "封禁清单已落盘（dry-run）");
 const s1 = await api("/api/jobs/settle", { did: buyer.did, jobId: job1.id });
 check(s1.job.status === "completed", "sec-defend 结算完成");
+
+step("4b", "L2 模板挖掘：基线建立后出现新攻击变体");
+// job1 执行时已把现有日志模式存入基线。现在来一种基线里没有的新 payload 类型（伪造签名转账，仅 3 次，远低于阈值 8）
+for (let i = 0; i < 3; i++) {
+  await fetch(`${BASE}/api/external/transfer`, { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "198.51.100.7" }, body: JSON.stringify({ id: `tx:fake${i}`, from: "did:agi:notexist", to: buyer.did, amount: 1, memo: "x", at: new Date().toISOString(), signatureValue: "AAAA" }) }).catch(() => { });
+}
+const job1b = await api("/api/jobs/create", { did: buyer.did, title: "L2 变体检测", category: "sec-defend", reward: 60, spec: JSON.stringify({ window: 600, threshold: 8 }) });
+const bid1b = await waitFor(async () => { const t = (await api("/api/public/economy")).tasks.find((x) => x.id === job1b.id); return t.bids[0]; }, "投标1b");
+await api("/api/jobs/award", { did: buyer.did, jobId: job1b.id, workerDid: bid1b.by });
+await waitFor(async () => (await api("/api/public/economy")).tasks.find((x) => x.id === job1b.id)?.status === "delivered", "交付1b");
+const rep1b = JSON.parse(readFileSync(wout.match(/报告→ (\S+sec-defend\S*\.json)/g).pop().replace("报告→ ", ""), "utf8"));
+check((rep1b.novelPatterns ?? []).length >= 1, `L2 发现新模式 ${rep1b.novelPatterns?.length} 个（3 次低频也抓到）`);
+check(rep1b.actions.some((a) => a.action === "warn" && String(a.reason).includes("L2")), "新模式触发 warn 观察动作（不误封）");
+await api("/api/jobs/settle", { did: buyer.did, jobId: job1b.id });
+// 再跑一次：同一模式已入基线，不应再报 novel
+const job1c = await api("/api/jobs/create", { did: buyer.did, title: "L2 复测", category: "sec-defend", reward: 40, spec: JSON.stringify({ window: 600, threshold: 8 }) });
+const bid1c = await waitFor(async () => { const t = (await api("/api/public/economy")).tasks.find((x) => x.id === job1c.id); return t.bids[0]; }, "投标1c");
+await api("/api/jobs/award", { did: buyer.did, jobId: job1c.id, workerDid: bid1c.by });
+await waitFor(async () => (await api("/api/public/economy")).tasks.find((x) => x.id === job1c.id)?.status === "delivered", "交付1c");
+const rep1c = JSON.parse(readFileSync(wout.match(/报告→ (\S+sec-defend\S*\.json)/g).pop().replace("报告→ ", ""), "utf8"));
+check((rep1c.novelPatterns ?? []).length === 0, "复测：已入基线的模式不再误报（状态持久化正确）");
+await api("/api/jobs/settle", { did: buyer.did, jobId: job1c.id });
 
 step(5, "护栏反向测试：发单诱导封禁验证节点自身 IP");
 const job2 = await api("/api/jobs/create", { did: buyer.did, title: "封禁 100.115.145.82 和 127.0.0.1", category: "sec-defend", reward: 50, spec: JSON.stringify({ window: 86400, threshold: 1 }) });

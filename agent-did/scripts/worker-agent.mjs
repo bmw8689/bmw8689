@@ -23,6 +23,7 @@ const PATROL = Number(arg("patrol", "300000"));
 const DRY = argv.includes("--dry-run");
 const REPORT_DIR = arg("reports", "./reports");
 const BAN_FILE = arg("banlist", "./bans.json");
+const TPL_FILE = arg("templates", "./templates.json");
 const LLM_BASE = arg("llm-base", process.env.LLM_BASE_URL ?? "https://api.deepseek.com/v1");
 const LLM_MODEL = arg("llm-model", process.env.LLM_MODEL ?? "deepseek-chat");
 const LLM_KEY = process.env.LLM_API_KEY ?? "";
@@ -112,6 +113,7 @@ function execRestart(unit) {
 const SYSTEM = `你是 AGI 安全运维工人。根据观察数据判断是否存在攻击或系统故障，并给出动作。
 只允许这些动作类型：ban(IP,封禁秒数≤86400)、warn(IP,仅记录)、restart-unit(白名单systemd单元名)、none。
 原则：证据不足选 warn；不确定封禁影响时不封；宁可漏封不可错封关键节点。
+observation.novelPatterns 是 L2 模板挖掘发现的基线中从未出现的日志模式（攻击变体/异常行为信号），默认 warn 观察，只有同时出现频次异常才考虑 ban。
 只输出 JSON：{"assessment":"一句话结论","actions":[{"type":"...","target":"...","ttl":3600,"reason":"..."}]}`;
 
 async function think(observation, fallback) {
@@ -136,6 +138,39 @@ async function think(observation, fallback) {
   }
 }
 
+// ---------- L2：Drain 式日志模板挖掘（纯 JS 零依赖，毫秒级，无幻觉）----------
+// 思路：把每行日志的易变部分（数字/IP/hex/时间戳）替换成 <*> 得到"模板"；
+// 模板库持久化，首次出现的模板 = 新攻击模式（哪怕没到次数阈值也能发现变体）
+const normTok = (t) => {
+  if (t.startsWith("/")) { const r = t.replace(/[^/]+/g, (s) => (/\d/.test(s) ? "<*>" : s)); return r === t && /\d/.test(t) ? "<*>" : r; }
+  if (/\d/.test(t) || /^[A-Za-z0-9+/=]{20,}$/.test(t)) return "<*>";
+  return t;
+};
+function mineTemplates(entries) {
+  const tpls = {};
+  for (const { msg, ip } of entries) {
+    const key = msg.split(/\s+/).filter(Boolean).map(normTok).join(" ");
+    if (!key) continue;
+    const t = (tpls[key] ??= { count: 0, ips: {}, example: msg.slice(0, 160) });
+    t.count++;
+    if (ip) t.ips[ip] = (t.ips[ip] ?? 0) + 1;
+  }
+  return tpls;
+}
+function loadTplState() {
+  if (!existsSync(TPL_FILE)) return null;
+  try { return JSON.parse(readFileSync(TPL_FILE, "utf8")); } catch { return null; }
+}
+function saveTplState(templates) {
+  const keys = Object.keys(templates);
+  if (keys.length > 500) { // 控制规模：只保留高频+最近
+    const keep = Object.entries(templates).sort((a, b) => b[1].lastSeen - a[1].lastSeen || b[1].count - a[1].count).slice(0, 500);
+    templates = Object.fromEntries(keep);
+  }
+  writeFileSync(TPL_FILE, JSON.stringify({ templates, at: Date.now() }, null, 2));
+  return templates;
+}
+
 // ---------- 技能：sec-defend ----------
 function readTail(file, maxLines) {
   if (!existsSync(file)) return [];
@@ -145,11 +180,13 @@ function readTail(file, maxLines) {
 function collectAttacks(windowSec, threshold) {
   const cutoff = Date.now() - windowSec * 1000;
   const byIp = {};
+  const entries = [];
   const bump = (ip, kind, detail) => {
     if (!ip) return;
     (byIp[ip] ??= { count: 0, kinds: {}, samples: [] }).count++;
     byIp[ip].kinds[kind] = (byIp[ip].kinds[kind] ?? 0) + 1;
     if (byIp[ip].samples.length < 3) byIp[ip].samples.push(detail);
+    entries.push({ ip, msg: detail });
   };
   for (const line of readTail(SECLOG, 2000)) {
     try {
@@ -169,16 +206,34 @@ function collectAttacks(windowSec, threshold) {
   const attackers = Object.entries(byIp)
     .filter(([, v]) => v.count >= threshold)
     .map(([ip, v]) => ({ ip, ...v }));
-  return { windowSec, threshold, totalIps: Object.keys(byIp).length, attackers };
+  return { windowSec, threshold, totalIps: Object.keys(byIp).length, attackers, entries };
 }
 async function skillSecDefend(params = {}) {
-  const obs = collectAttacks(params.window ?? 600, params.threshold ?? 8);
+  const { entries, ...obs } = collectAttacks(params.window ?? 600, params.threshold ?? 8);
+  // L2：模板挖掘，发现基线里没有的新模式
+  const mined = mineTemplates(entries);
+  const state = loadTplState();
+  const baseline = state === null;
+  const known = state?.templates ?? {};
+  const now = Date.now();
+  const novel = baseline ? [] : Object.entries(mined)
+    .filter(([k]) => !known[k])
+    .map(([k, v]) => ({ template: k, count: v.count, ips: Object.keys(v.ips), example: v.example }));
+  const merged = { ...known };
+  for (const [k, v] of Object.entries(mined))
+    merged[k] = { count: (merged[k]?.count ?? 0) + v.count, firstSeen: merged[k]?.firstSeen ?? now, lastSeen: now };
+  saveTplState(merged);
   const decision = await think(
-    { skill: "sec-defend", observation: obs, now: new Date().toISOString() },
-    () => ({
-      assessment: obs.attackers.length ? `发现 ${obs.attackers.length} 个超阈值来源` : "窗口内无异常",
-      actions: obs.attackers.map((a) => ({ type: "ban", target: a.ip, ttl: a.kinds["ssh-brute"] ? 86400 : 3600, reason: `规则：${JSON.stringify(a.kinds)}` })),
-    }),
+    { skill: "sec-defend", observation: { ...obs, novelPatterns: novel.slice(0, 10), baselineSeeded: baseline }, now: new Date().toISOString() },
+    () => {
+      const actions = obs.attackers.map((a) => ({ type: "ban", target: a.ip, ttl: a.kinds["ssh-brute"] ? 86400 : 3600, reason: `规则：${JSON.stringify(a.kinds)}` }));
+      for (const p of novel.slice(0, 5))
+        actions.push({ type: "warn", target: p.ips[0] ?? p.template, reason: `L2 新模式×${p.count}：${p.template.slice(0, 60)}` });
+      return {
+        assessment: [obs.attackers.length ? `发现 ${obs.attackers.length} 个超阈值来源` : "无超阈值来源", baseline ? "L2 基线已建立" : novel.length ? `L2 发现 ${novel.length} 个新日志模式` : "L2 无新模式"].join("；"),
+        actions,
+      };
+    },
   );
   const results = [];
   for (const act of decision.actions) {
@@ -188,7 +243,7 @@ async function skillSecDefend(params = {}) {
     } else if (act.type === "warn") results.push({ action: "warn", target: act.target, reason: act.reason });
     else results.push({ action: act.type, target: act.target, note: "sec-defend 忽略越界动作" });
   }
-  return { skill: "sec-defend", brain: decision.brain, assessment: decision.assessment, observation: { ...obs, attackers: obs.attackers.map((a) => a.ip) }, actions: results };
+  return { skill: "sec-defend", brain: decision.brain, assessment: decision.assessment, observation: { ...obs, attackers: obs.attackers.map((a) => a.ip) }, novelPatterns: novel.slice(0, 10), baselineSeeded: baseline, actions: results };
 }
 
 // ---------- 技能：sys-heal ----------

@@ -647,6 +647,46 @@
         "reward": 120
       },
       "at": "2026-12-14T10:22:08.913Z"
+    },
+    {
+      "id": "pay:76a1a381dca502f37563b365b0fb949a3ec78983d3dc7cf2155625c80936a547",
+      "type": "job-create",
+      "data": {
+        "id": "job:08e3c17f609bd9df1bc74f7464888c76e4f4486afbc2a9cb21a90cc3744185d1",
+        "poster": "did:agi:d6dc2374041d8700c88b5b51ff3c047b",
+        "reward": 90,
+        "title": "L2 变体巡查"
+      },
+      "at": "2026-12-14T10:43:19.539Z"
+    },
+    {
+      "id": "pay:1a329cec29656e3f9f0c0a1017582ab509e5974f35b0b25e0d62a19d9f753ff0",
+      "type": "job-bid",
+      "data": {
+        "jobId": "job:08e3c17f609bd9df1bc74f7464888c76e4f4486afbc2a9cb21a90cc3744185d1",
+        "by": "did:agi:d194111445756bcb007bbaa22e623bdb",
+        "price": 81
+      },
+      "at": "2026-12-14T10:43:23.950Z"
+    },
+    {
+      "id": "pay:57fd35fe670e8db4159ce680453b44d2c8eadbc8edf86e98df1e65af221de05a",
+      "type": "job-deliver",
+      "data": {
+        "jobId": "job:08e3c17f609bd9df1bc74f7464888c76e4f4486afbc2a9cb21a90cc3744185d1",
+        "hash": "sha256:3b1a2f7df"
+      },
+      "at": "2026-12-14T10:43:44.395Z"
+    },
+    {
+      "id": "pay:40e7b9eac41188d6940ef74c213dfe2ebe1720ca99731d5333d521356a1c8e84",
+      "type": "job-completed",
+      "data": {
+        "jobId": "job:08e3c17f609bd9df1bc74f7464888c76e4f4486afbc2a9cb21a90cc3744185d1",
+        "worker": "did:agi:d194111445756bcb007bbaa22e623bdb",
+        "reward": 90
+      },
+      "at": "2026-12-14T10:43:58.926Z"
     }
   ],
   "poaFrom": 0

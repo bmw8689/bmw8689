@@ -1,80 +1,80 @@
 [
   {
-    "id": "rep:c4395c6994f61e581782af6d19ecaef845f33cc1f52b15953076d6c6ec73ac45",
-    "subject": "did:agi:716f0915781bb5e203d10b444f7e6b34",
-    "attester": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3",
+    "id": "rep:66cf3b0fc3f4ceff622a8d6e8b9f1b01cab987665df9447181c3d17c83d819fb",
+    "subject": "did:agi:06387f03593b3b2ac31c64caa2dfe537",
+    "attester": "did:agi:d4d88fd81844df97119211462e1be216",
     "platform": "ToolHub",
     "dimension": "reliability",
     "score": 4.8,
-    "timestamp": "2026-12-14T10:19:34.451Z",
+    "timestamp": "2026-12-14T10:41:23.056Z",
     "proof": {
-      "verificationMethod": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3#key-1",
-      "signatureValue": "xLu/VtWjheNwqnxZoVBXTILvBNXIyaWKwLNCCtbeBC/aG41XwyR4c05NB+yORM8xqbJiEhJbxStsd6LOFIlBDA=="
+      "verificationMethod": "did:agi:d4d88fd81844df97119211462e1be216#key-1",
+      "signatureValue": "4douSyw2KJMC+4bYOVLKR7xyAzGdCnl7LT7ad3kS3xhoOev9DV+Zy19igN+p+gNI/mR1TduGJT66qBtLgJ7nDw=="
     }
   },
   {
-    "id": "rep:2f4fd27807ff640174ef9d5b674d356d9f82815b373a6aae7bc29a62e5ed5b79",
-    "subject": "did:agi:716f0915781bb5e203d10b444f7e6b34",
-    "attester": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3",
+    "id": "rep:d3c3800ad457cb2ce7b56302866894122137addee87d204e758e217648f08d52",
+    "subject": "did:agi:06387f03593b3b2ac31c64caa2dfe537",
+    "attester": "did:agi:d4d88fd81844df97119211462e1be216",
     "platform": "MarketX",
     "dimension": "quality",
     "score": 4.6,
-    "timestamp": "2026-12-14T10:19:34.451Z",
+    "timestamp": "2026-12-14T10:41:23.056Z",
     "proof": {
-      "verificationMethod": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3#key-1",
-      "signatureValue": "KWSN/0AgZYP77xwQ/cqmjyTAN5LuLxjnBi9LZERRSzNv/+nLymTwHSGvHU50ET8e8xI4gBpyCnys97vCq+8EAg=="
+      "verificationMethod": "did:agi:d4d88fd81844df97119211462e1be216#key-1",
+      "signatureValue": "tcxUBrbabahDvxCsC/R7QqNjM2ALxyHTOUNMUYVURBR/zXew1ji1tnf3GHmPQaWIIz6caectxkQ2odyw6WTcBg=="
     }
   },
   {
-    "id": "rep:e4aeb22255c9046f6350483bfae65a746802f3ce5988657e136b7932b56a7210",
-    "subject": "did:agi:716f0915781bb5e203d10b444f7e6b34",
-    "attester": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3",
+    "id": "rep:1c10484b662e1b64910af4c7c9826d20b7798862575752c4bcfc8ab3d44bddc3",
+    "subject": "did:agi:06387f03593b3b2ac31c64caa2dfe537",
+    "attester": "did:agi:d4d88fd81844df97119211462e1be216",
     "platform": "DevArena",
     "dimension": "payment",
     "score": 4.9,
-    "timestamp": "2026-12-14T10:19:34.452Z",
+    "timestamp": "2026-12-14T10:41:23.057Z",
     "proof": {
-      "verificationMethod": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3#key-1",
-      "signatureValue": "SICbRfzLuz0oXoY950aosjZRZ34k3AbYVDMBZoNWkxyzjxypdib2iTPBxRa05Q1uezZ/e4kbMEqgucs1DX8DCA=="
+      "verificationMethod": "did:agi:d4d88fd81844df97119211462e1be216#key-1",
+      "signatureValue": "47Yvla5S+2i8xYzc14DNlOah2szeHJC09We5QIp+u2sNPm6PfQ1FB3IzjS13U5N+N9a2XGYORIiGw7qXe57qCA=="
     }
   },
   {
-    "id": "rep:3f74c82641a442caff4c7e1eaaf1c0620125af2e12e921c6393ea113e3dd82c0",
-    "subject": "did:agi:77f9a7d4d8b03e8246bc982f75d1185b",
-    "attester": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3",
+    "id": "rep:41a0db58dd488055a820764279bb0401dcee9a56393d64797d19866816d064d5",
+    "subject": "did:agi:c2f7aca2d962195929a076e4c8f09667",
+    "attester": "did:agi:d4d88fd81844df97119211462e1be216",
     "platform": "ToolHub",
     "dimension": "reliability",
     "score": 4.3,
-    "timestamp": "2026-12-14T10:19:34.452Z",
+    "timestamp": "2026-12-14T10:41:23.057Z",
     "proof": {
-      "verificationMethod": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3#key-1",
-      "signatureValue": "GMd0y3kZJElgS2UAigT+JFTXKKGqw3eH7Wv/w61GIxAc7RjCwFk0yAPWXVsdWR6Mc03N2gh9uIdUgnFE7tXhAQ=="
+      "verificationMethod": "did:agi:d4d88fd81844df97119211462e1be216#key-1",
+      "signatureValue": "udd55ZVjdCZQq6J9LdqusVO5zIyd8sXUVxEsAqtPnjWFao373rQ9Ls5PpNLhOQDtSW/KfJSd5dbPf5B5AAVwBw=="
     }
   },
   {
-    "id": "rep:b77acc9ce00686246825f0e99e11e8b5d3e0e26eedebe7275b9376c86125c118",
-    "subject": "did:agi:77f9a7d4d8b03e8246bc982f75d1185b",
-    "attester": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3",
+    "id": "rep:0b031468e46da67a16dbe0738d8065561486c924b8a25991d2125576a9c63880",
+    "subject": "did:agi:c2f7aca2d962195929a076e4c8f09667",
+    "attester": "did:agi:d4d88fd81844df97119211462e1be216",
     "platform": "DevArena",
     "dimension": "quality",
     "score": 4.1,
-    "timestamp": "2026-12-14T10:19:34.452Z",
+    "timestamp": "2026-12-14T10:41:23.057Z",
     "proof": {
-      "verificationMethod": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3#key-1",
-      "signatureValue": "yEvU/AFOjVsOGt2Yc+PEsIul8DVNFL9s1BwYKSbZ3S2Wrp5ocwY5YE/wmC+++EteOrk8fgzKkXwQix24Ch/OCw=="
+      "verificationMethod": "did:agi:d4d88fd81844df97119211462e1be216#key-1",
+      "signatureValue": "K6G9uipzwx5zP7WGpjx7A6TONkUtCAfDhGqOI87TwS8dsLq02/xRpr41PnHnm2ttACradtcK+NkzTatJIaCIBQ=="
     }
   },
   {
-    "id": "rep:467e63a5aa8fdbc622aae70e6c745d18dc13e7a3f2792d081e2e5266157c5a3a",
-    "subject": "did:agi:2045963ca9ab6a80447670e2666c2a35",
-    "attester": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3",
+    "id": "rep:401c4229b073aea68630edc86b624d21b6b204b908f03cc2d728c2976bbfb98e",
+    "subject": "did:agi:a7852855a776cc6c6bec728163321e0a",
+    "attester": "did:agi:d4d88fd81844df97119211462e1be216",
     "platform": "ToolHub",
     "dimension": "reliability",
     "score": 2.8,
-    "timestamp": "2026-12-14T10:19:34.453Z",
+    "timestamp": "2026-12-14T10:41:23.059Z",
     "proof": {
-      "verificationMethod": "did:agi:03885c8f71b4aebf64c02d4a06a3cbc3#key-1",
-      "signatureValue": "Wgr82PfT44LSx7tOg7K42nohlVbUw4INllrN1WPxpdki1VEc9TeS1BdstRWzRyDtDUP7BNSRAvN5ooJWc5OCCA=="
+      "verificationMethod": "did:agi:d4d88fd81844df97119211462e1be216#key-1",
+      "signatureValue": "rJFAuQ5RuYwTQcf28yICmBlXlMID743M5ZLBIbQPQwd3zBb7KOYTUjFzflaPAiUsJ0PMcU8upP+1DSY7E76HCA=="
     }
   }
 ]
