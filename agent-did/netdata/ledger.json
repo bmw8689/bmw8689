@@ -2363,5 +2363,21 @@
     },
     "prevHash": "d41310eee33cedcb8ef26d4eef6316fe26302a3cd89011f5c594660cc7acdc8b",
     "hash": "0721b8417980dba7baca102854a24e231e0c37b1e969b34cf4e04d5f318149dd"
+  },
+  {
+    "height": 56,
+    "timestamp": "2026-12-14T10:44:32.025Z",
+    "entry": {
+      "type": "governance",
+      "proposalId": "anchor:credit:2",
+      "kind": "subchain-anchor",
+      "summary": "子链锚点 credit#2 stateRoot=7d56b4e549c9d015 blockHash=88f4fe3e50a0a5f6756921728f97378fe09ecf1cb5e4d2acb50a673cb331948b",
+      "eid": "858997b6d24e7d790d868418c30ad8079b5a5ee27333cc941a7246e0ecae9d4a",
+      "origin": "did:agi:9b6c88e2ee04f00b90b7572870c4dd94",
+      "ets": "2026-12-14T10:44:32.025Z",
+      "esig": "Cm92LcoJtyE/vtuUwm97N5X3vdVImVmuiKeaHfKL6LrSxm9ZHg3k00ahSE4dsCqtHfz/eSeOsDtQzEAnQrsKCg=="
+    },
+    "prevHash": "0721b8417980dba7baca102854a24e231e0c37b1e969b34cf4e04d5f318149dd",
+    "hash": "b315dc043c2d7da50689123a65cff5dae7a69b441eceb2b99e43c97267013d90"
   }
 ]
