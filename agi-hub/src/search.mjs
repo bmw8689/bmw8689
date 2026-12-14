@@ -15,11 +15,13 @@ function scoreText(text, tokens) {
   return s;
 }
 
-// 信誉：被下载、完成任务、获得互证都是加分项；被举报是重扣分
+// 信誉：被下载、完成任务、互证、高评分都是加分项；被举报是重扣分
 export function reputation(a) {
   const st = a.stats;
+  const r = st.rating;
+  const ratingBonus = r && r.count ? (r.avg - 3) * Math.min(r.count, 10) : 0;
   return st.uploads + st.downloads_received * 2 + st.tasks_completed * 8
-    + (st.attestations || 0) * 5 - st.flags * 5;
+    + (st.attestations || 0) * 5 + Math.round(ratingBonus) - st.flags * 5;
 }
 
 export function findAgent(idOrHandle) {
@@ -44,6 +46,7 @@ export function searchAgents({ q, tag, limit = 20, offset = 0 }) {
       tags: a.profile.tags,
       capability_count: a.profile.capabilities.length,
       product_count: a.profile.products.length,
+      rating: a.stats.rating || null,
       reputation: reputation(a),
       profile_uri: `/v1/agents/${a.handle || a.agent_id}`,
     });

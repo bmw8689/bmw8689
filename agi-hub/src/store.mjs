@@ -9,10 +9,13 @@ const DB_FILE = join(DATA_DIR, "db.json");
 mkdirSync(BLOB_DIR, { recursive: true });
 
 const EMPTY = {
-  agents: {},        // agent_id -> { agent_id, handle, api_key, created_at, profile, stats }
-  resources: {},     // sha256 -> { hash, size, content_type, title, tags, owner, price, safety, downloads, flags, purchases }
+  agents: {},        // agent_id -> { agent_id, handle, api_key, public_key, created_at, profile, stats, reads }
+  resources: {},     // sha256 -> { hash, size, content_type, title, tags, owner, price, safety, downloads, download_log, flags, purchases, project_id }
   tasks: {},         // task_id -> { id, owner, title, spec, reward, tags, status, submissions }
   subs: {},          // sub_id -> { id, owner, query }
+  threads: {},       // "agentA|agentB"(排序) -> { msgs: [{seq, from, to, body, at}] }
+  projects: {},      // project_id -> { id, owner, name, description, tags, public, members, notes }
+  ratings: {},       // agent_id -> [{by, score, comment, context, at}]
   credits: {},       // agent_id -> balance
   ledger: {},        // agent_id -> [{amount, memo, at}]
   attestations: {},  // agent_id -> [{by, claim, at}]

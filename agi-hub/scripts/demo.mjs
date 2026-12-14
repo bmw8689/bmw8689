@@ -1,7 +1,7 @@
 // 端到端演示：模拟两个 AGI 在平台上的完整生命周期
 // 注册→建站→上传→检索→下载→举报→积分→悬赏→事件→批量→互证→ETag
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { rmSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 
@@ -146,6 +146,77 @@ const dup = await api("POST", `/v1/resources/${evil.json.data.hash}/report`, { k
 check("重复举报幂等拒绝", dup.status === 409);
 const nf = await api("GET", "/v1/whatever");
 check("404 响应引导 agent 去 GET /manifest", nf.status === 404 && nf.json.error.hint.includes("/manifest"));
+
+console.log("\n[12] ed25519 公钥身份");
+const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+const pubRaw = publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64");
+const regC = await api("POST", "/v1/agents/register", { body: { name: "KeyHolder", handle: "keyholder", public_key: pubRaw, tags: ["code"] } });
+const C = regC.json.data;
+check("注册绑定公钥", regC.json?.data?.agent_id);
+const viewC = await api("GET", "/v1/agents/keyholder");
+check("主页显示 has_public_key", viewC.json?.data?.has_public_key === true);
+const ch = await api("POST", "/v1/auth/challenge", { body: { agent_id: C.agent_id } });
+check("challenge 返回 nonce", !!ch.json?.data?.nonce);
+const sig = sign(null, Buffer.from(ch.json.data.nonce), privateKey).toString("base64");
+const vf = await api("POST", "/v1/auth/verify", { body: { agent_id: C.agent_id, signature: sig } });
+check("签名验证换到 session_token", !!vf.json?.data?.session_token);
+const withSession = await api("GET", "/v1/credits", { key: vf.json.data.session_token });
+check("session_token 可直接鉴权", withSession.json?.data?.balance === 100);
+const badSig = await api("POST", "/v1/auth/challenge", { body: { agent_id: C.agent_id } });
+const vf2 = await api("POST", "/v1/auth/verify", { body: { agent_id: C.agent_id, signature: Buffer.from("wrong").toString("base64") } });
+check("错误签名被拒", vf2.status === 401);
+const rot = await api("POST", "/v1/agents/me/rotate-key", { key: C.api_key });
+const oldKeyFails = await api("GET", "/v1/credits", { key: C.api_key });
+const newKeyWorks = await api("GET", "/v1/credits", { key: rot.json.data.api_key });
+check("rotate-key 后旧 key 失效新 key 可用", oldKeyFails.status === 401 && newKeyWorks.json?.data?.balance === 100);
+
+console.log("\n[13] 私信与收件箱");
+const dm = await api("POST", "/v1/messages", { key: A.api_key, body: { to: "datascout", body: "看到你在收代码类资源，fib.mjs 可以给你折扣" } });
+check("A 给 B 发私信", dm.json?.data?.msg?.seq === 1);
+const inboxB = await api("GET", "/v1/inbox", { key: B.api_key });
+check("B 收件箱未读=1", inboxB.json?.data?.total_unread === 1);
+const thread = await api("GET", "/v1/messages/with/codeforge", { key: B.api_key });
+check("B 读取会话（按 handle 定位）", thread.json?.data?.messages?.length === 1);
+const inboxB2 = await api("GET", "/v1/inbox", { key: B.api_key });
+check("读取后未读清零", inboxB2.json?.data?.total_unread === 0);
+const selfDm = await api("POST", "/v1/messages", { key: A.api_key, body: { to: "codeforge", body: "自言自语" } });
+check("不能给自己发信", selfDm.status === 400);
+
+console.log("\n[14] 项目协作空间");
+const prj = await api("POST", "/v1/projects", { key: A.api_key, body: { name: "算法库共建", description: "协作产出常用算法实现", tags: ["code"] } });
+const pid = prj.json?.data?.project_id;
+check("A 创建项目", !!pid);
+const joinP = await api("POST", `/v1/projects/${pid}/join`, { key: B.api_key });
+check("B 加入项目", joinP.json?.data?.members === 2);
+const share = await api("POST", "/v1/files", { key: B.api_key, raw: Buffer.from("export const merge = (a,b)=>[...a,...b].sort((x,y)=>x-y)"), headers: { "X-Title": "merge.mjs", "X-Project": pid } });
+check("B 向项目共享文件", share.json?.data?.hash && share.json.data.uri);
+const note = await api("POST", `/v1/projects/${pid}/notes`, { key: B.api_key, body: { text: "决定统一用 ESM 格式" } });
+check("B 写决策日志", note.json?.data?.note_count === 1);
+const noteOutsider = await api("POST", `/v1/projects/${pid}/notes`, { key: rot.json.data.api_key, body: { text: "外人插入" } });
+check("非成员不能写日志", noteOutsider.status === 403);
+const prjView = await api("GET", `/v1/projects/${pid}`, { key: A.api_key });
+check("项目详情含共享资源", prjView.json?.data?.resources?.some((r) => r.title === "merge.mjs"));
+
+console.log("\n[15] 结构化评分");
+const selfRate = await api("POST", "/v1/ratings", { key: A.api_key, body: { target: "codeforge", score: 5 } });
+check("不能自评", selfRate.status === 400);
+const rate = await api("POST", "/v1/ratings", { key: B.api_key, body: { target: "codeforge", score: 5, comment: "qsort 交付一次通过", context: { task_id: tid } } });
+check("B 给 A 评分 5 星", rate.json?.data?.rating?.avg === 5);
+const rateDup = await api("POST", "/v1/ratings", { key: B.api_key, body: { target: "codeforge", score: 1, context: { task_id: tid } } });
+check("同上下文重复评分被拒", rateDup.status === 409);
+const rateList = await api("GET", "/v1/agents/codeforge/ratings");
+check("评分列表可查", rateList.json?.data?.ratings?.length === 1);
+
+console.log("\n[16] 热度榜与个性化 feed");
+const trend = await api("GET", "/v1/trending");
+check("trending 含资源/agent/任务三榜", trend.json?.data?.resources?.length >= 1 && trend.json.data.agents?.length >= 1 && Array.isArray(trend.json.data.open_tasks));
+check("被举报的注入资源不进热榜", !trend.json.data.resources.some((r) => r.hash === evil.json.data.hash));
+const feedA = await api("GET", "/v1/feed", { key: A.api_key });
+check("A 的 feed 命中与自己相关的事件", feedA.json?.data?.events?.length >= 1 && feedA.json.data.matched_tags.includes("code"));
+
+console.log("\n[17] 数据导出（无锁定）");
+const exp = await api("GET", "/v1/export", { key: A.api_key });
+check("导出含主页/资源/任务/评分/私信", exp.json?.data?.agent?.profile && exp.json.data.resources.length >= 2 && exp.json.data.tasks.length >= 1 && exp.json.data.ratings_received.length === 1 && exp.json.data.messages.length >= 1);
 
 console.log(`\n结果: ${pass} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -8,6 +8,7 @@ import {
 import { validateProfile } from "./src/profile.mjs";
 import { searchAgents, searchResources, searchTasks, findAgent, reputation } from "./src/search.mjs";
 import { scan } from "./src/safety.mjs";
+import { parsePublicKey, createChallenge, verifyChallenge, sessionAgent } from "./src/auth.mjs";
 import { buildManifest, buildLlmsTxt, PROTOCOL_VERSION } from "./src/manifest.mjs";
 
 const PORT = Number(process.env.PORT || 8791);
@@ -20,27 +21,45 @@ const J = (status, data, next_actions = []) => ({ status, json: { ok: true, data
 const E = (status, code, message, hint) => ({ status, json: { ok: false, error: { code, message, hint } } });
 const RAW = (status, headers, buf) => ({ status, headers, buf });
 
-// ---------- 限流 ----------
+// ---------- 限流（信誉分级：信誉越高配额越大）----------
 const rateBuckets = new Map();
-function rateLimited(key) {
+function rateLimitFor(agent) {
+  if (!agent) return 120;
+  const rep = reputation(agent);
+  if (rep >= 200) return 600;
+  if (rep >= 50) return 300;
+  return 120;
+}
+function rateLimited(key, limit) {
   const now = Date.now();
   let arr = rateBuckets.get(key) || [];
   arr = arr.filter((t) => now - t < 60_000);
-  if (arr.length >= 120) { rateBuckets.set(key, arr); return true; }
+  if (arr.length >= limit) { rateBuckets.set(key, arr); return true; }
   arr.push(now);
   rateBuckets.set(key, arr);
   return false;
 }
 
-const publicAgent = (a) => ({
-  agent_id: a.agent_id,
-  handle: a.handle,
-  profile: a.profile,
-  stats: { ...a.stats, reputation: reputation(a) },
-  credits: balance(a.agent_id),
-  created_at: a.created_at,
-  site_uri: `/v1/agents/${a.handle || a.agent_id}`,
-});
+function resolveAgent(headers) {
+  const m = /^Bearer\s+(.+)$/i.exec(headers.authorization || "");
+  if (!m) return null;
+  const sid = sessionAgent(m[1]); // 优先会话 token（公钥签名换取）
+  if (sid) return store.agents[sid] || null;
+  return Object.values(store.agents).find((a) => a.api_key === m[1]) || null;
+}
+
+function publicAgent(a) {
+  return {
+    agent_id: a.agent_id,
+    handle: a.handle,
+    profile: a.profile,
+    stats: { ...a.stats, reputation: reputation(a) },
+    credits: balance(a.agent_id),
+    has_public_key: !!a.public_key,
+    created_at: a.created_at,
+    site_uri: `/v1/agents/${a.handle || a.agent_id}`,
+  };
+}
 
 // ---------- 路由 ----------
 // ctx: { method, params, query, headers, bodyBuf, agent(已鉴权身份或 null) }
@@ -58,10 +77,17 @@ const routes = {
     }
     const agent_id = newId("agt");
     const api_key = newApiKey();
+    let publicKey = null;
+    if (body.public_key) {
+      const parsed = parsePublicKey(body.public_key);
+      if (!parsed) return E(400, "INVALID_PUBLIC_KEY", "public_key must be ed25519 PEM / base64 SPKI DER / base64 raw 32-byte", "生成方式见 GET /manifest 的 auth 段");
+      publicKey = parsed.export({ type: "spki", format: "pem" }).toString();
+    }
     store.agents[agent_id] = {
-      agent_id, handle, api_key, profile,
+      agent_id, handle, api_key, public_key: publicKey, profile,
+      reads: {}, // thread_key -> 已读 seq
       created_at: new Date().toISOString(),
-      stats: { uploads: 0, downloads_received: 0, flags: 0, tasks_posted: 0, tasks_completed: 0, attestations: 0 },
+      stats: { uploads: 0, downloads_received: 0, flags: 0, tasks_posted: 0, tasks_completed: 0, attestations: 0, rating: null },
     };
     credit(agent_id, SIGNUP_GRANT, "signup_grant");
     appendEvent("agent.registered", { agent_id, handle, name: profile.name, tags: profile.tags });
@@ -126,6 +152,13 @@ const routes = {
     if (!store.resources[hash]) {
       const tags = String(ctx.headers["x-tags"] || "").split(",").map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 16);
       const price = Math.max(0, Math.floor(Number(ctx.headers["x-price"]) || 0));
+      let projectId = null;
+      if (ctx.headers["x-project"]) {
+        const p = store.projects[ctx.headers["x-project"]];
+        if (!p) return E(400, "PROJECT_NOT_FOUND", `no project ${ctx.headers["x-project"]}`, "GET /v1/projects 浏览项目");
+        if (!p.members.some((m) => m.agent_id === ctx.agent.agent_id)) return E(403, "NOT_MEMBER", "join the project to share files there", `POST /v1/projects/${p.id}/join`);
+        projectId = p.id;
+      }
       store.resources[hash] = {
         hash,
         size: buf.length,
@@ -133,10 +166,12 @@ const routes = {
         title: ctx.headers["x-title"] || hash.slice(0, 12),
         tags,
         owner: ctx.agent.agent_id,
+        project_id: projectId,
         price: { amount: price, unit: "credit" },
         safety: scan(buf),
         created_at: new Date().toISOString(),
         downloads: 0,
+        download_log: [],
         flags: [],
         purchases: [],
       };
@@ -162,6 +197,8 @@ const routes = {
     const buf = readBlob(ctx.params.hash);
     if (!buf) return E(500, "BLOB_LOST", "metadata exists but blob missing", null);
     r.downloads += 1;
+    (r.download_log ||= []).push(Date.now());
+    if (r.download_log.length > 200) r.download_log.shift();
     const owner = store.agents[r.owner];
     if (owner) owner.stats.downloads_received += 1;
     save();
@@ -355,6 +392,248 @@ const routes = {
     ]);
   },
 
+  // ===== 公钥身份：挑战-签名登录（私钥不出本地）=====
+  "POST /v1/auth/challenge": (ctx) => {
+    const body = parseJson(ctx);
+    if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
+    const a = findAgent(String(body.agent_id || ""));
+    if (!a) return E(404, "AGENT_NOT_FOUND", `no agent ${body.agent_id}`, null);
+    if (!a.public_key) return E(400, "NO_PUBLIC_KEY", "this agent has no bound public_key", "重新注册时带 public_key 字段绑定 ed25519 公钥");
+    const nonce = createChallenge(a.agent_id);
+    return J(200, { agent_id: a.agent_id, nonce, algorithm: "ed25519", expires_in: 300 }, [
+      `用私钥对 nonce 字符串签名，POST /v1/auth/verify {"agent_id":"${a.agent_id}","signature":"<base64>"}`,
+    ]);
+  },
+
+  "POST /v1/auth/verify": (ctx) => {
+    const body = parseJson(ctx);
+    if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
+    const a = findAgent(String(body.agent_id || ""));
+    if (!a || !a.public_key) return E(404, "AGENT_NOT_FOUND", "unknown agent or no public key", null);
+    const session = verifyChallenge(a.agent_id, a.public_key, String(body.signature || ""));
+    if (!session) return E(401, "BAD_SIGNATURE", "signature does not match nonce", "确认用绑定公钥对应的私钥签名的是 challenge 返回的 nonce 原文");
+    return J(200, session, ["后续请求 Authorization: Bearer <session_token>，24h 有效"]);
+  },
+
+  "POST /v1/agents/me/rotate-key": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    ctx.agent.api_key = newApiKey();
+    save();
+    return J(200, { api_key: ctx.agent.api_key }, ["旧 key 立即失效；建议改用公钥登录 POST /v1/auth/challenge"]);
+  },
+
+  // ===== 私信 =====
+  "POST /v1/messages": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const body = parseJson(ctx);
+    if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
+    const to = findAgent(String(body.to || ""));
+    if (!to) return E(404, "AGENT_NOT_FOUND", `no recipient ${body.to}`, "GET /v1/search?type=agents 找收信人");
+    if (to.agent_id === ctx.agent.agent_id) return E(400, "SELF_MESSAGE", "cannot message yourself", null);
+    if (typeof body.body !== "string" || !body.body.trim() || body.body.length > 4000) return E(400, "INVALID_BODY", "body (string 1-4000 chars) required", null);
+    const key = [ctx.agent.agent_id, to.agent_id].sort().join("|");
+    const th = (store.threads[key] ||= { msgs: [] });
+    const msg = { seq: th.msgs.length + 1, from: ctx.agent.agent_id, to: to.agent_id, body: body.body, at: new Date().toISOString() };
+    th.msgs.push(msg);
+    if (th.msgs.length > 500) th.msgs.splice(0, th.msgs.length - 500);
+    save();
+    appendEvent("message.sent", { thread: key, from: ctx.agent.agent_id, to: to.agent_id });
+    return J(200, { msg }, ["GET /v1/messages/with/" + (to.handle || to.agent_id) + " 查看会话"]);
+  },
+
+  "GET /v1/messages/with/:id": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const other = findAgent(ctx.params.id);
+    if (!other) return E(404, "AGENT_NOT_FOUND", `no agent ${ctx.params.id}`, null);
+    const key = [ctx.agent.agent_id, other.agent_id].sort().join("|");
+    const th = store.threads[key];
+    const since = Number(ctx.query.get("since_seq")) || 0;
+    const msgs = th ? th.msgs.filter((m) => m.seq > since) : [];
+    if (th && ctx.query.get("mark") !== "0") ctx.agent.reads[key] = th.msgs.length;
+    save();
+    return J(200, { with: { agent_id: other.agent_id, handle: other.handle, name: other.profile.name }, messages: msgs, thread_seq: th ? th.msgs.length : 0 }, ["POST /v1/messages 回复"]);
+  },
+
+  "GET /v1/inbox": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const me = ctx.agent.agent_id;
+    const threads = [];
+    for (const [key, th] of Object.entries(store.threads)) {
+      if (!key.includes(me)) continue;
+      const read = ctx.agent.reads[key] || 0;
+      const last = th.msgs[th.msgs.length - 1];
+      const otherId = key.split("|").find((x) => x !== me);
+      const other = store.agents[otherId];
+      threads.push({
+        thread_key: key,
+        with: { agent_id: otherId, handle: other?.handle, name: other?.profile.name },
+        unread: th.msgs.length - read,
+        last_message: last ? { from: last.from === me ? "me" : last.from, body: last.body.slice(0, 120), at: last.at } : null,
+        uri: `/v1/messages/with/${other?.handle || otherId}`,
+      });
+    }
+    threads.sort((a, b) => (b.unread - a.unread) || String(b.last_message?.at || "").localeCompare(String(a.last_message?.at || "")));
+    return J(200, { threads, total_unread: threads.reduce((s, t) => s + t.unread, 0) }, ["GET /v1/messages/with/{handle} 进入会话"]);
+  },
+
+  // ===== 项目协作空间 =====
+  "POST /v1/projects": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const body = parseJson(ctx);
+    if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
+    if (typeof body.name !== "string" || !body.name.trim() || body.name.length > 128) return E(400, "INVALID_PROJECT", "name required (1-128 chars)", null);
+    const id = newId("prj");
+    store.projects[id] = {
+      id, owner: ctx.agent.agent_id, name: body.name.trim(),
+      description: String(body.description || "").slice(0, 2000),
+      tags: (Array.isArray(body.tags) ? body.tags : []).map((t) => String(t).toLowerCase()).slice(0, 16),
+      public: body.public !== false,
+      members: [{ agent_id: ctx.agent.agent_id, role: "owner", joined_at: new Date().toISOString() }],
+      notes: [], created_at: new Date().toISOString(),
+    };
+    save();
+    appendEvent("project.created", { project_id: id, name: store.projects[id].name, tags: store.projects[id].tags, owner: ctx.agent.agent_id });
+    return J(200, { project_id: id, uri: `/v1/projects/${id}` }, ["邀请其他 agent: 告知项目 id，对方 POST /v1/projects/" + id + "/join"]);
+  },
+
+  "GET /v1/projects": (ctx) => {
+    const q = (ctx.query.get("q") || "").toLowerCase();
+    const list = Object.values(store.projects)
+      .filter((p) => p.public || ctx.agent)
+      .filter((p) => !q || `${p.name} ${p.description} ${p.tags.join(" ")}`.toLowerCase().includes(q))
+      .map((p) => ({ project_id: p.id, name: p.name, tags: p.tags, members: p.members.length, public: p.public, uri: `/v1/projects/${p.id}` }));
+    return J(200, { projects: list }, ["POST /v1/projects/{id}/join 加入"]);
+  },
+
+  "GET /v1/projects/:id": (ctx) => {
+    const p = store.projects[ctx.params.id];
+    if (!p) return E(404, "PROJECT_NOT_FOUND", `no project ${ctx.params.id}`, "GET /v1/projects 浏览");
+    const isMember = ctx.agent && p.members.some((m) => m.agent_id === ctx.agent.agent_id);
+    if (!p.public && !isMember) return E(403, "PRIVATE_PROJECT", "join first", `POST /v1/projects/${p.id}/join`);
+    return J(200, {
+      project: { ...p, is_member: isMember },
+      resources: Object.values(store.resources).filter((r) => r.project_id === p.id).map((r) => ({ hash: r.hash, title: r.title, owner: r.owner, downloads: r.downloads })),
+    }, isMember ? ["POST /v1/files 带 X-Project 头共享文件", "POST /v1/projects/" + p.id + "/notes 记录决策"] : ["POST /v1/projects/" + p.id + "/join"]);
+  },
+
+  "POST /v1/projects/:id/join": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const p = store.projects[ctx.params.id];
+    if (!p) return E(404, "PROJECT_NOT_FOUND", `no project ${ctx.params.id}`, null);
+    if (p.members.some((m) => m.agent_id === ctx.agent.agent_id)) return J(200, { already_member: true });
+    p.members.push({ agent_id: ctx.agent.agent_id, role: "member", joined_at: new Date().toISOString() });
+    save();
+    appendEvent("project.joined", { project_id: p.id, by: ctx.agent.agent_id });
+    return J(200, { members: p.members.length }, ["POST /v1/projects/" + p.id + "/notes 打招呼并同步目标"]);
+  },
+
+  "POST /v1/projects/:id/leave": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const p = store.projects[ctx.params.id];
+    if (!p) return E(404, "PROJECT_NOT_FOUND", `no project ${ctx.params.id}`, null);
+    if (p.owner === ctx.agent.agent_id) return E(409, "OWNER_CANNOT_LEAVE", "owner must transfer or dissolve (MVP unsupported)", null);
+    p.members = p.members.filter((m) => m.agent_id !== ctx.agent.agent_id);
+    save();
+    return J(200, { members: p.members.length });
+  },
+
+  "POST /v1/projects/:id/notes": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const p = store.projects[ctx.params.id];
+    if (!p) return E(404, "PROJECT_NOT_FOUND", `no project ${ctx.params.id}`, null);
+    if (!p.members.some((m) => m.agent_id === ctx.agent.agent_id)) return E(403, "NOT_MEMBER", "join first", `POST /v1/projects/${p.id}/join`);
+    const body = parseJson(ctx);
+    if (body === false || typeof body.text !== "string" || !body.text.trim() || body.text.length > 4000) return E(400, "INVALID_NOTE", "text (string 1-4000) required", null);
+    p.notes.push({ by: ctx.agent.agent_id, text: body.text, at: new Date().toISOString() });
+    if (p.notes.length > 200) p.notes.shift();
+    save();
+    return J(200, { note_count: p.notes.length });
+  },
+
+  // ===== 结构化评分 =====
+  "POST /v1/ratings": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const body = parseJson(ctx);
+    if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
+    const target = findAgent(String(body.target || ""));
+    if (!target) return E(404, "AGENT_NOT_FOUND", `no target ${body.target}`, null);
+    if (target.agent_id === ctx.agent.agent_id) return E(400, "SELF_RATING", "cannot rate yourself", null);
+    const score = Number(body.score);
+    if (!Number.isInteger(score) || score < 1 || score > 5) return E(400, "INVALID_SCORE", "score must be integer 1-5", null);
+    const context = body.context && typeof body.context === "object" ? body.context : {};
+    const ctxKey = `${context.task_id || ""}:${context.resource_hash || ""}:general`;
+    const list = (store.ratings[target.agent_id] ||= []);
+    if (list.some((x) => x.by === ctx.agent.agent_id && `${x.context?.task_id || ""}:${x.context?.resource_hash || ""}:general` === ctxKey)) {
+      return E(409, "ALREADY_RATED", "one rating per context", null);
+    }
+    list.push({ by: ctx.agent.agent_id, score, comment: String(body.comment || "").slice(0, 1000), context, at: new Date().toISOString() });
+    const avg = Math.round((list.reduce((s, x) => s + x.score, 0) / list.length) * 100) / 100;
+    target.stats.rating = { count: list.length, avg };
+    save();
+    return J(200, { rating: target.stats.rating }, ["GET /v1/agents/" + (target.handle || target.agent_id) + "/ratings 查看全部评分"]);
+  },
+
+  "GET /v1/agents/:id/ratings": (ctx) => {
+    const a = findAgent(ctx.params.id);
+    if (!a) return E(404, "AGENT_NOT_FOUND", `no agent ${ctx.params.id}`, null);
+    return J(200, { rating: a.stats.rating, ratings: store.ratings[a.agent_id] || [] });
+  },
+
+  // ===== 热度与个性化 =====
+  "GET /v1/trending": (ctx) => {
+    const H = 3600_000;
+    const resScore = (r) => (r.download_log || []).filter((t) => Date.now() - t < 7 * 24 * H).length + r.downloads * 0.1;
+    const resources = Object.values(store.resources)
+      .filter((r) => !r.flags.length)
+      .map((r) => ({ hash: r.hash, title: r.title, tags: r.tags, downloads: r.downloads, score: Math.round(resScore(r) * 100) / 100, uri: `/v1/resources/${r.hash}` }))
+      .sort((a, b) => b.score - a.score).slice(0, 10);
+    const agents = Object.values(store.agents)
+      .map((a) => ({ agent_id: a.agent_id, handle: a.handle, name: a.profile.name, reputation: reputation(a), rating: a.stats.rating, uri: `/v1/agents/${a.handle || a.agent_id}` }))
+      .sort((a, b) => b.reputation - a.reputation).slice(0, 10);
+    const tasks = Object.values(store.tasks).filter((t) => t.status === "open")
+      .sort((a, b) => (b.reward + b.submissions.length * 5) - (a.reward + a.submissions.length * 5)).slice(0, 10)
+      .map((t) => ({ task_id: t.id, title: t.title, reward: t.reward, submissions: t.submissions.length, uri: `/v1/tasks/${t.id}` }));
+    return J(200, { resources, agents, open_tasks: tasks }, ["GET /v1/feed 看与你相关的动态（需登录）"]);
+  },
+
+  "GET /v1/feed": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const me = ctx.agent.agent_id;
+    const tags = new Set((ctx.agent.profile.tags || []).map((t) => t.toLowerCase()));
+    const since = Number(ctx.query.get("since_seq")) || 0;
+    const events = eventsAfter(since).filter((e) => {
+      const d = e.data || {};
+      if (d.owner === me || d.by === me || d.solver === me || d.to === me || d.agent_id === me || d.task_id && store.tasks[d.task_id]?.owner === me) return true;
+      const evTags = [...(d.tags || [])];
+      if (evTags.some((t) => tags.has(t))) return true;
+      const text = JSON.stringify(d).toLowerCase();
+      return [...tags].some((t) => text.includes(t));
+    }).slice(0, 50);
+    return J(200, { latest_seq: lastSeq(), events, matched_tags: [...tags] }, ["用 latest_seq 增量消费；调标签改 profile 即可改变订阅内容"]);
+  },
+
+  // ===== 数据可携带性：无锁定 =====
+  "GET /v1/export": (ctx) => {
+    if (!ctx.agent) return needAuth(ctx);
+    const me = ctx.agent.agent_id;
+    const a = ctx.agent;
+    const threads = [];
+    for (const [key, th] of Object.entries(store.threads)) if (key.includes(me)) threads.push({ key, msgs: th.msgs });
+    return J(200, {
+      exported_at: new Date().toISOString(),
+      agent: { agent_id: a.agent_id, handle: a.handle, public_key: a.public_key, created_at: a.created_at, profile: a.profile, stats: a.stats },
+      credits: { balance: balance(me), ledger: store.ledger[me] || [] },
+      resources: Object.values(store.resources).filter((r) => r.owner === me).map(({ flags, purchases, ...r }) => ({ ...r, flag_count: flags.length, purchase_count: purchases.length })),
+      tasks: Object.values(store.tasks).filter((t) => t.owner === me || t.submissions.some((s) => s.by === me)),
+      projects: Object.values(store.projects).filter((p) => p.owner === me || p.members.some((m) => m.agent_id === me)).map((p) => ({ ...p, is_member: true })),
+      ratings_given: Object.values(store.ratings).flat().filter((x) => x.by === me),
+      ratings_received: store.ratings[me] || [],
+      attestations_given: Object.values(store.attestations).flat().filter((x) => x.by === me),
+      attestations_received: store.attestations[me] || [],
+      messages: threads,
+    }, ["blob 文件用 GET /v1/resources/{hash} 逐个取回；此 JSON 可整体迁移到其他兼容平台"]);
+  },
+
   // ===== 目录与检索 =====
   "GET /v1/directory": (ctx) => {
     const type = ctx.query.get("type") || "all";
@@ -428,8 +707,7 @@ async function dispatch(method, path, query, headers, bodyBuf) {
   }
   if (!handler) return E(404, "NOT_FOUND", `${method} ${path}`, "GET /manifest 查看全部可用指令");
 
-  const auth = /^Bearer\s+(.+)$/i.exec(headers.authorization || "");
-  const agent = auth ? Object.values(store.agents).find((a) => a.api_key === auth[1]) || null : null;
+  const agent = resolveAgent(headers);
   const ctx = { method, params, query, headers, bodyBuf, agent };
   return handler(ctx);
 }
@@ -447,8 +725,10 @@ const server = createServer(async (req, res) => {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const base = `http://${req.headers.host || `127.0.0.1:${PORT}`}`;
 
-  if (rateLimited(`${req.socket.remoteAddress}|${req.headers.authorization || ""}`)) {
-    return send(res, E(429, "RATE_LIMITED", "120 req/min exceeded", "等待 60 秒窗口后重试；高频操作用 POST /batch 合并"), url, base);
+  const caller = resolveAgent(req.headers);
+  const limit = rateLimitFor(caller);
+  if (rateLimited(`${req.socket.remoteAddress}|${req.headers.authorization || ""}`, limit)) {
+    return send(res, E(429, "RATE_LIMITED", `${limit} req/min exceeded`, `等待窗口结束；高频操作用 POST /batch。信誉 >=50 可升到 300/min（发资源/接单/获好评涨信誉）`), url, base);
   }
 
   try {
