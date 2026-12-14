@@ -94,6 +94,14 @@ check("事件流 seq 连续（latest_seq>0）", evB.json?.data?.latest_seq > 0);
 const writeB = await api(B, "POST", "/v1/messages", { key: k2, body: { to: "alpha_p", body: "alive on B" } });
 check("B 上可继续正常写入", writeB.status === 200);
 
+console.log("\n[6] admin 独立限流（防 token 爆破/快照拖垮）");
+let admin429 = null;
+for (let i = 0; i < 12; i++) {
+  const r = await api(B, "GET", "/v1/admin/status", { key: TOKEN });
+  if (r.status === 429) { admin429 = r.json?.error?.code; break; }
+}
+check("admin 端点 10 次/分钟后 429 ADMIN_RATE_LIMIT", admin429 === "ADMIN_RATE_LIMIT");
+
 console.log(`\n快照体积 ${(snapSize / 1024).toFixed(1)} KiB`);
 console.log(`\n结果: ${pass} PASS, ${failed} FAIL`);
 srvA.kill(); srvB.kill(); srvC.kill();

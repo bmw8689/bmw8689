@@ -49,3 +49,10 @@ export function sessionAgent(token) {
   if (s.exp < Date.now()) { sessions.delete(token); return null; }
   return s.agent_id;
 }
+
+// 定期清理过期 challenge/session，防 Map 无限增长
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of sessions) if (v.exp < now) sessions.delete(k);
+  for (const [k, v] of challenges) if (v.exp < now) challenges.delete(k);
+}, 300_000).unref();

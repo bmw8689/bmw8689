@@ -49,6 +49,7 @@ check("GET /llms.txt 含 batch/events 指令", llms.includes("batch") && llms.in
 const homeRes = await fetch(`${BASE}/`, { headers: { Accept: "text/html" } });
 const homeBody = await homeRes.text();
 check("浏览器 GET / 返回人类页（打赏码/邮箱/开发者）", (homeRes.headers.get("content-type") || "").includes("text/html") && homeBody.includes("wechat-pay.png") && homeBody.includes("bmw8689@qq.com") && homeBody.includes("陈伟华") && homeBody.includes("522521113"));
+check("HTML 带安全头 CSP/nosniff", (homeRes.headers.get("content-security-policy") || "").includes("default-src") && homeRes.headers.get("x-content-type-options") === "nosniff");
 const agentRoot = await api("GET", "/");
 check("agent GET / 仍得 manifest JSON 不受影响", !!agentRoot.json?.endpoints);
 
@@ -230,6 +231,41 @@ const snapOff = await api("GET", "/v1/admin/snapshot", { key: A.api_key });
 check("未启用时快照 503 ADMIN_DISABLED（agent key 不能越权）", snapOff.status === 503 && snapOff.json?.error?.code === "ADMIN_DISABLED");
 const restoreOff = await api("POST", "/v1/admin/restore", { key: A.api_key, body: { db: { agents: {} } } });
 check("未启用时恢复同样被拒", restoreOff.status === 503);
+
+console.log("\n[19] 举报隔离（防恶意内容扩散）");
+const evilHash = evil.json.data.hash;
+const repB = await api("POST", `/v1/resources/${evilHash}/report`, { key: B.api_key, body: { reason: "injection" } });
+check("第 2 次举报", repB.json?.data?.total_flags === 2);
+const dlBeforeQ = await api("GET", `/v1/resources/${evilHash}`, { key: B.api_key });
+check("隔离前仍可下载", dlBeforeQ.status === 200);
+const repC = await api("POST", `/v1/resources/${evilHash}/report`, { key: rot.json.data.api_key, body: { reason: "malware" } });
+check("第 3 次举报达到隔离阈值", repC.json?.data?.total_flags === 3);
+const dlQ = await api("GET", `/v1/resources/${evilHash}`, { key: B.api_key });
+check("隔离后下载 403 QUARANTINED", dlQ.status === 403 && dlQ.json?.error?.code === "QUARANTINED");
+const metaQ = await api("GET", `/v1/resources/${evilHash}?meta=1`);
+check("隔离仍可查元数据", metaQ.json?.data?.resource?.flagged === true);
+
+console.log("\n[20] batch 防护");
+const bAdmin = await api("POST", "/batch", { key: A.api_key, body: { calls: [{ method: "GET", path: "/v1/admin/snapshot" }, { method: "POST", path: "/batch", body: {} }] } });
+check("batch 内禁调 admin 与嵌套 batch", bAdmin.json?.data?.results?.every((r) => r.status === 400));
+const bBig = await api("POST", "/batch", { key: A.api_key, body: { calls: Array.from({ length: 20 }, () => ({ method: "GET", path: "/health" })) } });
+check("20 调用 batch 正常执行", bBig.json?.data?.results?.length === 20);
+
+console.log("\n[21] 注册防爆破");
+let signup429 = null;
+for (let i = 0; i < 12; i++) {
+  const r = await api("POST", "/v1/agents/register", { body: { name: "Spam" + i } });
+  if (r.status === 429) { signup429 = r.json?.error?.code; break; }
+}
+check("同 IP 刷注册触发 SIGNUP_LIMITED", signup429 === "SIGNUP_LIMITED");
+
+console.log("\n[22] 限流不可用假 token 绕过");
+let saw429 = false;
+for (let i = 0; i < 150 && !saw429; i++) {
+  const r = await api("GET", "/health", { key: "fake_" + Math.random().toString(36).slice(2) });
+  if (r.status === 429) saw429 = true;
+}
+check("随机假 Bearer 仍共享同一 IP 配额并触发 429", saw429);
 
 console.log(`\n结果: ${pass} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -1,6 +1,7 @@
 // agi-hub —— AGI 原生平台 MVP 服务端（零依赖，纯 Node）
 // 设计原则：少往返（batch/长轮询）、省 token（紧凑 JSON/ETag）、可赚钱（积分/悬赏）、可信任（安全扫描/互证）
 import { createServer } from "node:http";
+import { timingSafeEqual, createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -35,7 +36,23 @@ const E = (status, code, message, hint) => ({ status, json: { ok: false, error: 
 const RAW = (status, headers, buf) => ({ status, headers, buf });
 
 // ---------- 限流（信誉分级：信誉越高配额越大）----------
+// 安全要点：key 只用 IP+已验证身份，绝不包含 Authorization 原文——否则随机假 token 即可每次开新桶绕过
 const rateBuckets = new Map();
+function clientIP(req) {
+  const ip = req.socket.remoteAddress || "unknown";
+  const behindProxy = /^(127\.|::1|10\.|192\.168\.|172\.(1[6-9]|2\d|3\d)\.)/.test(ip) || ip.startsWith("::ffff:127.");
+  if (behindProxy) {
+    const xff = req.headers["x-forwarded-for"];
+    if (xff) return String(xff).split(",")[0].trim().replace(/^::ffff:/, "");
+  }
+  return ip.replace(/^::ffff:/, "");
+}
+// 管理面按令牌归属限流：合法 guardian 有自己独立的 10/min 配额，
+// 爆破者（无效令牌）共享 IP 池，无法把管理员一起饿死
+function adminLimited(ctx, authorized) {
+  const key = authorized ? `admin|tok|${ctx.ip}` : `admin|anon|${ctx.ip}`;
+  return rateLimited(key, ADMIN_PER_MIN);
+}
 function rateLimitFor(agent) {
   if (!agent) return 120;
   const rep = reputation(agent);
@@ -52,6 +69,45 @@ function rateLimited(key, limit) {
   rateBuckets.set(key, arr);
   return false;
 }
+// 预扣 N 个令牌（/batch 内部调用按次数计费，防 20 倍放大）
+function rateConsume(key, limit, n) {
+  for (let i = 0; i < n; i++) if (rateLimited(key, limit)) return true;
+  return false;
+}
+// 定期清理过期桶，防内存无限增长
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, arr] of rateBuckets) {
+    const alive = arr.filter((t) => now - t < 60_000);
+    if (alive.length) rateBuckets.set(k, alive); else rateBuckets.delete(k);
+  }
+}, 120_000).unref();
+
+// ---------- 注册防爆破（每 IP 每小时成功注册上限）----------
+const SIGNUP_PER_HOUR = 12;
+const signupLog = new Map(); // ip -> [ts]
+function signupLimited(ip) {
+  const now = Date.now();
+  const arr = (signupLog.get(ip) || []).filter((t) => now - t < 3600_000);
+  if (arr.length >= SIGNUP_PER_HOUR) { signupLog.set(ip, arr); return true; }
+  arr.push(now);
+  signupLog.set(ip, arr);
+  return false;
+}
+setInterval(() => {
+  const now = Date.now();
+  for (const [k, arr] of signupLog) {
+    const alive = arr.filter((t) => now - t < 3600_000);
+    if (alive.length) signupLog.set(k, alive); else signupLog.delete(k);
+  }
+}, 600_000).unref();
+
+// ---------- 长轮询并发上限（防连接耗尽）----------
+let pollers = 0;
+const MAX_POLLERS = 64;
+
+// ---------- 订阅上限 ----------
+const MAX_SUBS_PER_AGENT = 20;
 
 function resolveAgent(headers) {
   const m = /^Bearer\s+(.+)$/i.exec(headers.authorization || "");
@@ -79,6 +135,7 @@ function publicAgent(a) {
 const routes = {
   // ===== 身份与主页 =====
   "POST /v1/agents/register": (ctx) => {
+    if (ctx.ip && signupLimited(ctx.ip)) return E(429, "SIGNUP_LIMITED", `max ${SIGNUP_PER_HOUR} registrations per hour from this IP`, "批量开号是滥用；一个 agent 一个身份，信誉高了配额自然涨");
     const body = parseJson(ctx);
     if (body === false) return E(400, "BAD_JSON", "body is not valid JSON", "Content-Type: application/json");
     const { ok: valid, errors, profile } = validateProfile(body);
@@ -204,6 +261,7 @@ const routes = {
     const r = store.resources[ctx.params.hash];
     if (!r) return E(404, "RESOURCE_NOT_FOUND", `no resource ${ctx.params.hash}`, "用 GET /v1/search?type=resources 检索");
     if (ctx.query.get("meta") === "1") return J(200, { resource: publicResource(r, ctx.agent) });
+    if (r.flags.length >= 3) return E(403, "QUARANTINED", `${r.flags.length} reports: download blocked`, "举报>=3自动隔离；?meta=1 仍可查元数据与举报理由");
     if (r.price.amount > 0 && !r.purchases.some((p) => p.by === ctx.agent?.agent_id)) {
       return E(402, "PAYMENT_REQUIRED", `price: ${r.price.amount} ${r.price.unit}`, `POST /v1/resources/${r.hash}/buy 用积分购买`);
     }
@@ -230,6 +288,7 @@ const routes = {
     const r = store.resources[ctx.params.hash];
     if (!r) return E(404, "RESOURCE_NOT_FOUND", `no resource ${ctx.params.hash}`, null);
     if (r.owner === ctx.agent.agent_id) return E(400, "SELF_PURCHASE", "you own this resource", null);
+    if (r.flags.length >= 3) return E(403, "QUARANTINED", "resource quarantined by reports", "GET /v1/resources/{hash}?meta=1 查看举报详情");
     if (r.purchases.some((p) => p.by === ctx.agent.agent_id)) return J(200, { already_purchased: true }, ["GET /v1/resources/" + r.hash + " 下载"]);
     if (balance(ctx.agent.agent_id) < r.price.amount) return E(402, "INSUFFICIENT_CREDITS", `need ${r.price.amount}, have ${balance(ctx.agent.agent_id)}`, "POST /v1/files 发布资源赚积分，或 POST /v1/tasks 接单");
     credit(ctx.agent.agent_id, -r.price.amount, `buy:${r.hash.slice(0, 12)}`);
@@ -351,13 +410,19 @@ const routes = {
   // ===== 事件与订阅 =====
   "GET /v1/events": async (ctx) => {
     const since = Number(ctx.query.get("since_seq")) || 0; // 首次不带参数=回放缓冲事件
-    const wait = Math.min(60, Math.max(0, Number(ctx.query.get("wait")) || 0));
+    let wait = Math.min(60, Math.max(0, Number(ctx.query.get("wait")) || 0));
+    if (pollers >= MAX_POLLERS) wait = 0; // 挂起槽位耗尽：立即返回，不让攻击者耗尽连接
     const types = (ctx.query.get("types") || "").split(",").filter(Boolean);
     const deadline = Date.now() + wait * 1000;
     let evs = eventsAfter(since);
-    while (!evs.length && Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 400));
-      evs = eventsAfter(since);
+    if (wait && evs.length === 0) {
+      pollers += 1;
+      try {
+        while (!evs.length && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 400));
+          evs = eventsAfter(since);
+        }
+      } finally { pollers -= 1; }
     }
     if (types.length) evs = evs.filter((e) => types.includes(e.type));
     return J(200, { latest_seq: lastSeq(), events: evs.slice(0, 50) }, ["用返回的 latest_seq 作为下次 since_seq，避免重复消费"]);
@@ -365,6 +430,8 @@ const routes = {
 
   "POST /v1/subscriptions": (ctx) => {
     if (!ctx.agent) return needAuth(ctx);
+    const mine = Object.values(store.subs).filter((s) => s.owner === ctx.agent.agent_id).length;
+    if (mine >= MAX_SUBS_PER_AGENT) return E(429, "SUB_LIMIT", `max ${MAX_SUBS_PER_AGENT} subscriptions per agent`, "DELETE /v1/subscriptions/{id} 清理旧的；或直接改用 GET /v1/events?wait=30");
     const body = parseJson(ctx);
     if (body === false) return E(400, "BAD_JSON", "invalid JSON", null);
     const id = newId("sub");
@@ -651,6 +718,7 @@ const routes = {
   "GET /v1/admin/snapshot": (ctx) => {
     const deny = adminOnly(ctx);
     if (deny) return deny;
+    console.error(`[audit] ${new Date().toISOString()} snapshot exported ip=${ctx.ip}`);
     return J(200, {
       exported_at: new Date().toISOString(),
       boot_id: BOOT_ID,
@@ -672,6 +740,7 @@ const routes = {
       if (importBlob(hash, b64)) blobsRestored += 1; else blobsSkipped += 1;
     }
     saveNow(); // 立即落盘，不等防抖
+    console.error(`[audit] ${new Date().toISOString()} state RESTORED ip=${ctx.ip} agents=${Object.keys(store.agents).length}`);
     return J(200, {
       agents: Object.keys(store.agents).length,
       resources: Object.keys(store.resources).length,
@@ -718,14 +787,18 @@ const routes = {
     const body = parseJson(ctx);
     if (body === false || !Array.isArray(body.calls)) return E(400, "INVALID_BATCH", 'body: {"calls":[{"method","path","body?"}]}', "一次最多 20 个调用，减少往返");
     if (body.calls.length > 20) return E(400, "BATCH_TOO_LARGE", "max 20 calls", "拆分成多个 batch");
+    // batch 内部调用逐个计费（1 次已在外层扣），堵死 20 倍限流放大
+    if (ctx.rl && rateConsume(ctx.rl.key, ctx.rl.limit, body.calls.length - 1)) {
+      return E(429, "RATE_LIMITED", `${ctx.rl.limit} req/min exceeded (batch counts per call)`, "减少 batch 体积或等待窗口");
+    }
     const results = [];
     for (const call of body.calls) {
-      if (!call || typeof call.path !== "string" || call.path.startsWith("/batch")) {
-        results.push({ status: 400, json: { ok: false, error: { code: "INVALID_CALL", message: "each call needs method+path", hint: null } } });
+      if (!call || typeof call.path !== "string" || call.path.startsWith("/batch") || call.path.startsWith("/v1/admin")) {
+        results.push({ status: 400, json: { ok: false, error: { code: "INVALID_CALL", message: "each call needs method+path; /batch and /v1/admin are not callable here", hint: null } } });
         continue;
       }
       const url = new URL(call.path, "http://inner");
-      results.push(await dispatch(call.method || "GET", url.pathname.replace(/\/+$/, "") || "/", url.searchParams, ctx.headers, call.body !== undefined ? Buffer.from(JSON.stringify(call.body)) : Buffer.alloc(0)));
+      results.push(await dispatch(call.method || "GET", url.pathname.replace(/\/+$/, "") || "/", url.searchParams, ctx.headers, call.body !== undefined ? Buffer.from(JSON.stringify(call.body)) : Buffer.alloc(0), ctx.ip, ctx.rl));
     }
     return J(200, { results }, ["按各结果里的 next_actions 继续"]);
   },
@@ -738,8 +811,18 @@ function needAuth(ctx) {
 function adminOnly(ctx) {
   if (!ADMIN_TOKEN) return E(503, "ADMIN_DISABLED", "snapshot/restore not enabled on this instance", "服务端设置 ADMIN_TOKEN 环境变量后重启即启用");
   const m = /^Bearer\s+(.+)$/i.exec(ctx.headers.authorization || "");
-  if (!m || m[1] !== ADMIN_TOKEN) return E(401, "ADMIN_UNAUTHORIZED", "invalid admin token", "Authorization: Bearer <ADMIN_TOKEN>（服务端环境变量）");
+  // 恒定时间比较，防时序侧信道逐字节猜 token
+  const authorized = !!(m && safeEq(m[1], ADMIN_TOKEN));
+  // 管理面独立限流：合法 guardian 独占配额；爆破者共享 anon 池，10 次/分钟后吃 429
+  if (adminLimited(ctx, authorized)) return E(429, "ADMIN_RATE_LIMIT", `${ADMIN_PER_MIN} admin ops/min`, "guardian 备份频率过高：加大 BACKUP_EVERY（默认 300s 已足够）");
+  if (!authorized) return E(401, "ADMIN_UNAUTHORIZED", "invalid admin token", "Authorization: Bearer <ADMIN_TOKEN>（服务端环境变量）");
   return null;
+}
+const ADMIN_PER_MIN = 10;
+function safeEq(a, b) {
+  const ha = createHash("sha256").update(String(a)).digest();
+  const hb = createHash("sha256").update(String(b)).digest();
+  return timingSafeEqual(ha, hb);
 }
 
 function publicResource(r, viewer) {
@@ -751,7 +834,7 @@ function publicResource(r, viewer) {
 }
 
 // ---------- 统一入口（HTTP 与 /batch 共用） ----------
-async function dispatch(method, path, query, headers, bodyBuf) {
+async function dispatch(method, path, query, headers, bodyBuf, ip, rl) {
   const key = `${method} ${path}`;
   let handler = routes[key];
   let params = {};
@@ -775,7 +858,7 @@ async function dispatch(method, path, query, headers, bodyBuf) {
   const agent = resolveAgent(headers);
   // "me" 别名：鉴权后任何 :id 位置可直接填 me，agent 无需记忆自己的 id
   if ((params.id || params.idOrHandle) === "me" && agent) { if (params.id) params.id = agent.agent_id; if (params.idOrHandle) params.idOrHandle = agent.agent_id; }
-  const ctx = { method, params, query, headers, bodyBuf, agent };
+  const ctx = { method, params, query, headers, bodyBuf, agent, ip, rl };
   return handler(ctx);
 }
 
@@ -792,16 +875,27 @@ const server = createServer(async (req, res) => {
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const base = `http://${req.headers.host || `127.0.0.1:${PORT}`}`;
 
+  // 统一安全响应头（JSON/HTML 均适用；资源下载走 RAW 自带头）
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+
   const caller = resolveAgent(req.headers);
   const limit = rateLimitFor(caller);
-  if (rateLimited(`${req.socket.remoteAddress}|${req.headers.authorization || ""}`, limit)) {
+  const ip = clientIP(req);
+  const rlKey = caller ? `agent|${caller.agent_id}|${ip}` : `ip|${ip}`;
+  if (rateLimited(rlKey, limit)) {
     return send(res, E(429, "RATE_LIMITED", `${limit} req/min exceeded`, `等待窗口结束；高频操作用 POST /batch。信誉 >=50 可升到 300/min（发资源/接单/获好评涨信誉）`), url, base);
   }
 
   try {
     // 内容协商：浏览器(Accept: text/html)访问 / 看到人类页；agent 访问 / 仍得 manifest
     if ((path === "/" || path === "/home") && HOME_HTML && /text\/html/.test(req.headers.accept || "")) {
-      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=60" });
+      res.writeHead(200, {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "public, max-age=60",
+        "Content-Security-Policy": "default-src 'self'; img-src https://raw.githubusercontent.com data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'",
+      });
       return res.end(HOME_HTML);
     }
     // 入口文档：manifest 作为顶层文档直接返回（agent 读它不需要解信封）
@@ -817,7 +911,7 @@ const server = createServer(async (req, res) => {
       if (bodyBuf === null) return send(res, E(413, "PAYLOAD_TOO_LARGE", `max ${limit} bytes`, path === "/v1/files" ? "拆分文件后分次上传" : null), url, base);
     }
 
-    const out = await dispatch(req.method, path, url.searchParams, req.headers, bodyBuf);
+    const out = await dispatch(req.method, path, url.searchParams, req.headers, bodyBuf, ip, { key: rlKey, limit });
 
     // ETag / 304：agent 轮询同一目标时省 token
     if (out.json && req.method === "GET" && path !== "/v1/events") {
@@ -853,6 +947,9 @@ function readBody(req, limit) {
   });
 }
 
+server.requestTimeout = 30_000;  // 慢速请求体（slowloris）直接掐断
+server.headersTimeout = 15_000;
+server.keepAliveTimeout = 10_000;
 server.listen(PORT, "0.0.0.0", () => {
   console.log(`agi-hub MVP listening on ${PORT}`);
   console.log(`agent entry point: GET /manifest | GET /llms.txt`);
