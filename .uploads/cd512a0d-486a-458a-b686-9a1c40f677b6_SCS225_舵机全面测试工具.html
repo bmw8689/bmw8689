@@ -1,0 +1,3327 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SCS225 三线串行总线舵机全面测试工具</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #172033;
+      --muted: #94a3b8;
+      --text: #e5e7eb;
+      --line: #263244;
+      --blue: #38bdf8;
+      --green: #22c55e;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --violet: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at top left, #1e3a8a 0, var(--bg) 38%, #020617 100%);
+    }
+    header {
+      padding: 18px 24px 12px;
+      border-bottom: 1px solid rgba(148, 163, 184, .18);
+      background: rgba(2, 6, 23, .45);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: .4px; }
+    .sub { color: var(--muted); line-height: 1.5; max-width: 1180px; font-size: 13px; }
+    main { padding: 16px; display: grid; gap: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 14px; }
+    .card {
+      background: rgba(17, 24, 39, .82);
+      border: 1px solid rgba(148, 163, 184, .18);
+      border-radius: 14px;
+      box-shadow: 0 18px 60px rgba(0, 0, 0, .28);
+      overflow: hidden;
+    }
+    .card h2 {
+      margin: 0;
+      padding: 12px 14px;
+      font-size: 15px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(15, 23, 42, .62);
+    }
+    .content { padding: 12px 14px; }
+    .span-3 { grid-column: span 3; }
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+    label { color: var(--muted); font-size: 13px; }
+    input, select, textarea {
+      color: var(--text);
+      background: #0b1220;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 9px;
+      outline: none;
+      min-height: 34px;
+    }
+    input[type="number"] { width: 100px; }
+    input[type="text"] { min-width: 120px; }
+    input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(56, 189, 248, .14); }
+    input[type="range"] {
+      accent-color: var(--blue);
+      min-width: 120px;
+    }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 7px 11px;
+      color: #06111f;
+      background: var(--blue);
+      cursor: pointer;
+      font-weight: 700;
+      min-height: 34px;
+      font-size: 13px;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button.good { background: var(--green); color: #052e16; }
+    button.warn { background: var(--orange); color: #281803; }
+    button.danger { background: var(--red); color: #fff; }
+    button.small-btn { min-height: 28px; padding: 4px 8px; font-size: 12px; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 6px 11px;
+      color: var(--muted);
+      background: rgba(15, 23, 42, .75);
+    }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); box-shadow: 0 0 16px var(--red); }
+    .dot.on { background: var(--green); box-shadow: 0 0 16px var(--green); }
+    .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .metric {
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(15, 23, 42, .55);
+    }
+    .metric .name { color: var(--muted); font-size: 11px; }
+    .metric .value { font-size: 20px; margin-top: 2px; font-weight: 800; }
+    .note {
+      padding: 10px 11px;
+      border: 1px solid rgba(245, 158, 11, .35);
+      background: rgba(245, 158, 11, .1);
+      border-radius: 10px;
+      color: #fde68a;
+      line-height: 1.5;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 3px 5px; vertical-align: middle; font-size: 12px; }
+    th { color: #bfdbfe; background: rgba(30, 41, 59, .78); position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+    tr:hover td { background: rgba(56, 189, 248, .08); }
+    .table-wrap { border: 1px solid var(--line); border-radius: 10px; }
+    .tag { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 11px; background: #243044; color: #cbd5e1; }
+    .tag.rw { background: rgba(34, 197, 94, .18); color: #86efac; }
+    .tag.ro { background: rgba(56, 189, 248, .18); color: #7dd3fc; }
+    .tag.eprom { background: rgba(245, 158, 11, .18); color: #fcd34d; }
+    .tag.sram { background: rgba(167, 139, 250, .18); color: #ddd6fe; }
+    .log {
+      height: 200px;
+      overflow: auto;
+      border-radius: 10px;
+      background: #020617;
+      border: 1px solid #1e293b;
+      padding: 10px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .bit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .bit {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px;
+      background: rgba(15, 23, 42, .55);
+    }
+    .bit strong { color: #bfdbfe; }
+    .small { color: var(--muted); font-size: 12px; line-height: 1.5; }
+    .pill-line { display: flex; flex-wrap: wrap; gap: 6px; }
+    .range-box {
+      display: grid;
+      grid-template-columns: auto minmax(100px, 1fr) 60px auto;
+      gap: 5px;
+      align-items: center;
+      min-width: 280px;
+    }
+    .range-box input[type="number"] {
+      width: 60px;
+      padding: 4px 6px;
+      min-height: 28px;
+    }
+    .range-box button {
+      min-height: 28px;
+      padding: 4px 7px;
+    }
+    .control-sliders {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      width: 100%;
+      margin-bottom: 8px;
+    }
+    .slider-control {
+      display: grid;
+      grid-template-columns: 100px minmax(140px, 1fr) 64px;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(15, 23, 42, .45);
+    }
+    .slider-control input[type="range"] {
+      width: 100%;
+      min-width: 140px;
+    }
+    .slider-value {
+      color: #bfdbfe;
+      font-weight: 800;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    .slider-minmax {
+      grid-column: 2 / 4;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .pos-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .pos-btns button {
+      min-width: 64px;
+      text-align: center;
+    }
+    @media (max-width: 1100px) {
+      .span-3, .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+      .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      main { padding: 10px; }
+      header { padding: 14px; }
+      .metric-grid, .bit-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SCS225 三线串行总线舵机全面测试工具</h1>
+    <div class="sub">
+      基于《舵机协议手册-电位器版本.pdf》与《舵机协议内存表-电位器版本.xlsx》整理（大端序：高字节在前）。适配 USB-TTL 转接板连接三线串行总线舵机，信号线经两个 1K 电阻分别接 TTL 的 TX/RX 时，工具会自动识别并丢弃发送包回显。
+    </div>
+  </header>
+
+  <main>
+    <section class="grid">
+      <div class="card span-5">
+        <h2>串口连接</h2>
+        <div class="content">
+          <div class="note">
+            接线建议：舵机外部供电，转接板与舵机电源必须共地。首次测试建议先不带负载，速度和角度范围设小。
+          </div>
+          <div class="row">
+            <label>连接方式
+              <select id="connMode">
+                <option value="usb" selected>USB 直连（USB转串口板信号线直接接舵机）</option>
+                <option value="ttl">TTL 直连（TTL电平直接接舵机信号线）</option>
+                <option value="resistor">TTL + 双电阻（TX/RX 各经 1K 电阻接舵机信号线）</option>
+              </select>
+            </label>
+          </div>
+          <div id="connModeDesc" class="small" style="margin-bottom:8px;padding:6px 8px;border-radius:8px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.18);"></div>
+          <div class="row">
+            <span class="status"><span id="connDot" class="dot"></span><span id="connText">未连接</span></span>
+            <label>波特率
+              <select id="baud">
+                <option value="1000000" selected>1000000</option>
+                <option value="500000">500000</option>
+                <option value="250000">250000</option>
+                <option value="128000">128000</option>
+                <option value="115200">115200</option>
+                <option value="76800">76800</option>
+                <option value="57600">57600</option>
+                <option value="38400">38400</option>
+              </select>
+            </label>
+            <button id="connectBtn">连接串口</button>
+            <button id="disconnectBtn" class="secondary" disabled>断开</button>
+          </div>
+          <div class="row">
+            <label>端口
+              <select id="portSelect" style="min-width:200px">
+                <option value="">未选择端口</option>
+              </select>
+            </label>
+            <button id="choosePortBtn" class="secondary">选择端口</button>
+            <button id="refreshPortBtn" class="secondary">刷新端口</button>
+          </div>
+          <input id="servoId" type="hidden" value="0">
+          <input id="timeoutMs" type="hidden" value="50">
+          <div class="row">
+            <label>扫描起始 ID <input id="scanStartId" type="number" min="0" max="254" value="0"></label>
+            <label>扫描结束 ID <input id="scanEndId" type="number" min="0" max="254" value="20"></label>
+            <span id="scanResult" class="status" style="font-weight:700;color:var(--green);min-width:200px;">未发现舵机</span>
+          </div>
+          <div class="row">
+            <button id="scanBtn" class="secondary">扫描 ID</button>
+            <button id="stopScanBtn" class="danger" disabled>停止扫描</button>
+          </div>
+          <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <label>修改舵机ID：选择ID号 <input id="changeIdOld" type="number" min="0" max="253" value="0" style="width:60px;"></label>
+            <label>改为 <input id="changeIdNew" type="number" min="0" max="253" value="1" style="width:60px;"></label>
+            <button id="changeIdBtn" class="warn">确认修改</button>
+          </div>
+          <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <label>修改波特率：选择ID号 <input id="changeBaudId" type="number" min="0" max="253" value="0" style="width:60px;"></label>
+            <label>改为 <select id="changeBaudRate">
+              <option value="0" selected>1000000</option>
+              <option value="1">500000</option>
+              <option value="2">250000</option>
+              <option value="3">128000</option>
+              <option value="4">115200</option>
+              <option value="5">76800</option>
+              <option value="6">57600</option>
+              <option value="7">38400</option>
+            </select></label>
+            <button id="changeBaudBtn" class="warn">确认修改</button>
+          </div>
+          <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <label>恢复出厂参数：ID号 <input id="recoveryId" type="number" min="0" max="253" value="0" style="width:60px;"></label>
+            <button id="recoveryBtn" class="danger">恢复出厂(RECOVERY)</button>
+            <span class="small">指令0x06：内存表恢复出厂值；ID/波特率可能复位（ID=1、波特率=1000000），完成后需重新扫描</span>
+          </div>
+          <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <label>抢救操作：</label>
+            <label><input type="radio" name="rescueReg" value="id" checked> ID=0</label>
+            <label><input type="radio" name="rescueReg" value="baud"> 波特率=1000000</label>
+            <label><input type="radio" name="rescueReg" value="all"> 重写全部</label>
+            <label>间隔 <input id="rescueInterval" type="number" min="1" max="10" value="1" style="width:40px;"> ms</label>
+            <button id="rescueBtn" class="danger">开始抢救</button>
+            <button id="stopRescueBtn" class="secondary" disabled>停止抢救</button>
+            <span id="rescueStatus" class="small" style="color:var(--orange);">未启动</span>
+          </div>
+          <div class="row" id="rescueProgressRow" style="display:none;margin-top:8px;">
+            <div style="width:100%;background:var(--border);border-radius:4px;height:20px;position:relative;overflow:hidden;">
+              <div id="rescueProgressBar" style="width:0%;height:100%;background:var(--green);transition:width 0.1s;"></div>
+              <span id="rescueProgressText" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11px;color:var(--text);font-weight:bold;">0/21</span>
+            </div>
+          </div>
+          <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <button id="deepScanBtn" class="warn">全波特率+全ID深度扫描</button>
+            <button id="stopDeepScanBtn" class="secondary" disabled>停止扫描</button>
+            <span id="deepScanStatus" class="small" style="color:var(--orange);">未启动</span>
+          </div>
+          <div class="row" style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <label>官方上位机兼容性诊断：ID号 <input id="compatId" type="number" min="0" max="253" value="1" style="width:60px;"></label>
+            <button id="compatDiagnoseBtn" class="good">开始诊断</button>
+            <button id="compatFixBtn" class="warn" disabled>一键修复</button>
+            <button id="compatLongBtn" class="secondary">模拟官方长帧连读测试</button>
+            <span id="compatStatus" class="small" style="color:var(--orange);min-width:120px;">未诊断</span>
+          </div>
+          <div id="compatReport" style="margin-top:8px;font-size:12px;line-height:1.7;max-height:260px;overflow:auto;padding:8px;border:1px solid var(--border);border-radius:4px;background:var(--bg);white-space:pre-wrap;"></div>
+          <div class="small">
+            已检测到电脑串口：USB-SERIAL CH340 (COM11)。连接时请选择该设备，波特率保持 1000000，舵机 ID 使用 0。浏览器需支持 Web Serial，建议使用新版 Chrome 或 Edge。
+          </div>
+        </div>
+      </div>
+
+      <div class="card span-7">
+        <h2>实时反馈</h2>
+        <div class="content">
+          <div class="row">
+            <span style="color: var(--muted); font-size: 13px;">舵机ID：使用常用动作测试界面选中舵机</span>
+            <span id="feedbackServoInfo" class="tag" style="margin-left:8px;">当前: ID 0</span>
+          </div>
+          <div class="metric-grid">
+            <div class="metric"><div class="name">当前位置</div><div id="mPos" class="value">--</div><div class="small">地址 56，步</div></div>
+            <div class="metric"><div class="name">当前速度</div><div id="mSpeed" class="value">--</div><div class="small">地址 58，步/s</div></div>
+            <div class="metric"><div class="name">当前负载</div><div id="mLoad" class="value">--</div><div class="small">地址 60，0.1%（占空比1000=100%）</div></div>
+            <div class="metric"><div class="name">当前电压</div><div id="mVolt" class="value">--</div><div class="small">地址 62，0.1V</div></div>
+            <div class="metric"><div class="name">当前温度</div><div id="mTemp" class="value">--</div><div class="small">地址 63，°C</div></div>
+            <div class="metric"><div class="name">状态字节</div><div id="mStatus" class="value">--</div><div class="small">地址 65</div></div>
+            <div class="metric"><div class="name">移动标志</div><div id="mMoving" class="value">--</div><div class="small">地址 66</div></div>
+            <div class="metric"><div class="name">回显丢弃</div><div id="mEcho" class="value">0</div><div class="small">收到本机发送帧</div></div>
+          </div>
+          <div class="row" style="margin-top: 10px;">
+            <button id="readTelemetryBtn">读取反馈一次</button>
+            <button id="monitorBtn" class="good">开始监控</button>
+            <label>间隔(ms) <input id="monitorInterval" type="number" min="100" max="5000" value="1000"></label>
+          </div>
+          <div class="pill-line" id="statusBits"></div>
+          <div style="margin-top:12px;border-top:1px solid var(--border);padding-top:12px;">
+            <div class="row">
+              <button id="clearLogBtn" class="secondary">清空日志</button>
+              <button id="exportLogBtn" class="secondary">下载日志</button>
+              <button id="stopCommBtn" class="warn">停止通信</button>
+              <label><input id="echoFilter" type="checkbox" checked> 过滤发送回显</label>
+              <label><input id="hexLog" type="checkbox" checked> 显示收发 HEX</label>
+            </div>
+            <div id="log" class="log"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card span-5">
+        <h2>常用动作测试</h2>
+        <div class="content">
+          <div class="row">
+            <span style="color: var(--muted); font-size: 13px;">舵机选择：</span>
+            <div id="servoSelectBtns" class="pos-btns"></div>
+            <span id="selectedServoInfo" class="tag" style="margin-left:8px;">未选择</span>
+          </div>
+          <div class="row">
+            <button id="torqueOnBtn" class="good">扭矩开启</button>
+            <button id="torqueOffBtn" class="warn">扭矩关闭/自由</button>
+            <button id="dampingBtn" class="secondary">阻尼状态</button>
+          </div>
+          <div class="control-sliders">
+            <label class="slider-control">目标位置
+              <input id="goalPos" type="range" min="0" max="1023" value="512" data-slider-value="goalPosValue">
+              <span id="goalPosValue" class="slider-value">512</span>
+              <span class="slider-minmax">最小值 0，最大值 1023，单位：步</span>
+            </label>
+            <label class="slider-control">
+              <span style="display:flex;align-items:center;gap:4px;"><input type="radio" name="speedTimeMode" value="speed" checked style="width:14px;height:14px;" onchange="toggleSpeedTimeMode()">运行速度</span>
+              <input id="goalSpeed" type="range" min="0" max="1000" value="1000" data-slider-value="goalSpeedValue">
+              <span id="goalSpeedValue" class="slider-value">1000</span>
+              <span class="slider-minmax">最小值 0，最大值 1000，单位：步/s</span>
+            </label>
+            <label class="slider-control">
+              <span style="display:flex;align-items:center;gap:4px;"><input type="radio" name="speedTimeMode" value="time" style="width:14px;height:14px;" onchange="toggleSpeedTimeMode()">运行时间</span>
+              <input id="goalTime" type="range" min="0" max="9999" value="0" data-slider-value="goalTimeValue">
+              <span id="goalTimeValue" class="slider-value">0</span>
+              <span class="slider-minmax">最小值 0，最大值 9999，单位：ms；速度为 0 时此项生效</span>
+            </label>
+
+          </div>
+          <div class="row">
+            <span style="color: var(--muted); font-size: 13px;">位置预设：</span>
+            <div class="pos-btns">
+              <button class="pos-preset small-btn" data-pos="0">0</button>
+              <button class="pos-preset small-btn" data-pos="256">256</button>
+              <button class="pos-preset small-btn good" data-pos="512">512</button>
+              <button class="pos-preset small-btn" data-pos="768">768</button>
+              <button class="pos-preset small-btn warn" data-pos="1023">1023</button>
+            </div>
+          </div>
+
+          <div class="row">
+            <span style="color: var(--muted); font-size: 13px;">电机模式：</span>
+            <div class="pos-btns">
+              <button id="motorForwardBtn" class="small-btn good">正转</button>
+              <button id="motorReverseBtn" class="small-btn warn">反转</button>
+              <button id="motorStopBtn" class="small-btn danger">停止</button>
+            </div>
+            <span id="motorModeStatus" style="margin-left:12px;font-size:12px;color:#86efac;font-weight:600;">角度模式</span>
+          </div>
+
+          <div class="row">
+            <span style="color: var(--muted); font-size: 13px;">PWM调速：</span>
+            <input type="range" id="motorPwmSlider" min="500" max="1000" value="1000" style="width:200px;vertical-align:middle;">
+            <span id="motorPwmValue" style="min-width:40px;font-weight:600;">1000</span>
+          </div>
+
+
+          <div class="small">
+            运行速度为 0 时，通常按运行时间参数执行；设置速度后按步/s 控制。默认启动为舵机模式（位置控制）。点击正转/反转按钮自动进入电机模式（角度限制设0）连续转动；点击停止按钮或任何位置控制/扭矩控制按钮时自动退出电机模式（停转并恢复角度限制20~1003）。电机正转/反转使用地址 44，PWM值通过下方调速条控制（0-1000，反转值为1024+PWM）。
+          </div>
+        </div>
+      </div>
+
+      <div class="card span-7">
+        <h2>寄存器位字段配置</h2>
+        <div class="content">
+          <div class="small" style="margin-bottom: 10px; color: var(--muted);">
+            说明：同时选多种功能时，寄存器地址值 = 各个选项值相加
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div style="display: flex; align-items: flex-start; gap: 10px;">
+              <div style="font-weight:600; white-space: nowrap; padding-top: 4px; min-width: 110px;">相位 / 地址 18</div>
+              <div id="bits18" class="bit-grid" style="flex:1; grid-template-columns: repeat(4, 1fr);"></div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <button data-bit-read="18">读取</button>
+                <button data-bit-write="18" class="warn">写入</button>
+                <span id="bits18Value" class="tag" style="font-size:10px;">--</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 10px;">
+              <div style="font-weight:600; white-space: nowrap; padding-top: 4px; min-width: 110px;">卸载条件 / 地址 19</div>
+              <div id="bits19" class="bit-grid" style="flex:1; grid-template-columns: repeat(4, 1fr);"></div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <button data-bit-read="19">读取</button>
+                <button data-bit-write="19" class="warn">写入</button>
+                <span id="bits19Value" class="tag" style="font-size:10px;">--</span>
+              </div>
+            </div>
+            <div style="display: flex; align-items: flex-start; gap: 10px;">
+              <div style="font-weight:600; white-space: nowrap; padding-top: 4px; min-width: 110px;">LED 报警 / 地址 20</div>
+              <div id="bits20" class="bit-grid" style="flex:1; grid-template-columns: repeat(4, 1fr);"></div>
+              <div style="display: flex; flex-direction: column; gap: 4px;">
+                <button data-bit-read="20">读取</button>
+                <button data-bit-write="20" class="warn">写入</button>
+                <span id="bits20Value" class="tag" style="font-size:10px;">--</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+
+
+    <section class="card">
+      <h2>寄存器读写</h2>
+      <div class="content">
+        <div class="row">
+          <label>地址（十进制）
+            <input id="regAddr" type="text" value="56" placeholder="如 56" style="width:100px;">
+          </label>
+          <label>长度
+            <select id="regLen" style="width:60px;">
+              <option value="1">1字节</option>
+              <option value="2" selected>2字节</option>
+            </select>
+          </label>
+          <button id="regReadBtn" class="good small-btn">读取</button>
+          <span id="regReadResult" class="tag" style="font-size:12px;">--</span>
+        </div>
+        <div class="row">
+          <label>写入值（十进制）
+            <input id="regWriteValue" type="text" value="0" placeholder="如 1000" style="width:120px;">
+          </label>
+          <button id="regWriteBtn" class="warn small-btn">写入</button>
+          <span id="regWriteResult" class="tag" style="font-size:12px;">--</span>
+        </div>
+        <div class="row">
+          <label>快速访问：
+            <select id="regQuickSelect" style="min-width:180px;">
+              <option value="">-- 选择寄存器 --</option>
+              <option value="0,1">固件主版本 (0)</option>
+              <option value="1,1">固件次版本 (1)</option>
+              <option value="2,1">END字节序 (2)</option>
+              <option value="3,1">舵机主版本 (3)</option>
+              <option value="4,1">舵机次版本 (4)</option>
+              <option value="56,2">位置 (56)</option>
+              <option value="58,2">速度 (58)</option>
+              <option value="60,2">负载 (60)</option>
+              <option value="62,1">电压 (62)</option>
+              <option value="63,1">温度 (63)</option>
+              <option value="66,1">移动标志 (66)</option>
+              <option value="9,2">最小角度 (9)</option>
+              <option value="11,2">最大角度 (11)</option>
+              <option value="13,1">温度上限 (13)</option>
+              <option value="83,1">加速度 (83)</option>
+            </select>
+          </label>
+          <button id="regQuickReadBtn" class="secondary small-btn">快速读取</button>
+          <button id="regIdInfoBtn" class="good small-btn">读取型号识别(0-4)</button>
+        </div>
+        <div style="margin-top:8px; font-size:11px; color:var(--muted);">
+          提示：地址和写入值默认使用十进制输入。如需十六进制可加 0x 前缀（如 0x38）。2字节数据使用大端序。
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>协议内存表速查</h2>
+      <div class="content">
+        <div class="row">
+          <label>搜索 <input id="memSearch" type="text" placeholder="地址、功能、权限、说明"></label>
+          <button id="readAllCurrentBtn" class="secondary">读全部当前值</button>
+          <button id="resetAllDefaultsBtn" class="warn">全部寄存器一键恢复默认值</button>
+        </div>
+        <div class="table-wrap">
+          <table id="memTable"></table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const INST = { PING: 1, READ: 2, WRITE: 3, REG_WRITE: 4, ACTION: 5, PARAM_RESTORE: 0x06, REBOOT: 0x08, PARAM_BACKUP: 0x09, RESET: 0x0A, CALIBRATION: 0x0B, SYNC_READ: 0x82, SYNC_WRITE: 0x83 };
+    const BAUD_MAP = [1000000, 500000, 250000, 128000, 115200, 76800, 57600, 38400];
+    const state = {
+      port: null,
+      reader: null,
+      writer: null,
+      rx: [],
+      connected: false,
+      rxPaused: false,
+      echoCount: 0,
+      monitorTimer: null,
+      monitorBusy: false,
+      selectedServos: new Set(),
+      motorModeServos: new Set(),
+      motorDirection: new Map(), // 记录每个舵机的电机方向：'forward' | 'reverse'
+      lastLog: [],
+      availablePorts: [],
+      selectedPort: null,
+      txQueue: Promise.resolve(),
+      connMode: "usb", // usb | ttl | resistor
+      rescueRunning: false
+    };
+
+    const CONN_MODE_DESC = {
+      usb: "USB 直连：USB转串口板（如CH340）的信号线直接接舵机信号线。TX/RX共用一根线，发送时会有回显，工具自动过滤。",
+      ttl: "TTL 直连：TTL电平模块直接接舵机信号线。TX/RX共用一根线，发送时会有回显，工具自动过滤。",
+      resistor: "TTL + 双电阻：TX经1K电阻接舵机信号线，RX经1K电阻接舵机信号线。TX发送时RX会收到回显，工具自动过滤。"
+    };
+
+    const memory = [
+      {a:0,h:"0x00",f:"固件主版本号",b:1,d:"0",s:"版本信息",p:"只读",min:"--",max:"--",u:"无",note:"固件主版本号"},
+      {a:1,h:"0x01",f:"固件次版本号",b:1,d:"5",s:"版本信息",p:"只读",min:"--",max:"--",u:"无",note:"固件次版本号"},
+      {a:2,h:"0x02",f:"END",b:1,d:"1",s:"版本信息",p:"只读",min:"--",max:"--",u:"无",note:"1表示大端存储结构"},
+      {a:3,h:"0x03",f:"舵机主版本号",b:1,d:"",s:"版本信息",p:"只读",min:"--",max:"--",u:"无",note:"舵机主版本号"},
+      {a:4,h:"0x04",f:"舵机次版本号",b:1,d:"35",s:"版本信息",p:"读写",min:"0",max:"255",u:"无",note:"舵机次版本号决定官方上位机识别舵机型号，官方ft_setup_bat文件有全部型号说明"},
+      {a:5,h:"0x05",f:"ID",b:1,d:"1",s:"EPROM",p:"读写",min:"0",max:"253",u:"号",note:"同一总线不可重复 ID；254(0xFE) 为广播 ID，广播不返回应答包"},
+      {a:6,h:"0x06",f:"波特率",b:1,d:"0",s:"EPROM",p:"读写",min:"0",max:"7",u:"无",note:"0-7 对应 1000000、500000、250000、128000、115200、76800、57600、38400"},
+      {a:7,h:"0x07",f:"返回延时",b:1,d:"0",s:"EPROM",p:"读写",min:"0",max:"254",u:"2us",note:"应答包返回延时，最小单位2us，最大254*2=508us"},
+      {a:8,h:"0x08",f:"应答状态级别",b:1,d:"1",s:"EPROM",p:"读写",min:"0",max:"1",u:"无",note:"0: 除读指令与 PING 外其它指令不返回应答；1: 所有指令返回应答"},
+      {a:9,h:"0x09",f:"最小角度限制",b:2,d:"20",s:"EPROM",p:"读写",min:"0",max:"1022",u:"步",note:"取值小于最大角度限制；电机模式时此值为0"},
+      {a:11,h:"0x0B",f:"最大角度限制",b:2,d:"1000",s:"EPROM",p:"读写",min:"0",max:"1023",u:"步",note:"取值大于最小角度限制；电机模式时此值为0"},
+      {a:13,h:"0x0D",f:"最高温度上限",b:1,d:"80",s:"EPROM",p:"读写",min:"0",max:"100",u:"°C",note:"最高工作温度限制，精度1°C，出厂默认80°C"},
+      {a:14,h:"0x0E",f:"最高输入电压",b:1,d:"90",s:"EPROM",p:"读写",min:"0",max:"254",u:"0.1V",note:"如设90表示最高9.0V，精度0.1V"},
+      {a:15,h:"0x0F",f:"最低输入电压",b:1,d:"45",s:"EPROM",p:"读写",min:"0",max:"254",u:"0.1V",note:"如设45表示最低4.5V，精度0.1V"},
+      {a:16,h:"0x10",f:"最大扭矩",b:2,d:"1000",s:"EPROM",p:"读写",min:"0",max:"1000",u:"0.001",note:"最大输出扭矩限制，设1000=100%×堵转扭力"},
+      {a:18,h:"0x12",f:"相位",b:1,d:"0",s:"EPROM",p:"读写",min:"0",max:"254",u:"无",note:"特殊功能字节，无特别需求不可修改；BIT6电压模式/BIT5 PWM相位/BIT3速度模式/BIT2角度模式/BIT1驱动桥状态/BIT0相位系数，详见特殊字节位解析"},
+      {a:19,h:"0x13",f:"卸载条件",b:1,d:"32",s:"EPROM",p:"读写",min:"0",max:"254",u:"无",note:"对应位1开启保护；初始值32=BIT5负载过载；BIT5负载/BIT3过流/BIT2过热/BIT1磁编码/BIT0电压"},
+      {a:20,h:"0x14",f:"LED报警条件",b:1,d:"37",s:"EPROM",p:"读写",min:"0",max:"254",u:"无",note:"对应位1开启闪灯报警；初始值37=BIT5+BIT2+BIT0（负载/过热/电压报警开启）"},
+      {a:21,h:"0x15",f:"P 比例系数",b:1,d:"15",s:"EPROM",p:"读写",min:"0",max:"254",u:"无",note:"控制电机比例系数"},
+      {a:22,h:"0x16",f:"D 微分系数",b:1,d:"15",s:"EPROM",p:"读写",min:"0",max:"254",u:"无",note:"控制电机微分系数"},
+      {a:24,h:"0x18",f:"最小启动力",b:2,d:"500",s:"EPROM",p:"读写",min:"0",max:"1000",u:"0.001",note:"最小输出启动扭矩，设1000=100%×堵转扭力"},
+      {a:26,h:"0x1A",f:"顺时针不灵敏区",b:1,d:"1",s:"EPROM",p:"读写",min:"0",max:"32",u:"步",note:"最小单位为一个最小分辨角度"},
+      {a:27,h:"0x1B",f:"逆时针不灵敏区",b:1,d:"1",s:"EPROM",p:"读写",min:"0",max:"32",u:"步",note:"最小单位为一个最小分辨角度"},
+      {a:28,h:"0x1C",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:29,h:"0x1D",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:30,h:"0x1E",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:31,h:"0x1F",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:32,h:"0x20",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:33,h:"0x21",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:34,h:"0x22",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:35,h:"0x23",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:36,h:"0x24",f:"无定义",b:1,d:"--",s:"EPROM",p:"读写",min:"--",max:"--",u:"--",note:"保留地址，无定义"},
+      {a:37,h:"0x25",f:"保护扭力",b:1,d:"100",s:"EPROM",p:"读写",min:"0",max:"100",u:"0.01",note:"进入过载保护后输出扭矩，如设20表示20%最大扭矩"},
+      {a:38,h:"0x26",f:"保护时间",b:1,d:"254",s:"EPROM",p:"读写",min:"0",max:"254",u:"40ms",note:"负载超过过载扭力的保持计时时长，如设100表示4秒，最大约10秒"},
+      {a:39,h:"0x27",f:"过载扭力",b:1,d:"100",s:"EPROM",p:"读写",min:"0",max:"100",u:"0.01",note:"启动过载保护计时的扭矩阈值，如设80表示80%最大扭矩"},
+      {a:40,h:"0x28",f:"扭矩开关",b:1,d:"1",s:"SRAM控制",p:"读写",min:"0",max:"3",u:"无",note:"写0关闭扭力/自由；写1打开扭力；写2阻尼状态；3保留"},
+      {a:41,h:"0x29",f:"无定义",b:1,d:"--",s:"SRAM控制",p:"读写",min:"--",max:"--",u:"--",note:"无定义"},
+      {a:42,h:"0x2A",f:"目标位置",b:2,d:"0",s:"SRAM控制",p:"读写",min:"0",max:"1023",u:"步",note:"绝对位置控制方式，每步为一个最小分辨角度"},
+      {a:44,h:"0x2C",f:"运行时间/电机模式PWM",b:2,d:"0",s:"SRAM控制",p:"读写",min:"0",max:"9999",u:"1ms/0.1%",note:"位置模式：运行速度为 0 时按运行时间；电机模式：设置电机输出 PWM 占空比，BIT10 为方向位"},
+      {a:46,h:"0x2E",f:"运行速度",b:2,d:"1000",s:"SRAM控制",p:"读写",min:"0",max:"1000",u:"步/s",note:"位置模式单位时间内运动步数；电机模式连续转动不要用此地址"},
+      {a:48,h:"0x30",f:"锁标志",b:1,d:"1",s:"SRAM控制",p:"读写",min:"0",max:"1",u:"无",note:"0 关闭写入锁，写入 EPROM 掉电保存；1 打开写入锁，EPROM 写入不保存"},
+      {a:49,h:"0x31",f:"无定义",b:1,d:"--",s:"SRAM控制",p:"--",min:"--",max:"--",u:"--",note:"无定义"},
+      {a:56,h:"0x38",f:"当前位置",b:2,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"步",note:"反馈当前所处位置的步数，绝对位置控制方式"},
+      {a:58,h:"0x3A",f:"当前速度",b:2,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"步/s",note:"反馈当前电机转动的速度"},
+      {a:60,h:"0x3C",f:"当前负载",b:2,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"0.001",note:"当前控制输出驱动电机的电压占空比，1000=100%；BIT10可能为方向位"},
+      {a:62,h:"0x3E",f:"当前电压",b:1,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"0.1V",note:"当前舵机工作电压"},
+      {a:63,h:"0x3F",f:"当前温度",b:1,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"°C",note:"当前舵机内部工作温度"},
+      {a:64,h:"0x40",f:"异步写标志",b:1,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"无",note:"采用异步写指令时的标志位"},
+      {a:65,h:"0x41",f:"舵机状态",b:1,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"无",note:"Bit0 电压，Bit2 温度，Bit5 过载；置 1 表示相应错误出现"},
+      {a:66,h:"0x42",f:"移动标志",b:1,d:"0",s:"SRAM反馈",p:"只读",min:"--",max:"--",u:"无",note:"舵机运动时为 1，停止时为 0"},
+      {a:78,h:"0x4E",f:"PWM模式最大步进",b:1,d:"20",s:"出厂参数",p:"只读",min:"--",max:"--",u:"无",note:"出厂参数（仅官方网页版内存表含78-83段，本地XLSX版无此段）"},
+      {a:79,h:"0x4F",f:"移动速度阀值*50",b:1,d:"1",s:"出厂参数",p:"只读",min:"--",max:"--",u:"无",note:"出厂参数（仅官方网页版内存表含78-83段，本地XLSX版无此段）"},
+      {a:80,h:"0x50",f:"DTs(ms)",b:1,d:"20",s:"出厂参数",p:"只读",min:"--",max:"--",u:"无",note:"出厂参数（仅官方网页版内存表含78-83段，本地XLSX版无此段）"},
+      {a:81,h:"0x51",f:"最小速度限制*50",b:1,d:"1",s:"出厂参数",p:"只读",min:"--",max:"--",u:"无",note:"出厂参数（仅官方网页版内存表含78-83段，本地XLSX版无此段）"},
+      {a:82,h:"0x52",f:"最大速度限制*50",b:1,d:"--",s:"出厂参数",p:"只读",min:"--",max:"--",u:"无",note:"出厂参数（仅官方网页版内存表含78-83段，本地XLSX版无此段）"},
+      {a:83,h:"0x53",f:"加速度",b:1,d:"20",s:"出厂参数",p:"只读",min:"--",max:"--",u:"无",note:"出厂参数（仅官方网页版内存表含78-83段，本地XLSX版无此段）"}
+    ];
+
+    const bitDefs = {
+      18: [
+        {bit:6, weight:64, name:"电压模式", zero:"低压采样", one:"高压采样"},
+        {bit:5, weight:32, name:"PWM相位", zero:"同相", one:"反相"},
+        {bit:3, weight:8, name:"速度模式", zero:"速度0停止", one:"速度0最高速"},
+        {bit:2, weight:4, name:"角度模式", zero:"限制模式", one:"报错模式"},
+        {bit:1, weight:2, name:"驱动桥状态", zero:"状态0", one:"状态1"},
+        {bit:0, weight:1, name:"相位系数", zero:"正向系数", one:"反向系数"}
+      ],
+      19: [
+        {bit:5, weight:32, name:"负载过载", zero:"关闭负载过载保护", one:"开启负载过载保护"},
+        {bit:3, weight:8, name:"过流保护", zero:"关闭过流保护", one:"开启过流保护"},
+        {bit:2, weight:4, name:"过热保护", zero:"关闭过热保护", one:"开启过热保护"},
+        {bit:1, weight:2, name:"磁编码保护", zero:"关闭磁编码保护", one:"开启磁编码保护"},
+        {bit:0, weight:1, name:"电压保护", zero:"关闭电压保护", one:"开启电压保护"}
+      ],
+      20: [
+        {bit:5, weight:32, name:"负载报警", zero:"关闭负载过载报警", one:"开启负载过载报警"},
+        {bit:3, weight:8, name:"过流报警", zero:"关闭过流报警", one:"开启过流报警"},
+        {bit:2, weight:4, name:"过热报警", zero:"关闭过热报警", one:"开启过热报警"},
+        {bit:1, weight:2, name:"磁编码报警", zero:"关闭磁编码报警", one:"开启磁编码报警"},
+        {bit:0, weight:1, name:"电压报警", zero:"关闭电压报警", one:"开启电压报警"}
+      ]
+    };
+
+    const $ = id => document.getElementById(id);
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, Number(v)));
+    const now = () => new Date().toLocaleTimeString();
+    const toHex = arr => Array.from(arr, x => x.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+    // 大端序：高位字节在前（protocolEnd = 1）
+    const wordToBytes = v => [(v >> 8) & 0xFF, v & 0xFF];
+    const bytesToWord = (hi, lo) => ((hi & 0xFF) << 8) | (lo & 0xFF);
+
+    function log(msg, type = "info") {
+      const line = `[${now()}] ${msg}`;
+      state.lastLog.push(line);
+      const el = $("log");
+      el.textContent += line + "\n";
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function setConnected(on) {
+      state.connected = on;
+      $("connDot").classList.toggle("on", on);
+      $("connText").textContent = on ? "已连接" : "未连接";
+      $("connectBtn").disabled = on;
+      $("disconnectBtn").disabled = !on;
+    }
+
+    function buildPacket(id, inst, params = []) {
+      const len = params.length + 2;
+      const body = [id & 0xFF, len & 0xFF, inst & 0xFF, ...params.map(x => x & 0xFF)];
+      const sum = body.reduce((a, b) => (a + b) & 0xFF, 0);
+      return new Uint8Array([0xFF, 0xFF, ...body, (~sum) & 0xFF]);
+    }
+
+    function checksumOK(frame) {
+      const body = frame.slice(2, frame.length - 1);
+      const sum = body.reduce((a, b) => (a + b) & 0xFF, 0);
+      return (((~sum) & 0xFF) === frame[frame.length - 1]);
+    }
+
+    function arraysEqual(a, b) {
+      if (!a || !b || a.length !== b.length) return false;
+      for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+      return true;
+    }
+
+    function pushRx(bytes) {
+      for (const b of bytes) state.rx.push(b);
+      if (state.rx.length > 4096) state.rx.splice(0, state.rx.length - 4096);
+    }
+
+    async function readLoop() {
+      while (state.port && state.port.readable) {
+        try {
+          const { value, done } = await state.reader.read();
+          if (done) break;
+          if (value) {
+            if (state.rxPaused) continue;
+            pushRx(value);
+            if ($("hexLog").checked) log(`RX ${toHex(value)}`);
+          }
+        } catch (err) {
+          log(`读取串口失败：${err.message}`, "err");
+          break;
+        }
+      }
+    }
+
+    function extractFrame(expectedId, sentPacket) {
+      while (state.rx.length >= 4) {
+        const start = state.rx.findIndex((v, i, a) => v === 0xFF && a[i + 1] === 0xFF);
+        if (start < 0) {
+          state.rx = [];
+          return null;
+        }
+        if (start > 0) state.rx.splice(0, start);
+        if (state.rx.length < 4) return null;
+        const len = state.rx[3];
+        const total = len + 4;
+        if (state.rx.length < total) return null;
+        const frame = state.rx.slice(0, total);
+        if (!checksumOK(frame)) {
+          log(`丢弃校验错误帧：${toHex(frame)}`);
+          state.rx.shift();
+          continue;
+        }
+        if ($("echoFilter").checked && sentPacket && arraysEqual(frame, Array.from(sentPacket))) {
+          state.rx.splice(0, total);
+          state.echoCount += 1;
+          $("mEcho").textContent = state.echoCount;
+          log(`已丢弃发送回显：${toHex(frame)}`);
+          continue;
+        }
+        if (expectedId === 254 || frame[2] === expectedId) {
+          state.rx.splice(0, total);
+          return frame;
+        }
+        log(`丢弃非目标 ID 帧：${toHex(frame)}`);
+        state.rx.splice(0, total);
+      }
+      return null;
+    }
+
+    async function waitStatus(id, sentPacket, timeout) {
+      const end = performance.now() + timeout;
+      while (performance.now() < end) {
+        const frame = extractFrame(id, sentPacket);
+        if (frame) {
+          const err = frame[4];
+          const params = frame.slice(5, frame.length - 1);
+          if (err !== 0) log(`状态包错误字节：0x${err.toString(16).padStart(2, "0").toUpperCase()}`);
+          return { frame, error: err, params };
+        }
+        await sleep(1);
+      }
+      throw new Error("等待舵机应答超时；请检查 ID、波特率、供电、共地、TX/RX 接线和回显过滤");
+    }
+
+    async function sendRaw(id, inst, params = [], expect = true) {
+      if (!state.connected || !state.writer) throw new Error("串口未连接");
+      const packet = buildPacket(id, inst, params);
+      if ($("hexLog").checked) log(`TX ${toHex(packet)}`);
+      await state.writer.write(packet);
+      if (!expect || id === 254) return null;
+      const timeout = clamp($("timeoutMs").value, 50, 3000);
+      return waitStatus(id, packet, timeout);
+    }
+
+    async function send(id, inst, params = [], expect = true) {
+      const task = state.txQueue.then(() => sendRaw(id, inst, params, expect));
+      state.txQueue = task.catch(() => {});
+      return task;
+    }
+
+    async function ping(id = getId()) {
+      return send(id, INST.PING, []);
+    }
+
+    async function readReg(id, addr, len) {
+      const res = await send(id, INST.READ, [addr & 0xFF, len & 0xFF]);
+      return res.params;
+    }
+
+    async function writeReg(id, addr, values, expect = true) {
+      return send(id, INST.WRITE, [addr & 0xFF, ...values], expect);
+    }
+
+    function getId() {
+      return clamp($("servoId").value, 0, 253);
+    }
+
+    function getSelectedIds() {
+      return Array.from(state.selectedServos).filter(v => typeof v === "number").sort((a, b) => a - b);
+    }
+
+    function getActiveServoId() {
+      const ids = getSelectedIds();
+      if (ids.length > 0) return ids[0];
+      return 0;
+    }
+
+    function renderServoSelectBtns() {
+      const container = $("servoSelectBtns");
+      container.innerHTML = "";
+      for (let i = 0; i <= 20; i++) {
+        const btn = document.createElement("button");
+        btn.className = "small-btn secondary";
+        btn.dataset.servoId = i;
+        btn.textContent = i;
+        btn.style.minWidth = "36px";
+        if (state.selectedServos.has(i)) {
+          btn.classList.remove("secondary");
+          btn.classList.add("good");
+        }
+        container.appendChild(btn);
+      }
+      // 添加广播按钮
+      const broadcastBtn = document.createElement("button");
+      broadcastBtn.className = "small-btn secondary";
+      broadcastBtn.dataset.servoId = "broadcast";
+      broadcastBtn.textContent = "广播";
+      broadcastBtn.style.minWidth = "50px";
+      if (state.selectedServos.has("broadcast")) {
+        broadcastBtn.classList.remove("secondary");
+        broadcastBtn.classList.add("good");
+      }
+      container.appendChild(broadcastBtn);
+
+      container.onclick = (e) => {
+        const btn = e.target.closest("[data-servo-id]");
+        if (!btn) return;
+        const servoId = btn.dataset.servoId;
+
+        if (servoId === "broadcast") {
+          // 广播按钮独立切换，不影响舵机ID选择
+          if (state.selectedServos.has("broadcast")) {
+            state.selectedServos.delete("broadcast");
+            btn.classList.remove("good");
+            btn.classList.add("secondary");
+          } else {
+            state.selectedServos.add("broadcast");
+            btn.classList.remove("secondary");
+            btn.classList.add("good");
+          }
+        } else {
+          // 舵机ID单选：先清除所有已选舵机ID，再选当前
+          const id = Number(servoId);
+          if (state.selectedServos.has(id)) {
+            // 再次点击取消选择
+            state.selectedServos.delete(id);
+            btn.classList.remove("good");
+            btn.classList.add("secondary");
+          } else {
+            // 清除其他舵机ID选择
+            container.querySelectorAll("button[data-servo-id]:not([data-servo-id='broadcast'])").forEach(b => {
+              b.classList.remove("good");
+              b.classList.add("secondary");
+            });
+            // 删除所有数字ID
+            for (const v of Array.from(state.selectedServos)) {
+              if (typeof v === "number") state.selectedServos.delete(v);
+            }
+            // 选中新ID
+            state.selectedServos.add(id);
+            btn.classList.remove("secondary");
+            btn.classList.add("good");
+          }
+        }
+        updateSelectedServoInfo();
+      };
+    }
+
+    function updateSelectedServoInfo() {
+      const ids = getSelectedIds();
+      const hasBroadcast = state.selectedServos.has("broadcast");
+      const info = $("selectedServoInfo");
+
+      let text = "";
+      if (ids.length > 0) {
+        text = `已选: ${ids.join(", ")}`;
+      }
+      if (hasBroadcast) {
+        text = text ? `${text}, 广播` : "已选: 广播";
+      }
+
+      if (!text) {
+        info.textContent = "未选择";
+        info.style.background = "#243044";
+        info.style.color = "#cbd5e1";
+      } else {
+        info.textContent = text;
+        info.style.background = "rgba(34, 197, 94, .18)";
+        info.style.color = "#86efac";
+      }
+
+      // 同步更新实时反馈界面的舵机ID显示
+      const activeId = getActiveServoId();
+      const feedbackInfo = $("feedbackServoInfo");
+      if (feedbackInfo) {
+        feedbackInfo.textContent = `当前: ID ${activeId}`;
+        feedbackInfo.style.background = "rgba(34, 197, 94, .18)";
+        feedbackInfo.style.color = "#86efac";
+      }
+    }
+
+    async function forEachSelectedServo(callback) {
+      const ids = getSelectedIds();
+      const hasBroadcast = state.selectedServos.has("broadcast");
+      
+      if (ids.length === 0 && !hasBroadcast) {
+        log("未选择舵机，请先选择舵机ID");
+        return;
+      }
+      
+      // 处理普通ID
+      for (const id of ids) {
+        try {
+          await callback(id);
+        } catch (e) {
+          log(`舵机 ${id} 操作失败: ${e.message}`);
+        }
+      }
+      
+      // 处理广播
+      if (hasBroadcast) {
+        try {
+          await callback(254);
+        } catch (e) {
+          log(`广播操作失败: ${e.message}`);
+        }
+      }
+    }
+
+    async function enterMotorMode(id) {
+      if (state.motorModeServos.has(id)) return;
+      log(`舵机 ${id} 进入电机模式：解锁→角度限制0→设置地址18=8→开扭矩...`);
+      try {
+        // 2字节EPROM寄存器需要分两次单字节写入，每次写入前都要重新解锁
+        // 写最小角度限制高字节=0（地址9）
+        await writeReg(id, 48, [0], false); // 解锁，不等待应答
+        await sleep(1);
+        await writeReg(id, 9, [0], false);  // 高字节，不等待应答
+        await sleep(1);
+        // 写最小角度限制低字节=0（地址10）
+        await writeReg(id, 48, [0], false); // 重新解锁
+        await sleep(1);
+        await writeReg(id, 10, [0], false); // 低字节，不等待应答
+        await sleep(1);
+        // 写最大角度限制高字节=0（地址11）
+        await writeReg(id, 48, [0], false); // 重新解锁
+        await sleep(1);
+        await writeReg(id, 11, [0], false); // 高字节，不等待应答
+        await sleep(1);
+        // 写最大角度限制低字节=0（地址12）
+        await writeReg(id, 48, [0], false); // 重新解锁
+        await sleep(1);
+        await writeReg(id, 12, [0], false); // 低字节，不等待应答
+        await sleep(1);
+        // 设置地址18（相位）= 8，BIT3=1 切换到速度模式
+        await writeReg(id, 48, [0], false); // 解锁
+        await sleep(1);
+        await writeReg(id, 18, [8], false); // 地址18=8（BIT3=1，速度模式）
+        await sleep(1);
+        // 开启扭矩（SRAM）
+        await writeReg(id, 40, [1], false);
+        await sleep(1);
+        state.motorModeServos.add(id);
+        log(`舵机 ${id} 已进入电机模式（地址9=0，地址11=0，地址18=8，扭矩开启）`);
+      } catch (e) {
+        log(`舵机 ${id} 进入电机模式失败: ${e.message}`);
+        throw e;
+      }
+    }
+
+    async function exitMotorMode(id) {
+      if (!state.motorModeServos.has(id)) return;
+      log(`舵机 ${id} 退出电机模式：停转→恢复角度限制...`);
+      try {
+        // 先停转（SRAM）
+        await writeReg(id, 44, wordToBytes(0), false);
+        await sleep(1);
+        // 2字节EPROM寄存器需要分两次单字节写入，每次写入前都要重新解锁
+        // 恢复最小角度限制高字节=0（地址9）- 20的高字节是0
+        await writeReg(id, 48, [0], false); // 解锁，不等待应答
+        await sleep(1);
+        await writeReg(id, 9, [0], false);  // 高字节，不等待应答
+        await sleep(1);
+        // 恢复最小角度限制低字节=20（地址10）
+        await writeReg(id, 48, [0], false); // 重新解锁
+        await sleep(1);
+        await writeReg(id, 10, [20], false); // 低字节，不等待应答
+        await sleep(1);
+        // 恢复最大角度限制高字节=3（地址11）- 1003的高字节是3
+        await writeReg(id, 48, [0], false); // 重新解锁
+        await sleep(1);
+        await writeReg(id, 11, [3], false); // 高字节，不等待应答
+        await sleep(1);
+        // 恢复最大角度限制低字节=235（地址12）- 1003的低字节是235
+        await writeReg(id, 48, [0], false); // 重新解锁
+        await sleep(1);
+        await writeReg(id, 12, [235], false); // 低字节，不等待应答
+        await sleep(1);
+        state.motorModeServos.delete(id);
+        log(`舵机 ${id} 已退出电机模式，恢复位置模式`);
+      } catch (e) {
+        log(`舵机 ${id} 退出电机模式失败: ${e.message}`);
+        throw e;
+      }
+    }
+
+    function decodeStatusByte(v) {
+      const defs = [
+        [0, "电压错误"],
+        [1, "保留"],
+        [2, "温度错误"],
+        [3, "保留"],
+        [4, "保留"],
+        [5, "过载错误"]
+      ];
+      return defs.map(([bit, name]) => ({ bit, name, on: !!(v & (1 << bit)) }));
+    }
+
+    function showStatusBits(v) {
+      const wrap = $("statusBits");
+      wrap.innerHTML = "";
+      for (const item of decodeStatusByte(v)) {
+        const span = document.createElement("span");
+        span.className = "tag";
+        span.style.background = item.on ? "rgba(239,68,68,.22)" : "rgba(34,197,94,.18)";
+        span.style.color = item.on ? "#fecaca" : "#86efac";
+        span.textContent = `BIT${item.bit} ${item.name}: ${item.on ? "异常" : "正常/未置位"}`;
+        wrap.appendChild(span);
+      }
+    }
+
+    async function readTelemetry() {
+      const id = getActiveServoId();
+      // 优先单次读取地址56~66共11字节：位置2+速度2+负载2+电压1+温度1+异步1+状态1+移动1
+      let data = null;
+      try {
+        const d = await readReg(id, 56, 11);
+        if (d && d.length === 11) data = d;
+      } catch (e) { /* 单次读取失败时退回分段读取 */ }
+      if (!data) {
+        const pos = await readReg(id, 56, 2);
+        const spd = await readReg(id, 58, 2);
+        const load = await readReg(id, 60, 2);
+        const misc = await readReg(id, 62, 5);
+        data = [...pos, ...spd, ...load, ...misc];
+      }
+      const posV = bytesToWord(data[0], data[1]);
+      const speedV = bytesToWord(data[2], data[3]);
+      const loadRaw = bytesToWord(data[4], data[5]);
+      const loadV = loadRaw & 0x3FF;                 // 低10位：占空比（单位0.001，1000=100%）
+      const loadDir = (loadRaw & 0x400) ? "-" : "+"; // BIT10 方向位
+      const loadPct = (loadV / 10).toFixed(1);
+      const voltV = data[6] / 10;
+      const tempV = data[7];
+      const asyncFlag = data[8];
+      const statusV = data[9];
+      const movingV = data[10];
+      $("mPos").textContent = posV;
+      $("mSpeed").textContent = speedV;
+      $("mLoad").textContent = `${loadDir}${loadPct}%`;
+      $("mVolt").textContent = voltV.toFixed(1) + "V";
+      $("mTemp").textContent = tempV + "°C";
+      $("mStatus").textContent = `0x${statusV.toString(16).padStart(2, "0").toUpperCase()}`;
+      $("mMoving").textContent = movingV ? "运动中" : "停止";
+      showStatusBits(statusV);
+      log(`ID ${id} 反馈[HEX ${toHex(data)}]：位置=${posV} 速度=${speedV}步/s 负载=${loadDir}${loadPct}%(raw=${loadRaw}) 电压=${voltV.toFixed(1)}V 温度=${tempV}°C 异步=${asyncFlag} 状态=0x${statusV.toString(16).padStart(2, "0").toUpperCase()} 移动=${movingV}`);
+    }
+
+    function renderBitPanels() {
+      for (const addr of [18, 19, 20]) {
+        const box = $(`bits${addr}`);
+        box.innerHTML = "";
+        for (const d of bitDefs[addr]) {
+          const div = document.createElement("label");
+          div.className = "bit";
+          div.innerHTML = `
+            <input type="checkbox" data-addr="${addr}" data-weight="${d.weight}">
+            <strong>BIT${d.bit}</strong> ${d.name}
+            <div class="small">0: ${d.zero}<br>1: ${d.one}<br>值: ${d.weight}</div>
+          `;
+          box.appendChild(div);
+        }
+      }
+    }
+
+    function setBitPanelValue(addr, value) {
+      document.querySelectorAll(`input[data-addr="${addr}"]`).forEach(chk => {
+        chk.checked = !!(value & Number(chk.dataset.weight));
+      });
+      $(`bits${addr}Value`).textContent = `当前值 ${value} / 0x${value.toString(16).padStart(2, "0").toUpperCase()}`;
+    }
+
+    function getBitPanelValue(addr) {
+      let v = 0;
+      document.querySelectorAll(`input[data-addr="${addr}"]`).forEach(chk => {
+        if (chk.checked) v += Number(chk.dataset.weight);
+      });
+      return v;
+    }
+
+    state.currentValues = state.currentValues || {};
+
+    // SCS225 出厂默认参数表（根据Excel内存表）
+    const DEFAULT_PARAMS = [
+      { addr: 5, len: 1, value: 1 },      // ID = 1
+      { addr: 6, len: 1, value: 0 },      // 波特率 = 0 (1000000)
+      { addr: 7, len: 1, value: 0 },      // 返回延时 = 0
+      { addr: 8, len: 1, value: 1 },      // 应答状态级别 = 1
+      { addr: 9, len: 2, value: 20 },      // 最小角度限制 = 20
+      { addr: 11, len: 2, value: 1000 },  // 最大角度限制 = 1000
+      { addr: 13, len: 1, value: 80 },    // 最高温度上限 = 80°C
+      { addr: 14, len: 1, value: 90 },    // 最高输入电压 = 9.0V
+      { addr: 15, len: 1, value: 45 },    // 最低输入电压 = 4.5V
+      { addr: 16, len: 2, value: 1000 },  // 最大扭矩 = 1000 (100%)
+      { addr: 18, len: 1, value: 0 },     // 相位 = 0 (正相，避免舵机摇头)
+      { addr: 19, len: 1, value: 32 },    // 卸载条件 = 32
+      { addr: 20, len: 1, value: 37 },    // LED报警条件 = 37
+      { addr: 21, len: 1, value: 15 },    // P比例系数 = 15
+      { addr: 22, len: 1, value: 15 },    // D微分系数 = 15
+      { addr: 24, len: 2, value: 500 },   // 最小启动力 = 500
+      { addr: 26, len: 1, value: 1 },     // 顺时针不灵敏区 = 1
+      { addr: 27, len: 1, value: 1 },     // 逆时针不灵敏区 = 1
+      { addr: 37, len: 1, value: 100 },   // 保护扭力 = 100%
+      { addr: 38, len: 1, value: 254 },   // 保护时间 = 254 (约10秒)
+      { addr: 39, len: 1, value: 100 }    // 过载扭力 = 100%
+    ];
+
+    function buildDefaultMap() {
+      const map = {};
+      DEFAULT_PARAMS.forEach(p => { map[p.addr] = { value: p.value, len: p.len }; });
+      return map;
+    }
+
+    async function readAllMemValues() {
+      if (!state.connected) return log("请先连接串口");
+      const id = getActiveServoId();
+      const writableMem = memory.filter(r => r.p === "读写");
+      log(`开始读取所有可写寄存器当前值 (ID=${id})...`);
+      
+      // 清空接收缓冲区，避免读到旧数据
+      state.rx = [];
+      
+      for (const r of writableMem) {
+        try {
+          log(`读取地址${r.a}(${r.f})...`);
+          const data = await readReg(id, r.a, r.b);
+          log(`地址${r.a}返回: ${toHex(data)}`);
+          const value = r.b === 2 ? bytesToWord(data[0], data[1]) : data[0];
+          log(`地址${r.a}解析值: ${value}`);
+          state.currentValues[r.a] = value;
+          const numInput = document.querySelector(`[data-number-addr="${r.a}"]`);
+          if (numInput) numInput.value = value;
+          const curSpan = document.querySelector(`[data-current-addr="${r.a}"]`);
+          if (curSpan) curSpan.textContent = value;
+          
+          // 每次读取后延迟1ms
+          await sleep(1);
+        } catch (e) {
+          state.currentValues[r.a] = null;
+          const curSpan = document.querySelector(`[data-current-addr="${r.a}"]`);
+          if (curSpan) curSpan.textContent = "ERR";
+          log(`读取地址${r.a}失败: ${e.message}`);
+        }
+      }
+      log(`所有可写寄存器当前值读取完成`);
+    }
+
+    function renderMemory() {
+      const q = $("memSearch").value.trim().toLowerCase();
+      const rows = memory.filter(r => !q || JSON.stringify(r).toLowerCase().includes(q));
+      const isWritable = r => r.p === "读写";
+      const hasRange = r => isWritable(r) && /^\d+$/.test(String(r.min)) && /^\d+$/.test(String(r.max)) && Number(r.max) > Number(r.min);
+      const defMap = buildDefaultMap();
+
+      const currentValueCell = r => {
+        const cv = state.currentValues[r.a];
+        const display = cv !== undefined && cv !== null ? cv : "--";
+        return `<span data-current-addr="${r.a}" style="font-weight:bold;color:var(--cyan);">${display}</span>`;
+      };
+
+      const defaultCell = r => {
+        const dp = defMap[r.a];
+        if (dp) return `<span style="color:var(--yellow);font-weight:bold;">${dp.value}</span>`;
+        return `<span style="color:var(--text-dim);">--</span>`;
+      };
+
+      const readControl = r => {
+        const cv = state.currentValues[r.a];
+        const val = (cv !== undefined && cv !== null) ? cv : (Number.isFinite(Number(r.d)) ? r.d : "");
+        return `<input type="number" data-number-addr="${r.a}" value="${val}" ${isWritable(r) ? "" : "disabled"} style="width:70px;">`;
+      };
+      const writeControl = r => {
+        if (!isWritable(r)) return "";
+        const cv = state.currentValues[r.a];
+        const raw = (cv !== undefined && cv !== null) ? cv : (Number.isFinite(Number(r.d)) ? r.d : "");
+        return `<input type="number" data-write-addr="${r.a}" value="${raw}" ${isWritable(r) ? "" : "disabled"} style="width:70px;" min="${r.min}" max="${r.max}">
+                <button class="warn" data-write-row="${r.a}" data-len="${r.b}" data-min="${r.min}" data-max="${r.max}" data-region="${r.s}">写</button>`;
+      };
+      $("memTable").innerHTML = `
+        <thead><tr>
+          <th>DEC</th><th>HEX</th><th>功能</th><th>字节</th><th>初始值</th><th>当前值</th><th>操作</th><th>存储区</th><th>权限</th><th>范围/单位</th><th>说明</th>
+        </tr></thead>
+        <tbody>
+          ${rows.map(r => `
+            <tr>
+              <td>${r.a}</td>
+              <td>${r.h}</td>
+              <td>${r.f}</td>
+              <td>${r.b}</td>
+              <td>${r.d}</td>
+              <td>${currentValueCell(r)}</td>
+              <td style="white-space:nowrap;">
+                <button class="secondary" data-read-row="${r.a}" data-len="${r.b}">读</button>
+                ${writeControl(r)}
+              </td>
+              <td><span class="tag ${r.s === "EPROM" ? "eprom" : "sram"}">${r.s}</span></td>
+              <td><span class="tag ${r.p === "读写" ? "rw" : "ro"}">${r.p}</span></td>
+              <td>${r.min}-${r.max} ${r.u}</td>
+              <td>${r.note || ""}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      `;
+    }
+
+    function portLabel(p) {
+      try {
+        const info = p.getInfo();
+        const vid = info.usbVendorId ? info.usbVendorId.toString(16).toUpperCase() : "?";
+        const pid = info.usbProductId ? info.usbProductId.toString(16).toUpperCase() : "?";
+        return `USB VID:${vid} PID:${pid}`;
+      } catch (e) { return "未知端口"; }
+    }
+
+    function updatePortSelect() {
+      const sel = $("portSelect");
+      const oldVal = sel.value;
+      sel.innerHTML = '<option value="">未选择端口</option>';
+      const all = [];
+      (state.availablePorts || []).forEach((p, i) => all.push({ key: `avail_${i}`, port: p, label: portLabel(p) }));
+      if (state.selectedPort && !state.availablePorts.includes(state.selectedPort)) {
+        all.push({ key: "selected", port: state.selectedPort, label: portLabel(state.selectedPort) + " (已选)" });
+      }
+      all.forEach(item => {
+        const opt = document.createElement("option");
+        opt.value = item.key;
+        opt.textContent = item.label;
+        opt._port = item.port;
+        if (item.key === oldVal) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+
+    async function choosePort() {
+      if (!("serial" in navigator)) {
+        alert("当前浏览器不支持 Web Serial。请使用新版 Chrome 或 Edge。");
+        return;
+      }
+      try {
+        const port = await navigator.serial.requestPort();
+        state.selectedPort = port;
+        updatePortSelect();
+        $("portSelect").value = "selected";
+        log(`已选择端口: ${portLabel(port)}`);
+      } catch (e) {
+        log("取消选择端口");
+      }
+    }
+
+    async function refreshPorts() {
+      if (!("serial" in navigator)) {
+        alert("当前浏览器不支持 Web Serial。请使用新版 Chrome 或 Edge。");
+        return;
+      }
+      try {
+        state.availablePorts = await navigator.serial.getPorts();
+        updatePortSelect();
+        log(`刷新端口列表，发现 ${state.availablePorts.length} 个已授权端口`);
+      } catch (e) {
+        log(`刷新端口失败: ${e.message}`, "err");
+      }
+    }
+
+    async function connect() {
+      if (!("serial" in navigator)) {
+        alert("当前浏览器不支持 Web Serial。请使用新版 Chrome 或 Edge。");
+        return;
+      }
+      const sel = $("portSelect");
+      const opt = sel.selectedOptions[0];
+      if (opt && opt._port) {
+        state.port = opt._port;
+      } else if (state.selectedPort) {
+        state.port = state.selectedPort;
+      } else if (state.availablePorts && state.availablePorts.length === 1) {
+        state.port = state.availablePorts[0];
+      } else {
+        state.port = await navigator.serial.requestPort();
+        state.selectedPort = state.port;
+        updatePortSelect();
+        $("portSelect").value = "selected";
+      }
+      await state.port.open({
+        baudRate: Number($("baud").value),
+        dataBits: 8,
+        stopBits: 1,
+        parity: "none",
+        flowControl: "none"
+      });
+      state.writer = state.port.writable.getWriter();
+      state.reader = state.port.readable.getReader();
+      state.rx = [];
+      setConnected(true);
+      log(`串口已连接，波特率 ${$("baud").value}（如需实时反馈请点击"开始监控"）`);
+      readLoop();
+    }
+
+    async function disconnect() {
+      stopMonitor();
+      try { if (state.reader) await state.reader.cancel(); } catch {}
+      try { if (state.reader) state.reader.releaseLock(); } catch {}
+      try { if (state.writer) state.writer.releaseLock(); } catch {}
+      try { if (state.port) await state.port.close(); } catch {}
+      state.port = null;
+      state.reader = null;
+      state.writer = null;
+      state.txQueue = Promise.resolve();
+      state.rxPaused = false;
+      state.motorModeServos.clear();
+      const stopBtn = $("stopCommBtn");
+      if (stopBtn) { stopBtn.textContent = "停止通信"; stopBtn.classList.remove("good"); stopBtn.classList.add("warn"); }
+      setConnected(false);
+      log("串口已断开");
+    }
+
+    function stopMonitor() {
+      if (state.monitorTimer) clearInterval(state.monitorTimer);
+      state.monitorTimer = null;
+      // 注意：不在此处重置 monitorBusy，让进行中的遥测读取自然完成，
+      // 以便电机模式/EPROM 写入前的 while(monitorBusy) 等待真正生效
+      $("monitorBtn").textContent = "开始监控";
+      $("monitorBtn").className = "good";
+    }
+
+    async function monitorReadOnce() {
+      if (state.monitorBusy) return;
+      state.monitorBusy = true;
+      try {
+        await readTelemetry();
+      } catch (e) {
+        log(`自动读取失败：${e.message}`);
+      } finally {
+        state.monitorBusy = false;
+      }
+    }
+
+    function startMonitor(interval, message = "") {
+      stopMonitor();
+      $("monitorInterval").value = interval;
+      state.monitorTimer = setInterval(monitorReadOnce, interval);
+      $("monitorBtn").textContent = "停止监控";
+      $("monitorBtn").className = "danger";
+      log(message || `已开始监控，间隔 ${interval}ms`);
+      monitorReadOnce();
+    }
+
+    function parseByteInput(text) {
+      return text.split(/[\s,，]+/).filter(Boolean).map(x => {
+        const s = x.trim();
+        const v = /^0x/i.test(s) ? parseInt(s, 16) : /^[0-9a-f]{2}$/i.test(s) ? parseInt(s, 16) : parseInt(s, 10);
+        if (!Number.isFinite(v) || v < 0 || v > 255) throw new Error(`非法字节：${x}`);
+        return v;
+      });
+    }
+
+    // ===== 自动写目标位置（防抖）+ 退出电机模式 + 根据模式写速度或时间 =====
+    let autoMoveTimer = null;
+    async function autoMovePosition(pos) {
+      if (!state.connected) return;
+      const ids = getSelectedIds();
+      if (ids.length === 0) return;
+      if (autoMoveTimer) clearTimeout(autoMoveTimer);
+      autoMoveTimer = setTimeout(async () => {
+        const mode = document.querySelector('input[name="speedTimeMode"]:checked').value;
+        await forEachSelectedServo(async (id) => {
+          try {
+            // 先退出电机模式（如果有的话）
+            await exitMotorMode(id);
+            // 先写位置42
+            await writeReg(id, 42, wordToBytes(pos));
+            // 根据模式写入速度或时间
+            if (mode === 'speed') {
+              const speedVal = Number($("goalSpeed").value);
+              await writeReg(id, 46, wordToBytes(speedVal));
+            } else {
+              const timeVal = Number($("goalTime").value);
+              await writeReg(id, 46, wordToBytes(0)); // 时间模式速度必须为0
+              await writeReg(id, 44, wordToBytes(timeVal));
+            }
+          } catch (e) {
+            log(`舵机 ${id} 写位置失败：${e.message}`);
+          }
+        });
+      }, 1);
+    }
+
+    // ===== 位置预设按钮点击 + 退出电机模式 + 根据模式写速度或时间 =====
+    async function goToPosition(pos) {
+      $("goalPos").value = pos;
+      $("goalPosValue").textContent = pos;
+      if (!state.connected) {
+        log("请先连接串口");
+        return;
+      }
+      const mode = document.querySelector('input[name="speedTimeMode"]:checked').value;
+      await forEachSelectedServo(async (id) => {
+        try {
+          // 先退出电机模式（如果有的话）
+          await exitMotorMode(id);
+          // 根据模式写入速度或时间
+          if (mode === 'speed') {
+            const speedVal = Number($("goalSpeed").value);
+            await writeReg(id, 46, wordToBytes(speedVal));
+          } else {
+            const timeVal = Number($("goalTime").value);
+            await writeReg(id, 46, wordToBytes(0)); // 时间模式速度必须为0
+            await writeReg(id, 44, wordToBytes(timeVal));
+          }
+          // 写位置42触发移动
+          await writeReg(id, 42, wordToBytes(pos));
+        } catch (e) {
+          log(`舵机 ${id} 写位置失败：${e.message}`);
+        }
+      });
+    }
+
+    // ===== 切换速度/时间模式 =====
+    function toggleSpeedTimeMode() {
+      const mode = document.querySelector('input[name="speedTimeMode"]:checked').value;
+      log(`切换到${mode === 'speed' ? '速度' : '时间'}模式`);
+      
+      if (!state.connected) return;
+      
+      if (mode === 'time') {
+        // 切换到时间模式：速度设为0，写入当前时间值
+        $("goalSpeed").value = 0;
+        $("goalSpeedValue").textContent = "0";
+        const timeVal = Number($("goalTime").value);
+        forEachSelectedServo(async (id) => {
+          try {
+            await writeReg(id, 46, wordToBytes(0)); // 速度=0
+            await writeReg(id, 44, wordToBytes(timeVal)); // 写入时间
+            log(`舵机 ${id} 已切换到时间模式：速度=0，时间=${timeVal}ms`);
+          } catch (e) {
+            log(`舵机 ${id} 切换时间模式失败：${e.message}`);
+          }
+        });
+      } else {
+        // 切换到速度模式：写入当前速度值
+        const speedVal = Number($("goalSpeed").value);
+        forEachSelectedServo(async (id) => {
+          try {
+            await writeReg(id, 46, wordToBytes(speedVal));
+            log(`舵机 ${id} 已切换到速度模式：速度=${speedVal}步/s`);
+          } catch (e) {
+            log(`舵机 ${id} 切换速度模式失败：${e.message}`);
+          }
+        });
+      }
+    }
+
+    // ===== 速度滑条变化时写入速度寄存器 + 重写目标位置触发 =====
+    let autoSpeedTimer = null;
+    async function autoWriteSpeed(speed) {
+      if (!state.connected) return;
+      const mode = document.querySelector('input[name="speedTimeMode"]:checked').value;
+      if (mode !== 'speed') return; // 只在速度模式下写入
+      if (autoSpeedTimer) clearTimeout(autoSpeedTimer);
+      autoSpeedTimer = setTimeout(async () => {
+        await forEachSelectedServo(async (id) => {
+          try {
+            await writeReg(id, 46, wordToBytes(speed));
+            // 重写目标位置，让新速度立即生效
+            const posVal = Number($("goalPos").value);
+            await writeReg(id, 42, wordToBytes(posVal));
+          } catch (e) {
+            log(`舵机 ${id} 写速度失败：${e.message}`);
+          }
+        });
+      }, 150);
+    }
+
+    // ===== 时间滑条变化时写入时间寄存器 + 重写位置触发 =====
+    let autoTimeTimer = null;
+    async function autoWriteTime(time) {
+      if (!state.connected) return;
+      const mode = document.querySelector('input[name="speedTimeMode"]:checked').value;
+      if (mode !== 'time') return; // 只在时间模式下写入
+      if (autoTimeTimer) clearTimeout(autoTimeTimer);
+      autoTimeTimer = setTimeout(async () => {
+        await forEachSelectedServo(async (id) => {
+          try {
+            await writeReg(id, 46, wordToBytes(0)); // 速度必须为0，时间才生效
+            await writeReg(id, 44, wordToBytes(time));
+            // 重写目标位置，让新时间立即生效
+            const posVal = Number($("goalPos").value);
+            await writeReg(id, 42, wordToBytes(posVal));
+          } catch (e) {
+            log(`舵机 ${id} 写时间失败：${e.message}`);
+          }
+        });
+      }, 150);
+    }
+
+    function bindEvents() {
+      document.querySelectorAll("[data-slider-value]").forEach(input => {
+        const update = () => {
+          const out = $(input.dataset.sliderValue);
+          if (out) out.textContent = input.value;
+        };
+        input.addEventListener("input", update);
+        update();
+      });
+
+      // 目标位置滑条拖动 → 自动写舵机位置
+      $("goalPos").addEventListener("input", function() {
+        const pos = clamp(this.value, 0, 1023);
+        $("goalPosValue").textContent = pos;
+        autoMovePosition(pos);
+      });
+
+      // 运行速度滑条 → 写入速度寄存器
+      $("goalSpeed").addEventListener("input", function() {
+        $("goalSpeedValue").textContent = this.value;
+        const speed = clamp(this.value, 0, 1000);
+        autoWriteSpeed(speed);
+      });
+
+      // 运行时间滑条 → 写入时间寄存器
+      $("goalTime").addEventListener("input", function() {
+        $("goalTimeValue").textContent = this.value;
+        const time = clamp(this.value, 0, 9999);
+        autoWriteTime(time);
+      });
+
+
+
+      // 位置预设按钮
+      document.querySelectorAll(".pos-preset").forEach(btn => {
+        btn.addEventListener("click", () => {
+          goToPosition(Number(btn.dataset.pos));
+        });
+      });
+
+      // 连接方式切换
+      $("connMode").onchange = function() {
+        state.connMode = this.value;
+        $("connModeDesc").textContent = CONN_MODE_DESC[this.value];
+        log(`连接方式已切换为：${this.options[this.selectedIndex].text}`);
+      };
+      // 初始化连接方式描述
+      $("connModeDesc").textContent = CONN_MODE_DESC[state.connMode];
+
+      $("connectBtn").onclick = () => connect().catch(e => log(`连接失败：${e.message}`));
+      $("disconnectBtn").onclick = () => disconnect();
+      $("choosePortBtn").onclick = () => choosePort();
+      $("refreshPortBtn").onclick = () => refreshPorts();
+      $("clearLogBtn").onclick = () => { $("log").textContent = ""; state.lastLog = []; };
+      $("stopCommBtn").onclick = () => {
+        if (!state.connected) { log("串口未连接"); return; }
+        state.rxPaused = !state.rxPaused;
+        const btn = $("stopCommBtn");
+        if (state.rxPaused) {
+          btn.textContent = "恢复通信";
+          btn.classList.remove("warn");
+          btn.classList.add("good");
+          log("已停止接收数据（串口保持连接）");
+        } else {
+          btn.textContent = "停止通信";
+          btn.classList.remove("good");
+          btn.classList.add("warn");
+          log("已恢复接收数据");
+        }
+      };
+      $("exportLogBtn").onclick = () => {
+        const blob = new Blob([state.lastLog.join("\n")], {type:"text/plain;charset=utf-8"});
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = `scs225_log_${Date.now()}.txt`;
+        a.click();
+        URL.revokeObjectURL(a.href);
+      };
+      $("scanBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        state.scanRunning = true;
+        $("scanBtn").disabled = true;
+        $("stopScanBtn").disabled = false;
+        $("scanBtn").textContent = "扫描中...";
+        const found = [];
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        const startId = clamp($("scanStartId").value, 0, 254);
+        const endId = clamp($("scanEndId").value, 0, 254);
+        if (startId > endId) {
+          log("扫描起始 ID 不能大于结束 ID");
+          $("scanBtn").disabled = false;
+          $("stopScanBtn").disabled = true;
+          $("scanBtn").textContent = "扫描 ID";
+          return;
+        }
+        $("scanResult").textContent = "扫描中...";
+        $("scanResult").style.color = "var(--orange)";
+        stopMonitor();
+        await sleep(1);
+        state.rx = [];
+        log(`开始扫描 ID ${startId}-${endId}（监控已暂停）`);
+        for (let id = startId; id <= endId; id++) {
+          if (!state.connected || !state.scanRunning) break;
+          const packet = buildPacket(id, INST.PING, []);
+          if ($("hexLog").checked) log(`TX ${toHex(packet)}`);
+          await state.writer.write(packet);
+          const timeout = clamp($("timeoutMs").value, 200, 3000);  // 增加最小超时时间到200ms
+          const end = performance.now() + timeout;
+          let responded = false;
+          while (performance.now() < end) {
+            const frame = extractFrame(id, packet);
+            if (frame) {
+              responded = true;
+              found.push(id);
+              log(`发现舵机 ID=${id}，响应帧：${toHex(frame)}`);
+              $("scanResult").textContent = `发现舵机: ${found.join(", ")}`;
+              $("scanResult").style.color = "var(--green)";
+              break;
+            }
+            await sleep(1);
+          }
+          if (!responded && $("hexLog").checked) {
+            log(`ID=${id} 无响应`);
+          }
+          if (!responded) {
+            await sleep(1);
+          }
+        }
+        if (found.length) {
+          log(`扫描完成，发现舵机 ID：${found.join(", ")}`);
+          $("scanResult").textContent = `发现舵机: ${found.join(", ")}`;
+          $("scanResult").style.color = "var(--green)";
+        } else {
+          log("扫描完成，未发现任何舵机响应。请检查：波特率、供电、共地、TX/RX 接线");
+          $("scanResult").textContent = "未发现舵机";
+          $("scanResult").style.color = "var(--red)";
+        }
+        state.rx = [];
+        // 扫描完成后，自动选中扫描到的第一个ID（仅一次，不影响之后手动切换）
+        if (found.length > 0) {
+          const firstId = found[0];
+          if (firstId >= 0 && firstId <= 20) {
+            // 清除其他数字ID，单选第一个
+            for (const v of Array.from(state.selectedServos)) {
+              if (typeof v === "number") state.selectedServos.delete(v);
+            }
+            state.selectedServos.add(firstId);
+            renderServoSelectBtns();
+            updateSelectedServoInfo();
+            // 同步更新实时反馈界面的舵机ID显示
+            const feedbackInfo = $("feedbackServoInfo");
+            if (feedbackInfo) {
+              feedbackInfo.textContent = `当前舵机 ID：${firstId}`;
+              feedbackInfo.style.color = "#86efac";
+            }
+            log(`扫描完成，已自动选中第一个舵机 ID=${firstId}`);
+          } else {
+            log(`扫描完成，首个舵机 ID=${firstId} 超出常用动作面板范围(0-20)，未自动选中`);
+          }
+        }
+        $("scanBtn").disabled = false;
+        $("stopScanBtn").disabled = true;
+        $("scanBtn").textContent = "扫描 ID";
+        state.scanRunning = false;
+      };
+
+      // 停止扫描
+      $("stopScanBtn").onclick = () => {
+        state.scanRunning = false;
+        log("用户停止扫描");
+      };
+
+      // 修改舵机ID（串口连接界面）
+      $("changeIdBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        const oldId = clamp($("changeIdOld").value, 0, 253);
+        const newId = clamp($("changeIdNew").value, 0, 253);
+        if (oldId === newId) return log("新ID与旧ID相同，无需修改");
+
+        // 暂停监控避免干扰
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+        while (state.monitorBusy) await sleep(10);
+
+        try {
+          log(`========== 修改舵机ID ==========`);
+          log(`当前ID: ${oldId}，目标ID: ${newId}`);
+
+          // 写入锁标志（解锁）
+          log(`写入锁标志(地址48)=0（解锁）...`);
+          await writeReg(oldId, 48, [0]);
+          log(`锁标志写入完成，等待1ms...`);
+          await sleep(1);
+
+          // 验证锁标志是否真的写入成功
+          log(`验证锁标志状态...`);
+          const lockCheck = await readReg(oldId, 48, 1);
+          log(`锁标志读回值: ${lockCheck[0]} (期望: 0)`);
+          if (lockCheck[0] !== 0) {
+            log(`✗ 锁标志写入失败！无法继续写入ID`);
+            return;
+          }
+
+          // 清空接收缓冲区
+          state.rx = [];
+
+          // 写入新ID（不等待应答，因为ID改变后舵机会用新ID应答）
+          log(`写入新ID=${newId}到地址5（不等待应答）...`);
+          await writeReg(oldId, 5, [newId], false);
+          log(`ID写入命令已发送，等待800ms让舵机处理...`);
+          await sleep(800);
+
+          // 用新ID读取确认
+          log(`用新ID=${newId}读取验证...`);
+          let success = false;
+          for (let i = 1; i <= 3; i++) {
+            try {
+              const readBack = await readReg(newId, 5, 1);
+              log(`  第${i}次读取: ID=${readBack[0]}（期望=${newId}）`);
+              if (readBack[0] === newId) {
+                success = true;
+                break;
+              }
+            } catch (e) {
+              log(`  第${i}次读取失败: ${e.message}`);
+            }
+            await sleep(1);
+          }
+
+          if (success) {
+            log(`✓ 成功！ID已从 ${oldId} 改为 ${newId}`);
+            // 更新常用动作测试界面的舵机选择
+            for (const v of Array.from(state.selectedServos)) {
+              if (typeof v === "number") state.selectedServos.delete(v);
+            }
+            state.selectedServos.add(newId);
+            renderServoSelectBtns();
+            updateSelectedServoInfo();
+          } else {
+            log(`✗ 写入ID失败！新ID无响应`);
+            log(`  可能原因：1.锁标志未解锁 2.需要断电重启`);
+          }
+        } catch (e) {
+          log(`修改ID异常：${e.message}`);
+        }
+      };
+
+      // 舵机抢救功能（串口连接界面）
+      let rescueTimer = null;
+      const RESCUE_REGS = {
+        id: { addr: 5, value: 0, name: "ID=0" },
+        baud: { addr: 6, value: 0, name: "波特率=1000000" },
+        all: { isAll: true, name: "重写全部寄存器为初始值" }
+      };
+
+      $("rescueBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        if (state.rescueRunning) return log("抢救已在运行中");
+
+        // 获取选中的寄存器
+        const selectedReg = document.querySelector('input[name="rescueReg"]:checked').value;
+        const regInfo = RESCUE_REGS[selectedReg];
+        const interval = clamp($("rescueInterval").value, 1, 10);
+
+        state.rescueRunning = true;
+        $("rescueBtn").disabled = true;
+        $("stopRescueBtn").disabled = false;
+        $("rescueStatus").textContent = "抢救中...";
+        $("rescueStatus").style.color = "var(--green)";
+
+        log(`========== 开始舵机抢救 ==========`);
+        log(`寄存器: ${regInfo.name} (地址${regInfo.addr}, 值${regInfo.value})`);
+        log(`写入间隔: ${interval}ms`);
+        log(`请给舵机上电，工具将持续尝试写入...`);
+
+        // 停止监控避免干扰
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+
+        let attemptCount = 0;
+
+        const rescueLoop = async () => {
+          if (!state.rescueRunning || !state.connected) {
+            log(`抢救已停止，共尝试 ${attemptCount} 次`);
+            return;
+          }
+
+          attemptCount++;
+          try {
+            if (regInfo.isAll) {
+              // 重写全部：广播写入所有默认参数
+              // 先解锁（写48=0，关闭写入锁，允许写入EPROM）
+              const unlockPacket = buildPacket(254, INST.WRITE, [48, 0]);
+              await state.writer.write(unlockPacket);
+              // 显示进度条
+              $("rescueProgressRow").style.display = "block";
+              const total = DEFAULT_PARAMS.length;
+              // 写入所有默认参数
+              for (let i = 0; i < total; i++) {
+                const param = DEFAULT_PARAMS[i];
+                // SCS协议EPROM区2字节寄存器必须分两次单字节写入
+                if (param.len === 2) {
+                  const hiByte = (param.value >> 8) & 0xFF;
+                  const loByte = param.value & 0xFF;
+                  // 先写高字节到addr
+                  const writePacketHi = buildPacket(254, INST.WRITE, [param.addr, hiByte]);
+                  await state.writer.write(writePacketHi);
+                  await sleep(1);
+                  // 再写低字节到addr+1
+                  const writePacketLo = buildPacket(254, INST.WRITE, [param.addr + 1, loByte]);
+                  await state.writer.write(writePacketLo);
+                } else {
+                  const writePacket = buildPacket(254, INST.WRITE, [param.addr, param.value]);
+                  await state.writer.write(writePacket);
+                }
+                // 更新进度条
+                const pct = ((i + 1) / total * 100).toFixed(0);
+                $("rescueProgressBar").style.width = pct + "%";
+                $("rescueProgressText").textContent = `${i + 1}/${total} (地址${param.addr})`;
+                await sleep(1);  // 等待EEPROM写入完成（1ms）
+              }
+              // 最后保持解锁状态（写48=0，参数掉电保存）
+              const lockPacket = buildPacket(254, INST.WRITE, [48, 0]);
+              await state.writer.write(lockPacket);
+              $("rescueProgressBar").style.width = "100%";
+              $("rescueProgressBar").style.background = "var(--green)";
+              $("rescueProgressText").textContent = `${total}/${total} 完成!`;
+            } else {
+              // 寄存器写入：先解锁再写入
+              const unlockPacket = buildPacket(254, INST.WRITE, [48, 0]);
+              await state.writer.write(unlockPacket);
+              const writePacket = buildPacket(254, INST.WRITE, [regInfo.addr, regInfo.value]);
+              await state.writer.write(writePacket);
+            }
+
+            // 更新状态显示
+            if (attemptCount % 50 === 0) {
+              $("rescueStatus").textContent = `已尝试 ${attemptCount} 次...`;
+            }
+
+            // 按设定间隔循环
+            setTimeout(rescueLoop, interval);
+          } catch (e) {
+            log(`抢救异常：${e.message}`);
+            state.rescueRunning = false;
+            $("rescueBtn").disabled = false;
+            $("stopRescueBtn").disabled = true;
+            $("rescueStatus").textContent = "抢救失败";
+            $("rescueStatus").style.color = "var(--red)";
+          }
+        };
+
+        rescueLoop();
+      };
+
+      $("stopRescueBtn").onclick = () => {
+        if (!state.rescueRunning) return;
+        state.rescueRunning = false;
+        $("rescueBtn").disabled = false;
+        $("stopRescueBtn").disabled = true;
+        $("rescueStatus").textContent = "已手动停止";
+        $("rescueStatus").style.color = "var(--orange)";
+        log("抢救已手动停止");
+      };
+
+      // 深度扫描功能
+      let deepScanRunning = false;
+      $("deepScanBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        if (deepScanRunning) return log("深度扫描已在运行中");
+
+        deepScanRunning = true;
+        $("deepScanBtn").disabled = true;
+        $("stopDeepScanBtn").disabled = false;
+        $("deepScanStatus").textContent = "扫描中...";
+        $("deepScanStatus").style.color = "var(--green)";
+
+        log(`========== 开始深度扫描 ==========`);
+        log(`扫描范围：8个波特率 × 254个ID = 2032个组合`);
+        log(`扫描间隔：1ms`);
+
+        const baudRates = [1000000, 500000, 250000, 128000, 115200, 76800, 57600, 38400];
+        const foundServos = [];
+
+        for (const baud of baudRates) {
+          if (!deepScanRunning) {
+            log(`深度扫描已停止`);
+            break;
+          }
+
+          log(`\n--- 切换波特率到 ${baud} ---`);
+
+          // 断开当前连接
+          try {
+            if (state.reader) await state.reader.cancel();
+            if (state.reader) state.reader.releaseLock();
+            if (state.writer) state.writer.releaseLock();
+            if (state.port) await state.port.close();
+          } catch (e) {
+            // 忽略断开错误
+          }
+
+          // 重新连接，使用新波特率
+          try {
+            await state.port.open({
+              baudRate: baud,
+              dataBits: 8,
+              stopBits: 1,
+              parity: "none",
+              flowControl: "none"
+            });
+            state.writer = state.port.writable.getWriter();
+            state.reader = state.port.readable.getReader();
+            state.rx = [];
+            readLoop();
+          } catch (e) {
+            log(`切换波特率失败：${e.message}`);
+            continue;
+          }
+
+          // 扫描所有ID
+          for (let id = 0; id <= 253; id++) {
+            if (!deepScanRunning) break;
+
+            try {
+              // 发送PING指令，超时时间设为10ms
+              const result = await send(id, INST.PING, [], true);
+              if (result && result.frame) {
+                log(`✓ 发现舵机！波特率=${baud}, ID=${id}`);
+                foundServos.push({ baud, id });
+                // 找到后短暂延迟，避免总线冲突
+                await sleep(1);
+              }
+            } catch (e) {
+              // 超时或错误，继续扫描下一个ID
+            }
+
+            // 1ms间隔
+            await sleep(1);
+          }
+        }
+
+        // 恢复原始波特率
+        const originalBaud = Number($("baud").value);
+        try {
+          if (state.reader) await state.reader.cancel();
+          if (state.reader) state.reader.releaseLock();
+          if (state.writer) state.writer.releaseLock();
+          if (state.port) await state.port.close();
+
+          await state.port.open({
+            baudRate: originalBaud,
+            dataBits: 8,
+            stopBits: 1,
+            parity: "none",
+            flowControl: "none"
+          });
+          state.writer = state.port.writable.getWriter();
+          state.reader = state.port.readable.getReader();
+          state.rx = [];
+          readLoop();
+        } catch (e) {
+          log(`恢复波特率失败：${e.message}`);
+        }
+
+        deepScanRunning = false;
+        $("deepScanBtn").disabled = false;
+        $("stopDeepScanBtn").disabled = true;
+
+        if (foundServos.length === 0) {
+          $("deepScanStatus").textContent = "未发现舵机";
+          $("deepScanStatus").style.color = "var(--red)";
+          log(`\n深度扫描完成，未发现任何舵机`);
+        } else {
+          $("deepScanStatus").textContent = `发现 ${foundServos.length} 个舵机`;
+          $("deepScanStatus").style.color = "var(--green)";
+          log(`\n========== 深度扫描完成 ==========`);
+          log(`发现 ${foundServos.length} 个舵机：`);
+          foundServos.forEach((servo, i) => {
+            log(`  ${i + 1}. 波特率=${servo.baud}, ID=${servo.id}`);
+          });
+          log(`\n建议：切换到对应波特率，使用抢救功能将舵机ID设为1，波特率设为115200`);
+        }
+      };
+
+      $("stopDeepScanBtn").onclick = () => {
+        if (!deepScanRunning) return;
+        deepScanRunning = false;
+        $("deepScanBtn").disabled = false;
+        $("stopDeepScanBtn").disabled = true;
+        $("deepScanStatus").textContent = "已手动停止";
+        $("deepScanStatus").style.color = "var(--orange)";
+        log("深度扫描已手动停止");
+      };
+
+      // 修改波特率（串口连接界面）
+      $("changeBaudBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        const servoId = clamp($("changeBaudId").value, 0, 253);
+        const baudIndex = clamp($("changeBaudRate").value, 0, 7);
+        const baudRates = [1000000, 500000, 250000, 128000, 115200, 76800, 57600, 38400];
+        const currentBaud = parseInt($("baud").value);
+        const newBaud = baudRates[baudIndex];
+
+        if (currentBaud === newBaud) {
+          log(`警告：当前串口波特率(${currentBaud})与目标波特率(${newBaud})相同，修改后需要重新连接`);
+        }
+
+        // 暂停监控避免干扰
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+        while (state.monitorBusy) await sleep(10);
+
+        try {
+          log(`========== 修改波特率 ==========`);
+          log(`舵机ID: ${servoId}，当前波特率: ${currentBaud}，目标波特率: ${newBaud}（索引${baudIndex}）`);
+
+          // 写入锁标志（解锁）
+          log(`写入锁标志(地址48)=0（解锁）...`);
+          await writeReg(servoId, 48, [0]);
+          log(`锁标志写入完成，等待1ms...`);
+          await sleep(1);
+
+          // 验证锁标志是否真的写入成功
+          log(`验证锁标志状态...`);
+          const lockCheck = await readReg(servoId, 48, 1);
+          log(`锁标志读回值: ${lockCheck[0]} (期望: 0)`);
+          if (lockCheck[0] !== 0) {
+            log(`✗ 锁标志写入失败！无法继续写入波特率`);
+            return;
+          }
+
+          // 清空接收缓冲区
+          state.rx = [];
+
+          // 写入波特率索引到地址6（不等待应答，因为波特率改变后舵机会立即改变通信参数）
+          log(`写入波特率索引=${baudIndex}到地址6（不等待应答）...`);
+          await writeReg(servoId, 6, [baudIndex], false);
+          log(`波特率写入命令已发送，等待800ms让舵机处理...`);
+          await sleep(800);
+
+          // 尝试用新波特率读取验证（需要临时改变串口波特率）
+          log(`✓ 波特率修改命令已发送！`);
+          log(`⚠ 重要提示：`);
+          log(`  1. 舵机波特率已改为 ${newBaud}`);
+          log(`  2. 请断开当前连接`);
+          log(`  3. 在串口连接界面选择波特率 ${newBaud}`);
+          log(`  4. 重新连接后即可通信`);
+          log(`  5. 如需改回 ${currentBaud}，请用新波特率连接后修改`);
+
+        } catch (e) {
+          log(`修改波特率异常：${e.message}`);
+        }
+      };
+
+      // 恢复出厂参数（RECOVERY 指令 0x06，见协议手册1.3.7）
+      $("recoveryBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        const id = clamp($("recoveryId").value, 0, 253);
+        if (!confirm(`确定将舵机 ID=${id} 的内存表参数恢复出厂值？\n恢复后 ID 可能变为 1、波特率可能变为 1000000，需要断电重启舵机并重新扫描连接。`)) return;
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+        while (state.monitorBusy) await sleep(10);
+        try {
+          log(`========== 恢复出厂参数 ==========`);
+          // 0x06指令不等待应答（应答级别=0时不应答）
+          await send(id, INST.PARAM_RESTORE, [], false);
+          log(`已发送 RECOVERY(0x06) 指令到 ID=${id}（不等待应答）`);
+          // 等待舵机处理
+          await sleep(500);
+          // 用PING验证舵机是否还在
+          try {
+            const pingRes = await send(id, INST.PING, []);
+            log(`✓ PING验证成功：ID=${id} 仍在线，应答状态=${pingRes.error}`);
+          } catch (e2) {
+            log(`⚠ PING验证：ID=${id} 无应答（可能已恢复出厂ID=1，或需断电重启）`);
+          }
+          log(`提示：请断电重启舵机；出厂 ID=0、波特率=1000000(索引0)，请重新扫描`);
+          // 自动更新ID选择为0（恢复出厂后的默认ID）
+          if (id !== 0) {
+            log(`⚠ 恢复出厂后舵机ID已重置为0，请重新选择ID=0`);
+            // 清空当前选择
+            state.selectedServos.clear();
+            state.selectedServos.add(0);
+            renderServoSelectBtns();
+            updateSelectedServoInfo();
+            log(`✓ 已自动切换到 ID=0`);
+          }
+        } catch (e) {
+          log(`恢复出厂参数失败：${e.message}`);
+        }
+      };
+
+      // ===== 官方上位机兼容性诊断与修复 =====
+      // 保存最近一次诊断结果，供一键修复使用
+      let lastCompatDiagnosis = null;
+
+      async function runCompatDiagnose() {
+        if (!state.connected) { log("请先连接串口", "err"); return null; }
+        const id = clamp($("compatId").value, 0, 253);
+        const statusEl = $("compatStatus");
+        const reportEl = $("compatReport");
+        const fixBtn = $("compatFixBtn");
+        statusEl.textContent = "诊断中...";
+        statusEl.style.color = "var(--orange)";
+        reportEl.textContent = "";
+        fixBtn.disabled = true;
+
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+        while (state.monitorBusy) await sleep(10);
+
+        const issues = [];   // {level:'error'|'warn'|'ok', code, title, detail, fix?: {addr, values, label}}
+        const infos = [];    // 纯信息项
+        const lines = [];
+
+        const pushLine = (icon, title, detail, extra = "") => {
+          lines.push(`${icon} ${title}${extra ? "  " + extra : ""}\n   ${detail}`);
+        };
+
+        try {
+          // 1. PING 确认舵机响应
+          let pingOK = false;
+          try {
+            state.rx = [];
+            const r = await send(id, INST.PING, []);
+            pingOK = true;
+            infos.push({ title: "PING", detail: `ID=${id} 响应状态=${r.error}` });
+            pushLine("✅", "PING", `ID=${id} 响应正常 (error=${r.error})`);
+          } catch (e) {
+            issues.push({ level: "error", code: "NO_PING", title: "PING失败", detail: `无法PING通ID=${id}。请确认ID、供电、波特率、回波过滤是否勾选。` });
+            pushLine("❌", "PING", `ID=${id} 无响应：${e.message}`);
+          }
+
+          if (pingOK) {
+            // 2. 读取型号识别寄存器 0-4（5字节）：fwMajor / fwMinor / END / servoMajor / servoMinor
+            let fwMajor = 0, fwMinor = 0, endFlag = 0, svMajor = 0, svMinor = 0;
+            let r04 = null;
+            try {
+              state.rx = [];
+              r04 = await readReg(id, 0, 5);
+              fwMajor = r04[0]; fwMinor = r04[1]; endFlag = r04[2]; svMajor = r04[3]; svMinor = r04[4];
+            } catch (e) {
+              issues.push({ level: "error", code: "R04_FAIL", title: "读取型号识别(0-4)失败", detail: String(e.message) });
+              pushLine("❌", "型号识别(0-4)", `读取失败：${e.message}`);
+            }
+            if (r04) {
+              const allZero = (fwMajor === 0 && fwMinor === 0 && svMajor === 0 && svMinor === 0);
+              if (allZero) {
+                issues.push({
+                  level: "error", code: "MODEL_ZERO",
+                  title: "型号识别全为0 → 官方上位机显示 Unknown",
+                  detail: `地址0-4全部返回0。官方上位机将型号识别为Unknown，之后不会发起位置/电压读取。\n建议：先使用「抢救操作-重写全部」或「恢复出厂(RECOVERY)+断电重启」，或先把舵机连接到官方FD1985上位机的调试板使用在线加载参数。`,
+                  fix: null
+                });
+                pushLine("❌", "型号识别(0-4)", `fw=V${fwMajor}.${fwMinor} sv=V${svMajor}.${svMinor} END=${endFlag}  → 全为0，官方显示Unknown！`);
+              } else {
+                infos.push({ title: "型号识别", detail: `fw=V${fwMajor}.${fwMinor} sv=V${svMajor}.${svMinor} END=${endFlag}` });
+                pushLine("✅", "型号识别(0-4)", `固件V${fwMajor}.${fwMinor}  舵机V${svMajor}.${svMinor}  END=${endFlag}`);
+              }
+
+              // 3. END标志单独检查
+              if (endFlag !== 1 && endFlag !== 3) {
+                issues.push({
+                  level: "error", code: "END_BAD",
+                  title: `END字节序标志=${endFlag}（期望1或3）`,
+                  detail: `SCS系列官方协议使用大端序：END=1（标准大端）或 END=3（SCS大端POT电位器版）。\nEND=0或其他值会导致官方上位机解析2字节寄存器（位置/速度/负载/电压/角度限制等）时字节顺序错误，读到的值全是乱码或超大值，从而认为"无数据"。`,
+                  fix: { addr: 2, values: [1], label: "写入地址2=1（大端序），需断电重启" }
+                });
+                pushLine("❌", "END字节序(地址2)", `当前=${endFlag}，期望1或3。官方上位机将无法正确解析多字节数据！`);
+              } else {
+                infos.push({ title: "END字节序", detail: `END=${endFlag}（${endFlag === 1 ? "大端" : "SCS大端POT版"}）` });
+                pushLine("✅", "END字节序(地址2)", `END=${endFlag}（${endFlag === 1 ? "标准大端" : "SCS大端POT电位器版"}）OK`);
+              }
+            }
+
+            // 4. 波特率索引(地址6)
+            try {
+              state.rx = [];
+              const r6 = await readReg(id, 6, 1);
+              const baudIdx = r6[0];
+              if (baudIdx < 0 || baudIdx > 7) {
+                issues.push({
+                  level: "warn", code: "BAUD_IDX_BAD",
+                  title: `波特率索引=${baudIdx}（超出0-7）`,
+                  detail: `BAUD_MAP=[1000000,500000,250000,128000,115200,76800,57600,38400]。异常值可能导致官方上位机在切换波特率读取时失败。当前HTML工具仍用浏览器打开时选择的波特率通信所以正常。`,
+                  fix: { addr: 6, values: [0], label: "写入地址6=0（波特率=1000000），需断电重启" }
+                });
+                pushLine("⚠️", "波特率索引(地址6)", `当前=${baudIdx}，超出0-7范围！`);
+              } else {
+                infos.push({ title: "波特率索引", detail: `${baudIdx} → ${BAUD_MAP[baudIdx]} bps` });
+                pushLine("✅", "波特率索引(地址6)", `${baudIdx} → ${BAUD_MAP[baudIdx]} bps`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "R6_FAIL", title: "读取波特率索引(6)失败", detail: String(e.message) });
+              pushLine("⚠️", "波特率索引(地址6)", `读取失败：${e.message}`);
+            }
+
+            // 5. 响应级别/响应等级 (地址8)
+            try {
+              state.rx = [];
+              const r8 = await readReg(id, 8, 1);
+              const respLevel = r8[0];
+              if (respLevel !== 1) {
+                issues.push({
+                  level: "error", code: "RESP_LEVEL_BAD",
+                  title: `响应级别(地址8)=${respLevel}（期望=1）`,
+                  detail: `地址8 控制舵机是否对READ/WRITE指令返回完整应答：\n  · 1 = 对PING/READ/WRITE均返回应答（官方上位机默认要求）\n  · 0 = 仅对PING返回应答，对READ/WRITE不返回或返回异常\n这是「官方上位机能扫到ID但读不到其他数据」的最常见根因！`,
+                  fix: { addr: 8, values: [1], label: "写入地址8=1（始终返回应答），生效无需重启" }
+                });
+                pushLine("❌", "响应级别(地址8)", `当前=${respLevel}，期望=1。官方上位机READ指令等不到应答！`);
+              } else {
+                infos.push({ title: "响应级别", detail: "=1（对PING/READ/WRITE均返回应答）" });
+                pushLine("✅", "响应级别(地址8)", "=1 OK，官方上位机将收到完整应答");
+              }
+            } catch (e) {
+              issues.push({ level: "error", code: "R8_FAIL", title: "读取响应级别(8)失败", detail: String(e.message) });
+              pushLine("❌", "响应级别(地址8)", `读取失败：${e.message}`);
+            }
+
+            // 6. 角度范围 9-10(min), 11-12(max)
+            let minAngle = null, maxAngle = null;
+            try {
+              state.rx = [];
+              const r9 = await readReg(id, 9, 2);
+              minAngle = bytesToWord(r9[0], r9[1]);
+              state.rx = [];
+              const r11 = await readReg(id, 11, 2);
+              maxAngle = bytesToWord(r11[0], r11[1]);
+              const rangeOK = (minAngle >= 0 && minAngle <= 1023 && maxAngle >= 0 && maxAngle <= 1023 && minAngle < maxAngle);
+              if (!rangeOK) {
+                issues.push({
+                  level: "warn", code: "ANGLE_RANGE_BAD",
+                  title: `角度范围异常：min=${minAngle} max=${maxAngle}`,
+                  detail: `期望：0 ≤ minAngle < maxAngle ≤ 1023，出厂默认 20~1003。\n范围异常会导致官方上位机在位置控制/回读时内部校验失败，UI显示"无数据"或停止刷新。`,
+                  fix: { addr: 9, values: [0, 20, 3, 0xEB], label: "写地址9=20（0x0014）、地址11=1003（0x03EB），需断电重启" }
+                });
+                pushLine("⚠️", "角度范围(9-12)", `min=${minAngle} max=${maxAngle}，范围异常！`);
+              } else {
+                infos.push({ title: "角度范围", detail: `${minAngle} ~ ${maxAngle}` });
+                pushLine("✅", "角度范围(9-12)", `${minAngle} ~ ${maxAngle}`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "RANGE_FAIL", title: "读取角度范围(9-12)失败", detail: String(e.message) });
+              pushLine("⚠️", "角度范围(9-12)", `读取失败：${e.message}`);
+            }
+
+            // 7. 位置/电压/温度 基本读验证
+            try {
+              state.rx = [];
+              const r56 = await readReg(id, 56, 2);
+              const pos = bytesToWord(r56[0], r56[1]);
+              const posOK = (pos >= 0 && pos <= 1023);
+              if (!posOK) {
+                issues.push({
+                  level: "warn", code: "POS_OUTRANGE",
+                  title: `位置寄存器(56)=${pos}超出0-1023`,
+                  detail: `可能是END字节序错误或舵机位置异常。若END错误导致乱码，官方上位机会将这个超范围值解析成异常大的数字从而不显示。`
+                });
+                pushLine("⚠️", "位置(56)", `读取=${pos}，超出0-1023范围！`);
+              } else {
+                infos.push({ title: "位置", detail: `${pos} 步` });
+                pushLine("✅", "位置(56)", `= ${pos} 步，范围OK`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "POS_FAIL", title: "读取位置(56)失败", detail: String(e.message) });
+              pushLine("⚠️", "位置(56)", `读取失败：${e.message}`);
+            }
+
+            try {
+              state.rx = [];
+              const r62 = await readReg(id, 62, 1);
+              const volt = r62[0]; // 0.1V
+              const voltOK = (volt >= 40 && volt <= 95); // 4.0V ~ 9.5V
+              if (!voltOK) {
+                issues.push({
+                  level: "warn", code: "VOLT_BAD",
+                  title: `电压(62)=${volt}(${volt/10}V) 不在4.0-9.5V区间`,
+                  detail: `电压超范围可能是舵机未上电、寄存器读到脏数据、或END错误。官方上位机可能因安全校验丢弃此包。`
+                });
+                pushLine("⚠️", "电压(62)", `=${volt/10}V，不在4.0-9.5V区间`);
+              } else {
+                infos.push({ title: "电压", detail: `${volt/10}V` });
+                pushLine("✅", "电压(62)", `= ${volt/10}V`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "VOLT_FAIL", title: "读取电压(62)失败", detail: String(e.message) });
+              pushLine("⚠️", "电压(62)", `读取失败：${e.message}`);
+            }
+
+            // 8. 校准区寄存器：地址26(死区)、27(Punch系数)、28-29(中位校准偏移/Offset)、
+            //    30(最小PWM)、31(最大PWM)、32(LED/告警)、33(转矩使能策略)
+            // —— 用户按了官方『中位校准 / 在线加载 / 恢复参数』按钮后最容易被写坏的区域
+            let offset = null;
+            try {
+              state.rx = [];
+              const r26 = await readReg(id, 26, 1);
+              const dead = r26[0];
+              if (dead > 100) {
+                issues.push({
+                  level: "warn", code: "DEAD_BAD",
+                  title: `死区(地址26)=${dead} 偏大（默认0-10）`,
+                  detail: `死区过大导致官方上位机位置响应迟钝或在小范围不刷新。出厂通常=0或3。`,
+                  fix: { addr: 26, values: [0], label: "写地址26=0（死区清零），生效无需重启" }
+                });
+                pushLine("⚠️", "死区(地址26)", `=${dead} 偏大，默认应=0~10`);
+              } else {
+                infos.push({ title: "死区", detail: `${dead}` });
+                pushLine("✅", "死区(地址26)", `=${dead}`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "R26_FAIL", title: "读取死区(26)失败", detail: String(e.message) });
+              pushLine("⚠️", "死区(地址26)", `读取失败：${e.message}`);
+            }
+
+            try {
+              state.rx = [];
+              const r27 = await readReg(id, 27, 1);
+              const punch = r27[0];
+              // punch 典型出厂 32
+              if (punch === 0 || punch > 200) {
+                issues.push({
+                  level: "warn", code: "PUNCH_BAD",
+                  title: `Punch系数(地址27)=${punch}（建议10-100，默认32）`,
+                  detail: `Punch=0 会让官方上位机计算响应时出现除零或位置修正系数异常。`,
+                  fix: { addr: 27, values: [32], label: "写地址27=32（出厂默认Punch系数），生效无需重启" }
+                });
+                pushLine("⚠️", "Punch系数(地址27)", `=${punch} 异常，建议32`);
+              } else {
+                infos.push({ title: "Punch系数", detail: `${punch}` });
+                pushLine("✅", "Punch系数(地址27)", `=${punch}`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "R27_FAIL", title: "读取Punch系数(27)失败", detail: String(e.message) });
+              pushLine("⚠️", "Punch系数(地址27)", `读取失败：${e.message}`);
+            }
+
+            // 中位校准偏移 Offset（地址28高 29低？根据endian=1大端：28=高字节，29=低字节）
+            // 官方上位机点击『中位校准』后会把当前相对中心的偏差写进这个寄存器。
+            // 如果当时位置不在中点、或在线加载的 xdat 参数 Offset 超限，官方读位置时会按 (原始值 - Offset) 显示，
+            // 结果就会超出 0-1023，官方UI做范围校验后丢弃，显示"无数据/不刷新"。
+            // HTML 工具只裸读地址56不应用偏移，所以始终在范围内 → 这正是"HTML正常但官方只看得到ID"的最典型隐藏根因！
+            try {
+              state.rx = [];
+              const r28 = await readReg(id, 28, 2);  // 28=高 29=低
+              // Offset 是有符号的16位大端
+              const rawOff = bytesToWord(r28[0], r28[1]);
+              offset = (rawOff >= 0x8000) ? (rawOff - 0x10000) : rawOff;
+              const absOff = Math.abs(offset);
+              if (absOff > 500) {
+                issues.push({
+                  level: "error", code: "OFFSET_BAD",
+                  title: `中位校准偏移Offset(28-29)=${offset} 超出范围（绝对值应<500，出厂=0）`,
+                  detail: `⚠️ 这是你按了官方『中位校准 / 在线加载 / 恢复参数』按钮后官方上位机只显示ID不显示数据的「最可能根因」！\n` +
+                          `官方上位机读位置时公式 = 地址56原始值 - Offset；当前 Offset=${offset}，若原始位置=1009 则官方算得 ${1009 - offset}，超出0-1023范围后被官方UI安全丢弃，就显示成"无数据/不刷新"。\n` +
+                          `HTML 工具只裸读地址56不应用这个偏移，所以一直显示正常，这正好对应你遇到的现象！`,
+                  fix: { addr: 28, values: [0, 0], label: "写地址28-29=0（清除中位校准偏移，复位中心），需断电重启" }
+                });
+                pushLine("❌", "中位校准偏移Offset(28-29)", `=${offset}，绝对值超500！ ⭐这是官方只显示ID的典型根因！`);
+              } else {
+                infos.push({ title: "中位校准Offset", detail: `${offset}` });
+                pushLine("✅", "中位校准Offset(28-29)", `=${offset}（合理范围）`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "R28_FAIL", title: "读取中位校准Offset(28-29)失败", detail: String(e.message) });
+              pushLine("⚠️", "中位校准Offset(28-29)", `读取失败：${e.message}`);
+            }
+
+            try {
+              state.rx = [];
+              const r30 = await readReg(id, 30, 1);
+              const pwmMin = r30[0];
+              if (pwmMin > 200) {
+                issues.push({
+                  level: "warn", code: "PWMMIN_BAD",
+                  title: `最小PWM(地址30)=${pwmMin} 偏大（默认0-100）`,
+                  detail: `PWM Min过大会导致舵机低速/微动时无输出，官方上位机上位置值看似"卡住不变"。`,
+                  fix: { addr: 30, values: [0], label: "写地址30=0（最小PWM输出=0），生效无需重启" }
+                });
+                pushLine("⚠️", "最小PWM(地址30)", `=${pwmMin} 偏大`);
+              } else {
+                infos.push({ title: "最小PWM", detail: `${pwmMin}` });
+                pushLine("✅", "最小PWM(地址30)", `=${pwmMin}`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "R30_FAIL", title: "读取最小PWM(30)失败", detail: String(e.message) });
+              pushLine("⚠️", "最小PWM(地址30)", `读取失败：${e.message}`);
+            }
+
+            try {
+              state.rx = [];
+              // 最大PWM是2字节寄存器：地址31=高，32=低（大端），出厂默认=1000（0x03E8）
+              const r31 = await readReg(id, 31, 2);
+              const pwmMax = bytesToWord(r31[0], r31[1]);
+              if (pwmMax < 100 || pwmMax > 2000) {
+                issues.push({
+                  level: "warn", code: "PWMMAX_BAD",
+                  title: `最大PWM(地址31-32)=${pwmMax} 异常（建议500-1000，出厂默认1000）`,
+                  detail: `最大PWM过小官方上位机显示负载/扭矩=0可能判定为"离线"；过大则无实际控制效果。`,
+                  fix: { addr: 31, values: [0x03, 0xE8], label: "写地址31-32=1000（最大PWM=1000出厂默认），生效无需重启" }
+                });
+                pushLine("⚠️", "最大PWM(地址31-32)", `=${pwmMax} 异常，出厂默认=1000`);
+              } else {
+                infos.push({ title: "最大PWM", detail: `${pwmMax}` });
+                pushLine("✅", "最大PWM(地址31-32)", `=${pwmMax}（出厂默认=1000范围）`);
+              }
+            } catch (e) {
+              issues.push({ level: "warn", code: "R31_FAIL", title: "读取最大PWM(31-32)失败", detail: String(e.message) });
+              pushLine("⚠️", "最大PWM(地址31-32)", `读取失败：${e.message}`);
+            }
+          }
+
+          // 汇总
+          const errors = issues.filter(i => i.level === "error").length;
+          const warns = issues.filter(i => i.level === "warn").length;
+          lines.unshift(`───────────────────────────────\n  官方上位机兼容性诊断报告（ID=${id}）\n  错误 ${errors}  警告 ${warns}  信息 ${infos.length}\n  （包含校准区 26-31 深度检查）\n───────────────────────────────`);
+          lines.push("───────────────────────────────");
+          if (errors === 0 && warns === 0) {
+            lines.push("✅ 结论：舵机寄存器完全兼容（含校准区）。如果官方上位机仍然只能看到ID，请检查：\n   ① 官方上位机→连接设置→端口是否正确\n   ② 波特率设置是否与舵机一致（当前=1000000即索引0）\n   ③ 官方上位机菜单→搜索ID的结束ID至少≥舵机当前ID（如20）\n   ④ 官方上位机需勾选「过滤回波」（如果你用的是USB-TTL+双电阻方式）\n   ⑤ 官方上位机「舵机类型」需选择 SCS225 而非 SCS/STS/CL 其他型号\n   ⑥ 若仍失败，用官方调试板（而非USB-TTL+双电阻）重试；官方调试板包含电平转换/半双工/回波过滤硬件");
+            statusEl.textContent = `通过（${errors}错 ${warns}警）`;
+            statusEl.style.color = "var(--green)";
+            fixBtn.disabled = true;
+          } else {
+            const top = [];
+            if (issues.find(i => i.code === "OFFSET_BAD")) top.push("⭐ 中位校准Offset(28-29)超范围 → 官方按(原始位置-偏移)算后超0-1023被丢弃，HTML只裸读所以正常 → 完全匹配你『按了中位校准后就只显示ID』的叙述！");
+            if (issues.find(i => i.code === "RESP_LEVEL_BAD")) top.push("响应级别(地址8)≠1 → 对READ指令不应答");
+            if (issues.find(i => i.code === "END_BAD")) top.push("END标志(地址2)非1/3 → 多字节解析全错");
+            if (issues.find(i => i.code === "MODEL_ZERO")) top.push("型号识别全0 → 官方显示Unknown，后续不读数据");
+            if (issues.find(i => i.code === "ANGLE_RANGE_BAD")) top.push("角度范围异常 → 位置/速度读值超范围被丢弃");
+            if (issues.find(i => i.code === "BAUD_IDX_BAD")) top.push("波特率索引超范围 → 官方切换波特率读取失败");
+
+            lines.push(`❌ 诊断结论：共 ${errors} 个严重问题、${warns} 个警告。\n最可能根因排序：${top.length ? top.join("\n   · ") : "见上方逐项说明"}`);
+            const fixables = issues.filter(i => i.fix);
+            if (fixables.length) {
+              lines.push("");
+              lines.push("💡 一键修复建议：会依次写入以下寄存器 → ");
+              fixables.forEach(it => lines.push(`   · ${it.fix.label}`));
+            }
+            statusEl.textContent = errors > 0 ? `异常（${errors}错 ${warns}警）` : `警告（${warns}警）`;
+            statusEl.style.color = errors > 0 ? "var(--red)" : "var(--orange)";
+            fixBtn.disabled = !fixables.length;
+          }
+
+          reportEl.textContent = lines.join("\n");
+          lastCompatDiagnosis = { id, issues };
+          log(`兼容性诊断 ID=${id}：${errors}错 ${warns}警。详情见报告框。`);
+          return lastCompatDiagnosis;
+
+        } catch (e) {
+          reportEl.textContent = `诊断过程异常：${e.message}\n\n${e.stack || ""}`;
+          statusEl.textContent = "异常";
+          statusEl.style.color = "var(--red)";
+          fixBtn.disabled = true;
+          log(`兼容性诊断异常：${e.message}`, "err");
+          return null;
+        }
+      }
+
+      $("compatDiagnoseBtn").onclick = () => runCompatDiagnose();
+
+      // 模拟官方上位机长帧连读：一次性读大长度寄存器（官方上位机常见做法），重复10次统计成功率
+      $("compatLongBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        const id = clamp($("compatId").value, 0, 253);
+        const statusEl = $("compatStatus");
+        const reportEl = $("compatReport");
+        statusEl.textContent = "长帧测试中...";
+        statusEl.style.color = "var(--orange)";
+        reportEl.textContent = "";
+
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+        while (state.monitorBusy) await sleep(10);
+
+        // 模拟官方上位机发的三段READ：型号识别(0,5)、实时数据(56,8)、电压温度(62,2)，间隔30ms
+        const segments = [
+          { name: "型号识别 addr=0 len=5",      addr: 0,  len: 5 },
+          { name: "实时数据 addr=56 len=8",     addr: 56, len: 8 }, // pos+spd+load+volt 8字节
+          { name: "电压温度 addr=62 len=2",     addr: 62, len: 2 }  // volt+temp
+        ];
+        const LOOP = 10;
+        const results = segments.map(s => ({ name: s.name, addr: s.addr, len: s.len, ok: 0, fail: 0, samples: [] }));
+        const lines = [];
+
+        try {
+          log(`========== 模拟官方长帧连读测试 ID=${id}（${LOOP}轮） ==========`);
+          for (let i = 0; i < LOOP; i++) {
+            for (let si = 0; si < segments.length; si++) {
+              const s = segments[si];
+              const r = results[si];
+              try {
+                state.rx = [];
+                const params = await readReg(id, s.addr, s.len);
+                r.ok += 1;
+                // 保存第1轮的样本用于展示
+                if (i === 0) r.samples = Array.from(params);
+              } catch (e) {
+                r.fail += 1;
+                lines.push(`⚠ 第${i+1}轮 [${s.name}] 失败：${e.message}`);
+              }
+              await sleep(1);
+            }
+          }
+
+          lines.unshift("─────────────────────────────────────\n  模拟官方上位机长帧连读测试报告\n  每段READ重复10次统计成功率\n─────────────────────────────────────");
+          let totalFail = 0;
+          for (const r of results) {
+            const rate = ((r.ok / LOOP) * 100).toFixed(0);
+            totalFail += r.fail;
+            const icon = r.fail === 0 ? "✅" : (r.ok === 0 ? "❌" : "⚠️");
+            lines.push(`${icon} [${r.name}] 成功${r.ok}/失败${r.fail} 成功率=${rate}%`);
+            if (r.samples.length) {
+              const hex = r.samples.map(x => x.toString(16).padStart(2, "0").toUpperCase()).join(" ");
+              let decoded = "";
+              if (r.addr === 0 && r.len === 5) {
+                decoded = ` → fw=V${r.samples[0]}.${r.samples[1]}  END=${r.samples[2]}  sv=V${r.samples[3]}.${r.samples[4]}`;
+              } else if (r.addr === 56 && r.len === 8) {
+                const pos = bytesToWord(r.samples[0], r.samples[1]);
+                const spd = bytesToWord(r.samples[2], r.samples[3]);
+                const load = bytesToWord(r.samples[4], r.samples[5]);
+                const volt = r.samples[6];
+                const temp = r.samples[7];
+                decoded = ` → 位置=${pos} 速度=${spd} 负载=${load} 电压=${volt/10}V 温度=${temp}℃`;
+                // 基本合理性校验
+                if (pos < 0 || pos > 1023) decoded += " ⚠位置超0-1023!";
+                if (volt < 40 || volt > 95) decoded += " ⚠电压超4.0-9.5V!";
+                if (temp > 90) decoded += " ⚠温度过高!";
+              } else if (r.addr === 62 && r.len === 2) {
+                decoded = ` → 电压=${r.samples[0]/10}V 温度=${r.samples[1]}℃`;
+              }
+              lines.push(`     首轮数据HEX：${hex}${decoded}`);
+            }
+          }
+          lines.push("─────────────────────────────────────");
+          if (totalFail === 0) {
+            lines.push("✅ 长帧连读全部通过（总计 " + (LOOP * segments.length) + " 次READ零失败）。\n→ 说明：1000000波特率下，USB-TTL+双电阻方式下舵机长响应帧完全稳定。\n→ 如果官方上位机仍然只显示ID不显示其他数据，100%是官方侧设置问题：\n   ① 必须断开HTML工具再打开官方上位机（同一COM不能独占两边）\n   ② 官方波特率必须设 1000000\n   ③ 必须勾选『过滤回波』『半双工』『双电阻』同名选项\n   ④ 舵机类型必须选 SCS225 / SCS(POT) 电位器版\n   ⑤ 搜索ID范围要覆盖当前ID，扫描后点击列表里对应ID进入详情页\n   ⑥ 以上都对仍失败，必须使用飞特官方调试板（硬件半双工，无回波）重试");
+            statusEl.textContent = "长帧测试通过";
+            statusEl.style.color = "var(--green)";
+          } else {
+            lines.push(`⚠ 长帧连读出现 ${totalFail} 次失败。\n→ 说明：在 1000000 波特率 + USB-TTL+双电阻方式下，长帧存在不稳定。\n→ 建议：1) 将舵机波特率改为 115200（地址6=4，断电重启），HTML工具和官方上位机都切到115200再试；\n        2) 或直接换官方调试板；\n        3) 回波过滤一定要勾选。\n→ 失败根因通常是：回波帧与响应帧靠得过近，官方上位机解析器无法正确剥离回波。`);
+            statusEl.textContent = `长帧失败${totalFail}次`;
+            statusEl.style.color = "var(--orange)";
+          }
+
+          reportEl.textContent = lines.join("\n");
+          log(`模拟官方长帧连读 ID=${id}：${LOOP * segments.length - totalFail}成功/${totalFail}失败。详情见报告框。`);
+
+        } catch (e) {
+          reportEl.textContent = `长帧测试异常：${e.message}`;
+          statusEl.textContent = "异常";
+          statusEl.style.color = "var(--red)";
+          log(`长帧测试异常：${e.message}`, "err");
+        }
+      };
+
+      $("compatFixBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口", "err");
+        if (!lastCompatDiagnosis || !lastCompatDiagnosis.issues.some(i => i.fix)) {
+          log("请先运行诊断并确保存在可一键修复项", "err");
+          return;
+        }
+        const { id, issues } = lastCompatDiagnosis;
+        const fixables = issues.filter(i => i.fix);
+
+        const needReboot = fixables.some(f => /断电重启/.test(f.fix.label));
+        const summary = fixables.map(f => `  · ${f.fix.label}`).join("\n");
+        if (!confirm(`将对 ID=${id} 执行一键修复：\n${summary}\n\n${needReboot ? "⚠ 部分修改需要断电重启舵机才生效。\n\n" : ""}确定继续？`)) return;
+
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+        while (state.monitorBusy) await sleep(10);
+
+        $("compatStatus").textContent = "修复中...";
+        $("compatStatus").style.color = "var(--orange)";
+        $("compatFixBtn").disabled = true;
+        $("compatDiagnoseBtn").disabled = true;
+
+        try {
+          log(`========== 官方上位机兼容性一键修复（ID=${id}） ==========`);
+          for (const it of fixables) {
+            const { addr, values, label } = it.fix;
+            // 1) 先解锁地址48=0
+            try {
+              state.rx = [];
+              await writeReg(id, 48, [0]);
+              await sleep(1);
+            } catch (e) {
+              log(`⚠ 写解锁(48=0)失败：${e.message}（继续尝试写入）`);
+            }
+            state.rx = [];
+            await writeReg(id, addr, values);
+            await sleep(1);
+            // 读回校验
+            try {
+              state.rx = [];
+              const rb = await readReg(id, addr, values.length);
+              const match = rb.every((b, i) => b === values[i]);
+              log(`${match ? "✅" : "⚠ 读回不一致"} ${label} → 写入[${values.join(",")}] 读回[${rb.join(",")}]`);
+            } catch (e) {
+              log(`⚠ ${label} 写入后读回失败：${e.message}`);
+            }
+          }
+          log("一键修复写入完成。");
+          if (needReboot) {
+            log("⚠ 请对舵机断电再上电（断电重启），使EPROM参数生效；之后请：");
+            log("   1. 重新运行本诊断确认所有问题已解决");
+            log("   2. 在官方上位机中：端口选择正确、波特率与舵机匹配（通常1000000）、勾选「过滤回波」、模型选SCS225、搜索ID范围覆盖当前ID后再点击搜索");
+          } else {
+            log("提示：本次修复项无需断电即可生效，可立即切换到官方上位机重试读取。");
+          }
+          $("compatStatus").textContent = "已修复，请诊断";
+          $("compatStatus").style.color = "var(--green)";
+        } catch (e) {
+          $("compatStatus").textContent = "修复失败";
+          $("compatStatus").style.color = "var(--red)";
+          log(`一键修复失败：${e.message}`, "err");
+        } finally {
+          $("compatDiagnoseBtn").disabled = false;
+          $("compatFixBtn").disabled = true;
+          // 自动重新诊断
+          await sleep(1);
+          runCompatDiagnose();
+        }
+      };
+
+      $("readTelemetryBtn").onclick = () => readTelemetry().catch(e => log(`读取反馈失败：${e.message}`));
+      $("monitorBtn").onclick = () => {
+        if (state.monitorTimer) {
+          stopMonitor();
+          log("已停止监控");
+        } else {
+          const interval = clamp($("monitorInterval").value, 100, 5000);
+          startMonitor(interval);
+        }
+      };
+
+
+      $("torqueOnBtn").onclick = async () => {
+        await forEachSelectedServo(async (id) => {
+          // 先停转（如果在电机模式）
+          await writeReg(id, 44, wordToBytes(0), false);
+          await sleep(1);
+          // 强制恢复角度限制到位置模式
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 9, [0], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 10, [20], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 11, [3], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 12, [235], false);
+          await sleep(1);
+          // 开启扭矩（地址40=1）
+          await writeReg(id, 40, [1], false);
+          state.motorModeServos.delete(id);
+          log(`舵机 ${id} 扭矩已开启`);
+        });
+      };
+      $("torqueOffBtn").onclick = async () => {
+        await forEachSelectedServo(async (id) => {
+          // 先停转（如果在电机模式）
+          await writeReg(id, 44, wordToBytes(0), false);
+          await sleep(1);
+          // 强制恢复角度限制到位置模式
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 9, [0], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 10, [20], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 11, [3], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 12, [235], false);
+          await sleep(1);
+          // 关闭扭矩（地址40=0）
+          await writeReg(id, 40, [0], false);
+          state.motorModeServos.delete(id);
+          log(`舵机 ${id} 扭矩已关闭，自由状态`);
+        });
+      };
+      $("dampingBtn").onclick = async () => {
+        await forEachSelectedServo(async (id) => {
+          // 先停转（如果在电机模式）
+          await writeReg(id, 44, wordToBytes(0), false);
+          await sleep(1);
+          // 强制恢复角度限制到位置模式（不管之前是否在电机模式）
+          // 写最小角度限制=20（地址9/10）
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 9, [0], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 10, [20], false);
+          await sleep(1);
+          // 写最大角度限制=1003（地址11/12）
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 11, [3], false);
+          await sleep(1);
+          await writeReg(id, 48, [0], false);
+          await sleep(1);
+          await writeReg(id, 12, [235], false);
+          await sleep(1);
+          // 设置阻尼状态（地址40=2）
+          await writeReg(id, 40, [2], false);
+          await sleep(1);
+          // 读取验证
+          try {
+            const val = await readReg(id, 40, 1);
+            log(`舵机 ${id} 阻尼状态：写入2，读取=${val[0]} ${val[0] === 2 ? '✓' : '✗ 写入失败'}`);
+          } catch (e) {
+            log(`舵机 ${id} 阻尼状态：写入2，读取失败 - ${e.message}`);
+          }
+          // 清除电机模式标记
+          state.motorModeServos.delete(id);
+        });
+      };
+
+      // 电机模式控制
+      $("motorPwmSlider").oninput = async () => {
+        const pwm = Number($("motorPwmSlider").value);
+        $("motorPwmValue").textContent = pwm;
+        // 只在电机模式下实时调速
+        if (state.motorModeServos.size > 0) {
+          await forEachSelectedServo(async (id) => {
+            // 只对该舵机如果在电机模式下才调速
+            if (state.motorModeServos.has(id)) {
+              // 使用内存中记录的方向，不读取寄存器
+              const direction = state.motorDirection.get(id);
+              const isReverse = direction === 'reverse';
+              const newPwm = isReverse ? (1024 + pwm) : pwm;
+              await writeReg(id, 44, wordToBytes(newPwm));
+              log(`舵机 ${id} 实时调速：地址44写PWM ${newPwm}${isReverse ? '（反转）' : ''}`);
+            }
+          });
+        }
+      };
+      // 电机模式按钮高亮切换
+      function setMotorBtnActive(activeBtn) {
+        const btns = [$("motorForwardBtn"), $("motorReverseBtn"), $("motorStopBtn")];
+        btns.forEach(btn => {
+          btn.classList.remove("good", "warn", "danger");
+          btn.classList.add("secondary");
+        });
+        if (activeBtn === "forward") {
+          $("motorForwardBtn").classList.remove("secondary");
+          $("motorForwardBtn").classList.add("good");
+        } else if (activeBtn === "reverse") {
+          $("motorReverseBtn").classList.remove("secondary");
+          $("motorReverseBtn").classList.add("warn");
+        } else if (activeBtn === "stop") {
+          $("motorStopBtn").classList.remove("secondary");
+          $("motorStopBtn").classList.add("danger");
+        }
+      }
+      
+      // 更新模式状态显示
+      function updateMotorModeStatus(mode) {
+        const statusEl = $("motorModeStatus");
+        if (mode === "motor") {
+          statusEl.textContent = "电机模式";
+          statusEl.style.color = "#fbbf24";
+        } else {
+          statusEl.textContent = "角度模式";
+          statusEl.style.color = "#86efac";
+        }
+      }
+      
+      $("motorForwardBtn").onclick = async () => {
+        const pwm = Number($("motorPwmSlider").value);
+        await forEachSelectedServo(async (id) => {
+          // 先切换到电机模式
+          await enterMotorMode(id);
+          log(`舵机 ${id} 已切换到电机模式`);
+          // 电机模式：地址44写入PWM值（0-1000），BIT10=0表示正转
+          await writeReg(id, 44, wordToBytes(pwm));
+          log(`舵机 ${id} 电机正转：地址44写PWM ${pwm}`);
+          // 记录方向
+          state.motorDirection.set(id, 'forward');
+        });
+        setMotorBtnActive("forward");
+        updateMotorModeStatus("motor");
+      };
+      $("motorReverseBtn").onclick = async () => {
+        const pwm = Number($("motorPwmSlider").value);
+        const reversePwm = 1024 + pwm;
+        await forEachSelectedServo(async (id) => {
+          // 先切换到电机模式
+          await enterMotorMode(id);
+          log(`舵机 ${id} 已切换到电机模式`);
+          // 电机模式：地址44写入PWM值+1024（BIT10=1表示反转）
+          await writeReg(id, 44, wordToBytes(reversePwm));
+          log(`舵机 ${id} 电机反转：地址44写PWM ${reversePwm}`);
+          // 记录方向
+          state.motorDirection.set(id, 'reverse');
+        });
+        setMotorBtnActive("reverse");
+        updateMotorModeStatus("motor");
+      };
+      $("motorStopBtn").onclick = async () => {
+        await forEachSelectedServo(async (id) => {
+          // 只停止转动，不退出电机模式
+          await writeReg(id, 44, wordToBytes(0), false);
+          log(`舵机 ${id} 已停止转动（保持电机模式）`);
+        });
+        setMotorBtnActive("stop");
+        // 保持电机模式状态显示
+        updateMotorModeStatus("motor");
+      };
+
+      document.querySelectorAll("[data-bit-read]").forEach(btn => {
+        btn.onclick = async () => {
+          const addr = Number(btn.dataset.bitRead);
+          const id = getActiveServoId();
+          try {
+            const d = await readReg(id, addr, 1);
+            setBitPanelValue(addr, d[0]);
+            log(`舵机 ${id} 读取地址 ${addr} = ${d[0]} / 0x${d[0].toString(16).padStart(2, "0")}`);
+          } catch (e) { log(`读取位字段失败：${e.message}`); }
+        };
+      });
+      document.querySelectorAll("[data-bit-write]").forEach(btn => {
+        btn.onclick = async () => {
+          const addr = Number(btn.dataset.bitWrite);
+          const v = getBitPanelValue(addr);
+          const id = getActiveServoId();
+          try {
+            await writeReg(id, addr, [v]);
+            setBitPanelValue(addr, v);
+            log(`舵机 ${id} 写入地址 ${addr} = ${v} / 0x${v.toString(16).padStart(2, "0")}`);
+          } catch (e) { log(`写入位字段失败：${e.message}`); }
+        };
+      });
+
+
+      // ===== 寄存器读写面板 =====
+      const parseRegVal = (str) => {
+        if (typeof str !== 'string') str = String(str);
+        str = str.trim();
+        if (!str) return NaN;
+        // 0x前缀按十六进制解析，其余一律按十进制
+        if (str.startsWith('0x') || str.startsWith('0X')) return parseInt(str, 16);
+        return parseInt(str, 10);
+      };
+
+      $("regReadBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口");
+        const id = getActiveServoId();
+        const addr = parseRegVal($("regAddr").value);
+        const len = parseInt($("regLen").value);
+
+        if (isNaN(addr) || addr < 0 || addr > 255) {
+          $("regReadResult").textContent = "地址无效";
+          return;
+        }
+
+        try {
+          const data = await readReg(id, addr, len);
+          let val = len === 2 ? bytesToWord(data[0], data[1]) : data[0];
+          const hexStr = val.toString(16).toUpperCase().padStart(len === 2 ? 4 : 2, '0');
+          $("regReadResult").textContent = `${val} (0x${hexStr})`;
+          log(`读取寄存器 0x${addr.toString(16).toUpperCase()}: ${val} (0x${hexStr})`);
+        } catch (e) {
+          $("regReadResult").textContent = "读取失败";
+          log(`读取寄存器失败：${e.message}`);
+        }
+      };
+
+      $("regWriteBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口");
+        const id = getActiveServoId();
+        const addr = parseRegVal($("regAddr").value);
+        const val = parseRegVal($("regWriteValue").value);
+        const len = parseInt($("regLen").value);
+
+        if (isNaN(addr) || addr < 0 || addr > 255) {
+          $("regWriteResult").textContent = "地址无效";
+          return;
+        }
+        if (isNaN(val) || val < 0) {
+          $("regWriteResult").textContent = "值无效";
+          return;
+        }
+
+        try {
+          // 判断是否为EPROM寄存器（地址0-48）
+          const isEprom = addr <= 48;
+
+          if (isEprom && len === 2) {
+            // 2字节EPROM寄存器：分两次单字节写入，每次写前重新解锁
+            const hiByte = (val >> 8) & 0xFF;
+            const loByte = val & 0xFF;
+
+            log(`准备写入2字节EPROM: 地址${addr}=${val} (高字节=${hiByte}, 低字节=${loByte})`);
+
+            // 解锁 + 写高字节（不等待应答，因为应答级别可能=0）
+            await writeReg(id, 48, [0], false);
+            await sleep(1);
+            await writeReg(id, addr, [hiByte], false);
+            await sleep(1);
+
+            // 重新解锁 + 写低字节
+            await writeReg(id, 48, [0], false);
+            await sleep(1);
+            await writeReg(id, addr + 1, [loByte], false);
+            await sleep(1); // 等待EEPROM写入完成
+
+            // 读回验证（READ指令会应答）
+            const back = await readReg(id, addr, 2);
+            const backVal = bytesToWord(back[0], back[1]);
+            if (backVal === val) {
+              log(`✓ 读回验证成功：地址${addr} = ${backVal}`);
+            } else {
+              log(`✗ 读回验证失败：地址${addr} 读到 ${backVal}，期望 ${val}`);
+              log(`  原始字节: ${toHex(back)}`);
+            }
+          } else if (isEprom) {
+            // 单字节EPROM寄存器：解锁后写入（不等待应答）
+            await writeReg(id, 48, [0], false);
+            await sleep(1);
+            await writeReg(id, addr, [val & 0xFF], false);
+            await sleep(1); // 等待EEPROM写入完成
+
+            // 读回验证
+            const back = await readReg(id, addr, 1);
+            if (back[0] === (val & 0xFF)) {
+              log(`✓ 读回验证成功：地址${addr} = ${back[0]}`);
+            } else {
+              log(`✗ 读回验证失败：地址${addr} 读到 ${back[0]}，期望 ${val & 0xFF}`);
+            }
+          } else {
+            // SRAM寄存器：直接写入（不等待应答）
+            const bytes = len === 2 ? wordToBytes(val) : [val & 0xFF];
+            log(`准备写入SRAM: 地址${addr}=${val} 字节=[${bytes.join(', ')}]`);
+            await writeReg(id, addr, bytes, false);
+            await sleep(1); // 等待写入完成
+            
+            // 读回验证
+            const back = await readReg(id, addr, len);
+            const backVal = len === 2 ? bytesToWord(back[0], back[1]) : back[0];
+            if (backVal === val) {
+              log(`✓ 读回验证成功：地址${addr} = ${backVal}`);
+            } else {
+              log(`✗ 读回验证失败：地址${addr} 读到 ${backVal}，期望 ${val}`);
+              log(`  原始字节: ${toHex(back)}`);
+            }
+          }
+
+          const hexStr = val.toString(16).toUpperCase().padStart(len === 2 ? 4 : 2, '0');
+          $("regWriteResult").textContent = `写入成功 (0x${hexStr})`;
+          log(`写入寄存器 0x${addr.toString(16).toUpperCase()}: ${val} (0x${hexStr})${isEprom ? ' (EPROM)' : ''}`);
+          if (isEprom) {
+            log(`⚠ EPROM参数需要断电重启舵机才能生效`);
+          }
+        } catch (e) {
+          $("regWriteResult").textContent = "写入失败";
+          log(`写入寄存器失败：${e.message}`);
+        }
+      };
+
+      $("regQuickReadBtn").onclick = () => {
+        const val = $("regQuickSelect").value;
+        if (!val) return;
+        const [addr, len] = val.split(',').map(Number);
+        $("regAddr").value = addr;
+        $("regLen").value = len;
+        $("regReadBtn").click();
+      };
+
+      $("regIdInfoBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口");
+        const id = getActiveServoId();
+        try {
+          const data = await readReg(id, 0, 5); // 读取地址0-4共5字节
+          const fwMajor = data[0];
+          const fwMinor = data[1];
+          const endFlag = data[2];
+          const svMajor = data[3];
+          const svMinor = data[4];
+          const endStr = endFlag === 1 ? "大端" : (endFlag === 3 ? "SCS大端(POT电位器版)" : `未知(${endFlag})`);
+          const versionStr = `固件V${fwMajor}.${fwMinor} 舵机V${svMajor}.${svMinor} END=${endFlag}(${endStr})`;
+          $("regReadResult").textContent = versionStr;
+          log(`识别信息 ID${id}: 固件V${fwMajor}.${fwMinor} 舵机V${svMajor}.${svMinor} END=${endFlag}(${endStr}) HEX:${toHex(data)}`);
+          // 提示：如果END≠1和≠3，或版本全为0，舵机可能异常
+          if (fwMajor === 0 && fwMinor === 0 && svMajor === 0 && svMinor === 0) {
+            log("⚠ 所有版本寄存器均返回0：舵机型号识别区异常，官方上位机将显示Unknown");
+          }
+          if (endFlag !== 1 && endFlag !== 3) {
+            log(`⚠ END=${endFlag} 异常：期望1或3(SCS大端)，异常值可能导致官方上位机识别失败`);
+          }
+        } catch (e) {
+          $("regReadResult").textContent = "读取识别信息失败";
+          log(`读取型号识别寄存器失败：${e.message}`);
+        }
+      };
+
+      $("readAllCurrentBtn").onclick = async () => {
+        await readAllMemValues();
+      };
+
+      $("resetAllDefaultsBtn").onclick = async () => {
+        if (!state.connected) return log("请先连接串口");
+        const sel = getSelectedIds();
+        if (sel.length === 0) return log("请先选择一个舵机ID（面板上方单选按钮）");
+        const id = sel[0];
+        if (!Number.isFinite(id) || id < 1 || id > 253) return log(`ID=${id} 无效，无法写入`);
+
+        if (!confirm(`确认将舵机 ID=${id} 的所有寄存器恢复为出厂默认值？\n\n共 ${DEFAULT_PARAMS.length} 个参数，包括：\n- ID=1, 波特率=1000000, 应答级别=1\n- 角度范围=20~1003, 温度上限=80°C\n- 电压范围=4.5~9.0V, 扭矩=100%\n- 等等...\n\n写入后需断电重启生效。`)) {
+          return;
+        }
+
+        log(`========== 开始恢复全部寄存器默认值 (ID=${id}) ==========`);
+        log(`共 ${DEFAULT_PARAMS.length} 个参数`);
+
+        // 停止监控避免干扰
+        const monWasRunning = !!state.monitorTimer;
+        const monInterval = clamp($("monitorInterval").value, 100, 5000);
+        if (monWasRunning) stopMonitor();
+
+        try {
+          let successCount = 0;
+          let failCount = 0;
+
+          for (let i = 0; i < DEFAULT_PARAMS.length; i++) {
+            const param = DEFAULT_PARAMS[i];
+
+            log(`[${i + 1}/${DEFAULT_PARAMS.length}] 写入地址${param.addr}: ${param.value}`);
+
+            try {
+              // 每次写入前都先解锁（写48=0），确保写保护已解除
+              state.rx = [];
+              await writeReg(id, 48, [0]);
+              state.rx = [];
+              await sleep(1);
+
+              // SCS协议EPROM区2字节寄存器必须分两次单字节写入
+              if (param.len === 2) {
+                const hiByte = (param.value >> 8) & 0xFF;
+                const loByte = param.value & 0xFF;
+                // 先写高字节到addr
+                state.rx = [];
+                await writeReg(id, param.addr, [hiByte]);
+                await sleep(1);
+                // 再写低字节到addr+1
+                state.rx = [];
+                await writeReg(id, param.addr + 1, [loByte]);
+              } else {
+                // 单字节直接写入
+                state.rx = [];
+                await writeReg(id, param.addr, [param.value]);
+              }
+              state.currentValues[param.addr] = param.value;
+
+              // 等待EPROM写入完成（1ms）
+              await sleep(1);
+
+              // 读回验证
+              state.rx = [];
+              const back = await readReg(id, param.addr, param.len);
+              const backVal = param.len === 2 ? bytesToWord(back[0], back[1]) : back[0];
+
+              if (backVal === param.value) {
+                log(`  ✓ 地址${param.addr} 读回验证成功: ${backVal}`);
+                successCount++;
+              } else {
+                log(`  ✗ 地址${param.addr} 读回验证失败: 读到 ${backVal}，期望 ${param.value}`);
+                failCount++;
+              }
+
+              // 更新表格显示
+              const currentSpan = document.querySelector(`[data-current-addr="${param.addr}"]`);
+              if (currentSpan) currentSpan.textContent = param.value;
+              const numberInput = document.querySelector(`[data-number-addr="${param.addr}"]`);
+              if (numberInput) numberInput.value = param.value;
+
+            } catch (e) {
+              log(`  ✗ 地址${param.addr} 写入失败: ${e.message}`);
+              failCount++;
+            }
+          }
+
+          // 最后再写一次48=0，确保解锁状态，参数掉电保存
+          log(`正在写入最终解锁标志 (地址48=0)...`);
+          state.rx = [];
+          await writeReg(id, 48, [0]);
+          state.rx = [];
+          await sleep(1);
+
+          // 验证解锁标志
+          state.rx = [];
+          const lockBack = await readReg(id, 48, 1);
+          if (lockBack[0] === 0) {
+            log(`✓ 解锁标志确认: 地址48=0 (掉电保存已启用)`);
+          } else {
+            log(`⚠ 解锁标志异常: 地址48=${lockBack[0]}，期望=0`);
+          }
+
+          log(`========== 恢复默认值完成 ==========`);
+          log(`成功: ${successCount}, 失败: ${failCount}`);
+          if (failCount === 0) {
+            log(`✓ 全部 ${DEFAULT_PARAMS.length} 个参数已成功写入并验证`);
+          } else {
+            log(`⚠ ${failCount} 个参数写入或验证失败，请检查舵机状态`);
+          }
+          log(`⚠ 重要：请断电重启舵机使新参数生效`);
+
+        } catch (e) {
+          log(`✗ 恢复默认值过程异常: ${e.message}`);
+        } finally {
+          if (monWasRunning) {
+            log(`恢复默认值完成，监控未自动恢复，请手动点击"开始监控"`);
+          }
+        }
+      };
+
+      $("memSearch").oninput = renderMemory;
+      $("memTable").oninput = ev => {
+        // 滑条已移除，无需同步
+      };
+      $("memTable").onclick = async ev => {
+        const readBtn = ev.target.closest("[data-read-row]");
+        const writeBtn = ev.target.closest("[data-write-row]");
+        if (readBtn) {
+          const addr = Number(readBtn.dataset.readRow);
+          const len = Number(readBtn.dataset.len);
+          if (!state.connected) return log("请先连接串口");
+          const sel = getSelectedIds();
+          if (sel.length === 0) return log("请先选择一个舵机ID（面板上方单选按钮）");
+          const id = sel[0];
+          if (!Number.isFinite(id) || id < 1 || id > 253) return log(`ID=${id} 无效，无法读取`);
+          if (!Number.isFinite(addr) || !Number.isFinite(len)) return log("地址或长度无效");
+          try {
+            state.rx = [];
+            const data = await readReg(id, addr, len);
+            const value = len === 2 ? bytesToWord(data[0], data[1]) : data[0];
+            state.currentValues[addr] = value;
+            const number = document.querySelector(`[data-number-addr="${addr}"]`);
+            if (number) number.value = value;
+            const current = document.querySelector(`[data-current-addr="${addr}"]`);
+            if (current) current.textContent = value;
+            log(`✓ 内存表读取 ID=${id} 地址${addr}(0x${addr.toString(16).toUpperCase()}) len=${len}: RX=${toHex(data)} => 值=${value}`);
+          } catch (e) { log(`✗ 内存表读取 ID=${id} 地址${addr} 失败：${e.message}`); }
+          return;
+        }
+        if (writeBtn) {
+          const addr = Number(writeBtn.dataset.writeRow);
+          const len = Number(writeBtn.dataset.len);
+          const region = (writeBtn.dataset.region || "").toUpperCase();
+          const rawMin = writeBtn.dataset.min;
+          const rawMax = writeBtn.dataset.max;
+          const defMin = (len === 2) ? 0 : 0;
+          const defMax = (len === 2) ? 1023 : 255;
+          const min = (rawMin !== undefined && rawMin !== "" && Number.isFinite(Number(rawMin))) ? Number(rawMin) : defMin;
+          const max = (rawMax !== undefined && rawMax !== "" && Number.isFinite(Number(rawMax))) ? Number(rawMax) : defMax;
+          if (!state.connected) return log("请先连接串口");
+          const sel = getSelectedIds();
+          if (sel.length === 0) return log("请先选择一个舵机ID（面板上方单选按钮）");
+          const id = sel[0];
+          if (!Number.isFinite(id) || id < 1 || id > 253) return log(`ID=${id} 无效，无法写入`);
+          const writeInput = document.querySelector(`[data-write-addr="${addr}"]`);
+          let rawVal = writeInput ? writeInput.value : "";
+          if (rawVal === "" || rawVal === null || rawVal === undefined) return log("请先在操作列的输入框中填入要写入的数值");
+          const nVal = Number(rawVal);
+          if (!Number.isFinite(nVal)) return log(`写入值 \"${rawVal}\" 不是合法数字`);
+          const value = clamp(nVal, min, max);
+          if (value !== nVal) log(`⚠ 写入值 ${nVal} 已钳制到范围 ${min}~${max} => ${value}`);
+          const bytes = len === 2 ? wordToBytes(value) : [value & 0xFF];
+          log(`准备写入 ID=${id} 地址${addr}(0x${addr.toString(16).toUpperCase()}) len=${len} region=${region} value=${value} bytes=${toHex(bytes)}`);
+          try {
+            // 地址5(ID)/6(波特率)：写入后舵机立即切换身份/速率，不再用旧参数应答
+            if (addr === 5 || addr === 6) {
+              state.rx = [];
+              await writeReg(id, 48, [0]);
+              state.rx = [];
+              await sleep(1);
+              await writeReg(id, addr, bytes, false);
+              log(`✓ 内存表写入(切换型) ID=${id} 地址${addr}: ${value} bytes=${toHex(bytes)}（不等待应答；需断电重启生效）`);
+              return;
+            }
+
+            // EPROM写入前先解锁（地址48=0），手册规定否则掉电不保存
+            if (region === "EPROM" && addr !== 48) {
+              state.rx = [];
+              await writeReg(id, 48, [0]);
+              state.rx = [];
+              await sleep(1);
+              log(`EPROM写入前已解锁(地址48=0)`);
+            }
+
+            // 2字节寄存器分两次单字节写入（每次写入前都要重新解锁）
+            if (len === 2 && region === "EPROM") {
+              const hiByte = (value >> 8) & 0xFF;
+              const loByte = value & 0xFF;
+              // 第一次解锁 + 写高字节
+              state.rx = [];
+              await writeReg(id, 48, [0]);
+              await sleep(1);
+              state.rx = [];
+              await writeReg(id, addr, [hiByte]);
+              await sleep(1);
+              // 第二次解锁 + 写低字节（EEPROM每次写入后会自动重新锁定）
+              state.rx = [];
+              await writeReg(id, 48, [0]);
+              await sleep(1);
+              state.rx = [];
+              await writeReg(id, addr + 1, [loByte]);
+              await sleep(1);
+            } else {
+              // 单字节或SRAM寄存器直接写入
+              state.rx = [];
+              await writeReg(id, addr, bytes);
+              await sleep(1);
+            }
+            state.currentValues[addr] = value;
+            const current = document.querySelector(`[data-current-addr="${addr}"]`);
+            if (current) current.textContent = value;
+            log(`✓ 内存表写入 ID=${id} 地址${addr}: ${value}${region === "EPROM" ? " (EPROM掉电保存)" : ""}`);
+
+            // EPROM 写入后读回验证
+            if (region === "EPROM") {
+              await sleep(1);
+              try {
+                state.rx = [];
+                const back = await readReg(id, addr, len);
+                const backVal = len === 2 ? bytesToWord(back[0], back[1]) : back[0];
+                if (backVal === value) log(`✓ EPROM读回验证成功：地址${addr} = ${backVal}`);
+                else log(`✗ EPROM读回验证失败：地址${addr} 读到 ${backVal}，期望 ${value}`);
+              } catch (e2) {
+                log(`✗ EPROM读回验证超时：${e2.message}`);
+              }
+            }
+          } catch (e) { log(`✗ 内存表写入 ID=${id} 地址${addr} 失败：${e.message}`); }
+        }
+      };
+      window.addEventListener("beforeunload", () => {
+        try { if (state.connected) disconnect(); } catch {}
+      });
+    }
+
+    renderBitPanels();
+    renderServoSelectBtns();
+    updateSelectedServoInfo();
+    renderMemory();
+    bindEvents();
+    refreshPorts();
+    log("工具已加载。请连接 USB-TTL 串口后先执行扫描 ID。");
+  </script>
+</body>
+</html>

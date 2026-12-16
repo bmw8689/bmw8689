@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>SCS215 7.4V19公斤串行总线舵机 技术参数</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f5f5f5; color: #333; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); overflow: hidden; }
+    .header { background: linear-gradient(135deg, #1a73e8, #0d47a1); color: #fff; padding: 24px 32px; }
+    .header h1 { font-size: 22px; margin-bottom: 6px; }
+    .header p { font-size: 14px; opacity: .85; }
+    .content { padding: 24px 32px; }
+    .intro { background: #f8f9fa; border-left: 4px solid #1a73e8; padding: 14px 18px; margin-bottom: 20px; font-size: 14px; line-height: 1.7; color: #555; border-radius: 0 4px 4px 0; }
+    .section-title { font-size: 17px; font-weight: 600; color: #1a73e8; margin: 20px 0 10px; padding-bottom: 6px; border-bottom: 2px solid #e8eaed; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 14px; }
+    th, td { padding: 9px 14px; border: 1px solid #e0e0e0; text-align: left; }
+    th { background: #f1f3f4; font-weight: 600; color: #333; width: 40%; }
+    td { background: #fff; }
+    tr:hover td, tr:hover th { background: #e8f0fe; }
+    .highlight { color: #d93025; font-weight: 600; }
+    .tag { display: inline-block; background: #e8f0fe; color: #1a73e8; padding: 2px 8px; border-radius: 3px; font-size: 12px; margin-right: 4px; }
+    .footer { padding: 16px 32px; background: #fafafa; border-top: 1px solid #e8eaed; font-size: 12px; color: #888; text-align: center; }
+    .footer a { color: #1a73e8; text-decoration: none; }
+    .product-img { text-align: center; padding: 20px; }
+    .product-img img { max-width: 100%; max-height: 400px; border-radius: 6px; }
+    .feedback-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 8px; }
+    .feedback-item { background: #e8f0fe; color: #1a73e8; padding: 6px 10px; border-radius: 4px; text-align: center; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>SCS215 串行总线舵机</h1>
+      <p>7.4V 19KG Serial Bus Servo | 型号：SC-2150-C001</p>
+    </div>
+
+    <div class="content">
+      <div class="intro">
+        SCS215 是 7.4V 19KG 串口总线舵机，采用塑胶外壳、金属齿轮箱、铁芯电机、飞特自主研发的 TTL 控制板，高品质电位器，25T 型输出头。堵转扭矩 19kg.cm，有效控制角度为 300°，具有伺服模式和连续转电机工作模式，反馈位置、速度、电压、温度、负载参数，从而实现过载保护。适合应用于教学、创客、机器人关节等小扭力传动应用场景。
+      </div>
+
+      <div class="section-title">基本参数</div>
+      <table>
+        <tr><th>型号 Model</th><td>SC-2150-C001</td></tr>
+        <tr><th>产品名称</th><td>7.4V19公斤串行总线舵机</td></tr>
+        <tr><th>存储温度</th><td>-30°C ~ 80°C</td></tr>
+        <tr><th>运行温度</th><td>-15°C ~ 70°C</td></tr>
+        <tr><th>尺寸 Size</th><td>A: 45.23mm &nbsp; B: 24.73mm &nbsp; C: 35mm</td></tr>
+        <tr><th>重量 Weight</th><td>55 &plusmn; 1g</td></tr>
+        <tr><th>齿轮类型</th><td>铜 (Copper)</td></tr>
+        <tr><th>机构极限角度</th><td>NO limit</td></tr>
+        <tr><th>轴承 Bearing</th><td>滚珠轴承 (Ball bearings)</td></tr>
+        <tr><th>出力轴 Horn gear spline</th><td>25T</td></tr>
+        <tr><th>外壳 Case</th><td>PA+GF</td></tr>
+        <tr><th>舵机线</th><td>15CM</td></tr>
+        <tr><th>马达 Motor</th><td>Core Motor (铁芯电机)</td></tr>
+      </table>
+
+      <div class="section-title">电气参数</div>
+      <table>
+        <tr><th>工作电压 Operating Voltage</th><td class="highlight">4 ~ 7.4V</td></tr>
+        <tr><th>空载速度 No load speed</th><td>0.192sec/60° @7.4V</td></tr>
+        <tr><th>空载电流 Running current (no load)</th><td>150mA @7.4V</td></tr>
+        <tr><th>堵转扭矩 Peak stall torque</th><td class="highlight">19kg.cm @7.4V</td></tr>
+        <tr><th>额定扭矩 Rated torque</th><td>6.3kg.cm @7.4V</td></tr>
+        <tr><th>堵转电流 Stall current</th><td>2.5A @6V</td></tr>
+      </table>
+
+      <div class="section-title">通信与控制</div>
+      <table>
+        <tr><th>控制信号 Command signal</th><td>Digital Packet</td></tr>
+        <tr><th>协议类型 Protocol Type</th><td>Half Duplex Asynchronous Serial Communication (半双工异步串口)</td></tr>
+        <tr><th>ID 范围</th><td>0 ~ 253</td></tr>
+        <tr><th>通信速率</th><td>38400bps ~ 1Mbps</td></tr>
+        <tr><th>控制算法</th><td>PID</td></tr>
+        <tr><th>中位 Neutral Position</th><td>180° (511)</td></tr>
+        <tr><th>旋转角度 Running degree</th><td>300° (0 ~ 1024)</td></tr>
+        <tr><th>电子分辨率 Resolution</th><td>0.322° (330° / 1024)</td></tr>
+      </table>
+
+      <div class="section-title">反馈参数</div>
+      <div class="feedback-grid">
+        <div class="feedback-item">负载 Load</div>
+        <div class="feedback-item">位置 Position</div>
+        <div class="feedback-item">速度 Speed</div>
+        <div class="feedback-item">电压 Voltage</div>
+        <div class="feedback-item">温度 Temperature</div>
+      </div>
+
+      <div class="section-title">工作模式</div>
+      <table>
+        <tr><th>伺服模式 (Servo Mode)</th><td>支持。位置控制模式，可精确控制角度 0~1024 (300°)</td></tr>
+        <tr><th>电机模式 (Motor Mode)</th><td>支持。连续转模式，可控制正转/反转/停止</td></tr>
+        <tr><th>过载保护</th><td>支持。通过反馈负载、温度、电压参数实现</td></tr>
+      </table>
+
+      <div class="section-title">产品图片</div>
+      <div class="product-img">
+        <img src="https://aka.doubaocdn.com/s/a7OkGywGCu" alt="SCS215 舵机产品图" onerror="this.style.display='none';this.parentNode.innerHTML='<p style=\'color:#888;padding:40px 0;\'>图片加载失败，请访问原始页面查看</p>'">
+      </div>
+
+      <div class="section-title">规格书下载</div>
+      <table>
+        <tr><th>详细规格书 PDF</th><td><a href="https://www.feetech.cn/Data/feetechrc/upload/file/20260622/6391771831141325094690260.pdf" target="_blank" style="color:#1a73e8;">SC-2150-C001.pdf</a></td></tr>
+        <tr><th>原始产品页面</th><td><a href="https://www.feetech.cn/74v18kg-serial-bus-steering-gear" target="_blank" style="color:#1a73e8;">feetech.cn - SCS215</a></td></tr>
+      </table>
+    </div>
+
+    <div class="footer">
+      数据来源：<a href="https://www.feetech.cn/74v18kg-serial-bus-steering-gear" target="_blank">飞特官方产品页</a> &nbsp;|&nbsp; 抓取时间：2026-08-19
+    </div>
+  </div>
+</body>
+</html>
