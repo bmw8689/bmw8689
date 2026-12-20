@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>到家帮 - 上门服务平台 | 卖家卖服务 · 买家下单</title>
+<meta name="description" content="到家帮是一个连接上门服务提供者与用户的平台：家政保洁、维修安装、美容美甲、宠物照护等，卖家发布服务，买家一键下单。">
+<style>
+:root{
+  --primary:#ff6a00; --primary-dark:#e55d00; --primary-light:#fff3e9;
+  --ink:#1f2329; --ink-2:#5c6570; --line:#eceff3; --bg:#f7f8fa;
+  --green:#16a34a; --blue:#2563eb; --red:#dc2626; --amber:#d97706;
+  --radius:14px; --shadow:0 2px 12px rgba(31,35,41,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none}
+
+/* ===== Header ===== */
+header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
+.hwrap{max-width:1120px;margin:0 auto;padding:0 20px;height:64px;display:flex;align-items:center;gap:28px}
+.logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800}
+.logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--primary),#ff9500);color:#fff;display:grid;place-items:center;font-size:17px}
+nav{display:flex;gap:4px;flex:1}
+nav button{background:none;padding:8px 14px;border-radius:8px;font-size:15px;color:var(--ink-2);font-weight:500}
+nav button:hover{background:var(--bg)}
+nav button.active{background:var(--primary-light);color:var(--primary);font-weight:700}
+.hbtn{background:var(--primary);color:#fff;padding:9px 18px;border-radius:9px;font-size:14px;font-weight:600}
+.hbtn:hover{background:var(--primary-dark)}
+.badge{display:inline-block;min-width:18px;padding:0 5px;height:18px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;text-align:center;margin-left:5px;vertical-align:2px}
+
+/* ===== Layout ===== */
+main{max-width:1120px;margin:0 auto;padding:24px 20px 80px}
+.view{display:none}.view.show{display:block}
+
+/* ===== Hero ===== */
+.hero{background:linear-gradient(120deg,#ff8a3d,var(--primary) 55%,#ff5252);border-radius:20px;color:#fff;padding:44px 40px;margin-bottom:28px;position:relative;overflow:hidden}
+.hero::after{content:"⚡";position:absolute;right:-10px;bottom:-30px;font-size:190px;opacity:.12}
+.hero h1{font-size:32px;margin-bottom:10px}
+.hero p{opacity:.92;font-size:16px;max-width:560px}
+.hero .stats{display:flex;gap:34px;margin-top:22px}
+.hero .stats b{font-size:24px;display:block}
+.hero .stats span{font-size:13px;opacity:.85}
+
+/* ===== Category & filter ===== */
+.cats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.cat{background:#fff;border:1px solid var(--line);padding:8px 16px;border-radius:999px;font-size:14px;color:var(--ink-2)}
+.cat.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
+.toolbar{display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.toolbar input,.toolbar select{padding:10px 14px;border:1px solid var(--line);border-radius:10px;font-size:14px;background:#fff;outline:none}
+.toolbar input{flex:1;min-width:200px}
+.toolbar input:focus{border-color:var(--primary)}
+
+/* ===== Service grid ===== */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(31,35,41,.1)}
+.cover{height:120px;display:grid;place-items:center;font-size:46px;color:#fff}
+.card .body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
+.card h3{font-size:16px;margin-bottom:4px}
+.card .desc{font-size:13px;color:var(--ink-2);flex:1;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .seller{font-size:12px;color:var(--ink-2);margin-bottom:10px}
+.card .foot{display:flex;align-items:center;justify-content:space-between}
+.price{color:var(--primary);font-weight:800;font-size:19px}
+.price small{font-size:12px;font-weight:400}
+.buy{background:var(--primary);color:#fff;padding:7px 16px;border-radius:8px;font-size:14px;font-weight:600}
+.buy:hover{background:var(--primary-dark)}
+.tagline{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tag{font-size:11px;background:var(--primary-light);color:var(--primary-dark);padding:2px 8px;border-radius:5px}
+.empty{text-align:center;padding:60px 0;color:var(--ink-2)}
+.empty .big{font-size:52px;margin-bottom:10px}
+
+/* ===== Forms ===== */
+.panel{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;max-width:640px;margin:0 auto}
+.panel h2{font-size:20px;margin-bottom:4px}
+.panel .sub{color:var(--ink-2);font-size:14px;margin-bottom:22px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+.field label .req{color:var(--red)}
+.field input,.field textarea,.field select{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:14px;font-family:inherit;outline:none;background:#fff}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(255,106,0,.1)}
+.field textarea{resize:vertical;min-height:90px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.submit{width:100%;background:var(--primary);color:#fff;padding:13px;border-radius:10px;font-size:16px;font-weight:700;margin-top:8px}
+.submit:hover{background:var(--primary-dark)}
+
+/* ===== Orders ===== */
+.order{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:14px}
+.order .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;flex-wrap:wrap}
+.order h3{font-size:16px}
+.st{font-size:12px;padding:3px 10px;border-radius:999px;font-weight:600;white-space:nowrap}
+.st.pending{background:#fef3c7;color:var(--amber)}
+.st.accepted{background:#dbeafe;color:var(--blue)}
+.st.done{background:#dcfce7;color:var(--green)}
+.st.cancelled{background:#fee2e2;color:var(--red)}
+.order .meta{font-size:13px;color:var(--ink-2);display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:4px 16px;margin-bottom:12px}
+.order .acts{display:flex;gap:10px;justify-content:flex-end}
+.obtn{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600}
+.obtn.pri{background:var(--primary);color:#fff}
+.obtn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
+.obtn.danger{background:#fff;border:1px solid #fecaca;color:var(--red)}
+.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tabs button{padding:9px 20px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;color:var(--ink-2)}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+
+/* ===== Modal & toast ===== */
+.mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:100;padding:20px}
+.mask.show{display:grid}
+.modal{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:26px;max-height:88vh;overflow:auto}
+.modal h3{font-size:18px;margin-bottom:16px}
+.toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 22px;border-radius:10px;font-size:14px;z-index:200;display:none}
+footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
+@media(max-width:640px){.hero{padding:30px 22px}.hero h1{font-size:24px}.row2{grid-template-columns:1fr}.hwrap{gap:12px}nav button{padding:8px 10px;font-size:14px}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="hwrap">
+    <div class="logo"><div class="mark">到</div>到家帮</div>
+    <nav id="nav">
+      <button data-v="home" class="active">发现服务</button>
+      <button data-v="publish">发布服务</button>
+      <button data-v="orders">我的订单<span id="ordBadge"></span></button>
+    </nav>
+    <button class="hbtn" onclick="switchView('publish')">＋ 我是卖家，发布服务</button>
+  </div>
+</header>
+
+<main>
+  <!-- 首页 -->
+  <section class="view show" id="v-home">
+    <div class="hero">
+      <h1>专业师傅，随叫随到</h1>
+      <p>家政保洁 · 维修安装 · 美容美甲 · 宠物照护 · 搬家跑腿。卖家在线接单，买家一键下单，上门服务省时省心。</p>
+      <div class="stats">
+        <div><b id="s-count">0</b><span>在售服务</span></div>
+        <div><b id="s-orders">0</b><span>累计成交订单</span></div>
+        <div><b>30分钟</b><span>平均响应</span></div>
+      </div>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="toolbar">
+      <input id="q" placeholder="搜索服务、卖家、区域…" oninput="renderServices()">
+      <select id="sort" onchange="renderServices()">
+        <option value="default">默认排序</option>
+        <option value="priceAsc">价格从低到高</option>
+        <option value="priceDesc">价格从高到低</option>
+        <option value="sales">销量优先</option>
+      </select>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- 发布服务 -->
+  <section class="view" id="v-publish">
+    <div class="panel">
+      <h2>发布上门服务</h2>
+      <p class="sub">填写服务信息，审核通过后即上架，买家可浏览并下单。</p>
+      <form id="pubForm" onsubmit="publishService(event)">
+        <div class="field"><label>服务名称 <span class="req">*</span></label>
+          <input name="title" required maxlength="30" placeholder="例：深度保洁 2 小时上门"></div>
+        <div class="row2">
+          <div class="field"><label>服务分类 <span class="req">*</span></label>
+            <select name="cat" required>
+              <option value="">请选择</option>
+              <option>家政保洁</option><option>维修安装</option><option>美容美甲</option>
+              <option>宠物照护</option><option>搬家跑腿</option><option>家教辅导</option>
+              <option>健康护理</option><option>其他服务</option>
+            </select></div>
+          <div class="field"><label>服务价格（元） <span class="req">*</span></label>
+            <input name="price" type="number" min="1" required placeholder="例：128"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>计价单位</label>
+            <select name="unit"><option>次</option><option>小时</option><option>件</option><option>单</option></select></div>
+          <div class="field"><label>服务区域 <span class="req">*</span></label>
+            <input name="area" required placeholder="例：朝阳区 · 海淀区"></div>
+        </div>
+        <div class="field"><label>卖家名称 <span class="req">*</span></label>
+          <input name="seller" required maxlength="20" placeholder="例：王师傅家政"></div>
+        <div class="field"><label>联系电话 <span class="req">*</span></label>
+          <input name="phone" required pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
+        <div class="field"><label>服务描述 <span class="req">*</span></label>
+          <textarea name="desc" required maxlength="200" placeholder="介绍服务内容、时长、携带工具、售后保障等"></textarea></div>
+        <button class="submit" type="submit">立即发布上架</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- 我的订单 -->
+  <section class="view" id="v-orders">
+    <div class="tabs">
+      <button class="on" data-role="buyer" onclick="switchTab('buyer',this)">我买的服务（买家）</button>
+      <button data-role="seller" onclick="switchTab('seller',this)">我卖出的服务（卖家）</button>
+    </div>
+    <div id="orderList"></div>
+  </section>
+</main>
+
+<footer>到家帮 DaoJiaBang · 让好服务到家 · © 2026</footer>
+
+<!-- 下单弹窗 -->
+<div class="mask" id="buyMask">
+  <div class="modal">
+    <h3 id="buyTitle">确认下单</h3>
+    <form id="buyForm" onsubmit="placeOrder(event)">
+      <div class="field"><label>服务</label><input id="bSvc" disabled></div>
+      <div class="row2">
+        <div class="field"><label>联系人 <span class="req">*</span></label><input name="name" required placeholder="您的称呼"></div>
+        <div class="field"><label>联系电话 <span class="req">*</span></label><input name="phone" required pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
+      </div>
+      <div class="field"><label>上门地址 <span class="req">*</span></label><input name="addr" required placeholder="小区 / 楼栋 / 门牌号"></div>
+      <div class="field"><label>期望上门时间 <span class="req">*</span></label><input name="time" type="datetime-local" required></div>
+      <div class="field"><label>备注</label><textarea name="note" placeholder="特殊情况、需求说明（选填）"></textarea></div>
+      <div style="display:flex;gap:12px">
+        <button type="button" class="obtn ghost" style="flex:1;padding:12px" onclick="closeBuy()">取消</button>
+        <button type="submit" class="submit" style="margin-top:0">确认下单</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const CATS = {
+  "家政保洁":["🧹","#ff8a3d"], "维修安装":["🔧","#2563eb"], "美容美甲":["💅","#ec4899"],
+  "宠物照护":["🐕","#16a34a"], "搬家跑腿":["📦","#7c3aed"], "家教辅导":["📚","#0891b2"],
+  "健康护理":["🩺","#dc2626"], "其他服务":["✨","#64748b"]
+};
+const SEED = [
+  {id:1,title:"日常保洁 3 小时",cat:"家政保洁",price:120,unit:"次",area:"朝阳区 · 海淀区",seller:"洁净到家工作室",phone:"13800000001",desc:"两人小组上门，含厨房卫生间深度清洁，自带工具与环保清洁剂。",sales:326,rating:4.9,seed:true},
+  {id:2,title:"空调清洗（挂机/柜机）",cat:"维修安装",price:99,unit:"台",area:"全城",seller:"老兵家电维修",phone:"13800000002",desc:"高压蒸汽深度清洗，除菌除味，清洗后制冷效果显著提升。",sales:214,rating:4.8,seed:true},
+  {id:3,title:"上门美甲 · 款式任选",cat:"美容美甲",price:88,unit:"次",area:"朝阳区",seller:"小柚美甲",phone:"13800000003",desc:"可带 200+ 款式图册上门，甲油胶品牌可选，附卸甲服务。",sales:158,rating:4.9,seed:true},
+  {id:4,title:"遛狗 + 喂食看护（2 次/日）",cat:"宠物照护",price:60,unit:"天",area:"海淀区 · 西城区",seller:"毛孩子驿站",phone:"13800000004",desc:"出差旅行好帮手，每次服务拍照视频反馈，持证宠物护理师。",sales:97,rating:5.0,seed:true},
+  {id:5,title:"小型搬家 · 面包车 2 小时",cat:"搬家跑腿",price:180,unit:"单",area:"全城",seller:"快搬达",phone:"13800000005",desc:"含司机搬运协助，适合学生、单身公寓小件搬运，可开票。",sales:263,rating:4.7,seed:true},
+  {id:6,title:"中小学数学上门辅导",cat:"家教辅导",price:200,unit:"小时",area:"西城区 · 东城区",seller:"李老师家教",phone:"13800000006",desc:"师范院校毕业，8 年教龄，先试听后付费，按孩子进度定制教案。",sales:75,rating:4.9,seed:true}
+];
+
+let services = JSON.parse(localStorage.getItem("djb_services") || "null") || SEED.slice();
+let orders   = JSON.parse(localStorage.getItem("djb_orders")  || "[]");
+let curCat = "", curBuyId = null, orderTab = "buyer";
+let nextSvc = Math.max(...services.map(s=>s.id)) + 1;
+let nextOrd = 1;
+
+const save = () => { localStorage.setItem("djb_services", JSON.stringify(services)); localStorage.setItem("djb_orders", JSON.stringify(orders)); };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ===== 导航 ===== */
+function switchView(v){
+  document.querySelectorAll(".view").forEach(el=>el.classList.remove("show"));
+  document.getElementById("v-"+v).classList.add("show");
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active", b.dataset.v===v));
+  if(v==="orders") renderOrders();
+  window.scrollTo({top:0});
+}
+document.getElementById("nav").addEventListener("click", e=>{ if(e.target.dataset.v) switchView(e.target.dataset.v); });
+
+/* ===== 分类 ===== */
+function renderCats(){
+  const box = document.getElementById("cats");
+  box.innerHTML = `<button class="cat ${curCat===""?"on":""}" onclick="setCat('')">全部</button>` +
+    Object.keys(CATS).map(c=>`<button class="cat ${curCat===c?"on":""}" onclick="setCat('${c}')">${CATS[c][0]} ${c}</button>`).join("");
+}
+function setCat(c){ curCat=c; renderCats(); renderServices(); }
+
+/* ===== 服务列表 ===== */
+function renderServices(){
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const sort = document.getElementById("sort").value;
+  let list = services.filter(s =>
+    (!curCat || s.cat===curCat) &&
+    (!q || (s.title+s.seller+s.area+s.desc).toLowerCase().includes(q)));
+  if(sort==="priceAsc") list.sort((a,b)=>a.price-b.price);
+  else if(sort==="priceDesc") list.sort((a,b)=>b.price-a.price);
+  else if(sort==="sales") list.sort((a,b)=>b.sales-a.sales);
+
+  document.getElementById("grid").innerHTML = list.length ? list.map(s=>{
+    const [icon,color]=CATS[s.cat]||CATS["其他服务"];
+    return `<div class="card">
+      <div class="cover" style="background:linear-gradient(135deg,${color},${color}bb)">${icon}</div>
+      <div class="body">
+        <div class="tagline"><span class="tag">${esc(s.cat)}</span><span class="tag">${esc(s.area)}</span></div>
+        <h3>${esc(s.title)}</h3>
+        <p class="desc">${esc(s.desc)}</p>
+        <div class="seller">👤 ${esc(s.seller)} · 评分 ${s.rating ?? "5.0"} · 已售 ${s.sales}</div>
+        <div class="foot">
+          <div class="price">¥${s.price}<small>/${esc(s.unit)}</small></div>
+          <button class="buy" onclick="openBuy(${s.id})">立即下单</button>
+        </div>
+      </div></div>`;
+  }).join("") : `<div class="empty" style="grid-column:1/-1"><div class="big">🔍</div>没有找到相关服务，换个关键词试试</div>`;
+
+  document.getElementById("s-count").textContent = services.length;
+  document.getElementById("s-orders").textContent = orders.filter(o=>o.status==="done").length + services.reduce((a,s)=>a+(s.sales||0),0);
+}
+
+/* ===== 发布服务 ===== */
+function publishService(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  services.unshift({
+    id: nextSvc++, title:f.get("title").trim(), cat:f.get("cat"), price:+f.get("price"),
+    unit:f.get("unit"), area:f.get("area").trim(), seller:f.get("seller").trim(),
+    phone:f.get("phone").trim(), desc:f.get("desc").trim(), sales:0, rating:5.0
+  });
+  save(); e.target.reset();
+  toast("✅ 发布成功，服务已上架！");
+  switchView("home"); renderServices();
+}
+
+/* ===== 下单 ===== */
+function openBuy(id){
+  curBuyId = id;
+  const s = services.find(x=>x.id===id);
+  document.getElementById("buyTitle").textContent = "下单：" + s.title;
+  document.getElementById("bSvc").value = `¥${s.price}/${s.unit} · ${s.seller} · ${s.area}`;
+  document.getElementById("buyMask").classList.add("show");
+}
+function closeBuy(){ document.getElementById("buyMask").classList.remove("show"); }
+function placeOrder(e){
+  e.preventDefault();
+  const s = services.find(x=>x.id===curBuyId);
+  const f = new FormData(e.target);
+  orders.unshift({
+    id: nextOrd++, svcId:s.id, svcTitle:s.title, svcSeller:s.seller, svcPhone:s.phone,
+    price:s.price, unit:s.unit, buyer:f.get("name").trim(), buyerPhone:f.get("phone").trim(),
+    addr:f.get("addr").trim(), time:f.get("time").replace("T"," "), note:f.get("note").trim(),
+    status:"pending", createdAt:new Date().toLocaleString("zh-CN")
+  });
+  save(); closeBuy(); e.target.reset(); updateBadge();
+  toast("🎉 下单成功！卖家将尽快与您联系");
+  switchView("orders");
+}
+
+/* ===== 订单 ===== */
+const ST = {pending:["待接单","pending"],accepted:["已接单","accepted"],done:["已完成","done"],cancelled:["已取消","cancelled"]};
+function switchTab(r,btn){ orderTab=r; document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===btn)); renderOrders(); }
+function renderOrders(){
+  const list = orders.filter(o => orderTab==="buyer" ? true : true); // 演示环境：全部订单可见
+  document.getElementById("orderList").innerHTML = list.length ? list.map(o=>{
+    const [txt,cls]=ST[o.status];
+    let acts = "";
+    if(o.status==="pending")
+      acts = `<button class="obtn pri" onclick="setOrd(${o.id},'accepted')">卖家接单</button>
+              <button class="obtn danger" onclick="setOrd(${o.id},'cancelled')">取消订单</button>`;
+    else if(o.status==="accepted")
+      acts = `<button class="obtn pri" onclick="setOrd(${o.id},'done')">完成服务</button>
+              <button class="obtn ghost" onclick="setOrd(${o.id},'cancelled')">取消订单</button>`;
+    return `<div class="order">
+      <div class="top"><h3>#${o.id} ${esc(o.svcTitle)} <span style="color:var(--primary)">¥${o.price}/${esc(o.unit)}</span></h3>
+        <span class="st ${cls}">${txt}</span></div>
+      <div class="meta">
+        <span>🧑 买家：${esc(o.buyer)}（${esc(o.buyerPhone)}）</span>
+        <span>🏠 卖家：${esc(o.svcSeller)}（${esc(o.svcPhone)}）</span>
+        <span>📍 地址：${esc(o.addr)}</span>
+        <span>🕐 上门时间：${esc(o.time)}</span>
+        <span>🗓 下单于：${esc(o.createdAt)}</span>
+        ${o.note?`<span>📝 备注：${esc(o.note)}</span>`:""}
+      </div>
+      <div class="acts">${acts}</div></div>`;
+  }).join("") : `<div class="empty"><div class="big">📭</div>暂无订单，去「发现服务」下第一单吧</div>`;
+  updateBadge();
+}
+function setOrd(id, st){
+  const o = orders.find(x=>x.id===id);
+  o.status = st;
+  if(st==="done"){ const s=services.find(x=>x.id===o.svcId); if(s){ s.sales++; } }
+  save(); renderOrders(); renderServices();
+  toast(st==="accepted"?"卖家已接单，请保持电话畅通":st==="done"?"✅ 服务已完成，感谢使用到家帮！":"订单已取消");
+}
+function updateBadge(){
+  const n = orders.filter(o=>o.status==="pending"||o.status==="accepted").length;
+  document.getElementById("ordBadge").innerHTML = n?`<span class="badge">${n}</span>`:"";
+}
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.style.display = "none"; }, 2500);
+}
+
+document.getElementById("buyMask").addEventListener("click", e=>{ if(e.target.id==="buyMask") closeBuy(); });
+
+renderCats(); renderServices(); updateBadge();
+</script>
+</body>
+</html>
