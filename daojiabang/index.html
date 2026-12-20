@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>到家帮 - 上门服务平台 | 发布服务 · 发布需求 · 在线接单</title>
-<meta name="description" content="到家帮：搬家、做家务、打扫卫生、做饭、按摩、遛狗、洗衣、维修电器家具、跑腿等上门服务。用户可发布服务出售，也可发布需求求服务，服务金额自由定价。">
+<title>到家帮 - 上门服务平台 | 发布服务 · 发布需求 · 报价接单 · 评价</title>
+<meta name="description" content="到家帮：搬家、做家务、打扫卫生、做饭、按摩、遛狗、洗衣、维修电器家具、跑腿等上门服务平台。用户可发布服务出售，也可发布需求悬赏报价，师傅接单，交易完成可互相评价。">
 <style>
 :root{
   --primary:#ff6a00; --primary-dark:#e55d00; --primary-light:#fff3e9;
@@ -18,24 +18,30 @@ button{font-family:inherit;cursor:pointer;border:none}
 
 /* ===== Header ===== */
 header{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line)}
-.hwrap{max-width:1120px;margin:0 auto;padding:0 20px;height:64px;display:flex;align-items:center;gap:20px}
+.hwrap{max-width:1160px;margin:0 auto;padding:0 20px;height:64px;display:flex;align-items:center;gap:16px}
 .logo{display:flex;align-items:center;gap:9px;font-size:21px;font-weight:800;white-space:nowrap}
 .logo .mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--primary),#ff9500);color:#fff;display:grid;place-items:center;font-size:17px}
 nav{display:flex;gap:2px;flex:1;overflow-x:auto}
-nav button{background:none;padding:8px 12px;border-radius:8px;font-size:15px;color:var(--ink-2);font-weight:500;white-space:nowrap}
+nav button{background:none;padding:8px 11px;border-radius:8px;font-size:15px;color:var(--ink-2);font-weight:500;white-space:nowrap}
 nav button:hover{background:var(--bg)}
 nav button.active{background:var(--primary-light);color:var(--primary);font-weight:700}
-.badge{display:inline-block;min-width:18px;padding:0 5px;height:18px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;text-align:center;margin-left:5px;vertical-align:2px}
+.userbox{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--primary),#ff9500);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px}
+.uname{font-size:14px;font-weight:600}
+.loginbtn{background:var(--primary);color:#fff;padding:8px 18px;border-radius:9px;font-size:14px;font-weight:600}
+.loginbtn:hover{background:var(--primary-dark)}
+.logoutbtn{background:none;color:var(--ink-2);font-size:13px;text-decoration:underline}
+.badge{display:inline-block;min-width:18px;padding:0 5px;height:18px;line-height:18px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;text-align:center;margin-left:4px;vertical-align:2px}
 
 /* ===== Layout ===== */
-main{max-width:1120px;margin:0 auto;padding:24px 20px 80px}
+main{max-width:1160px;margin:0 auto;padding:24px 20px 80px}
 .view{display:none}.view.show{display:block}
 
 /* ===== Hero ===== */
 .hero{background:linear-gradient(120deg,#ff8a3d,var(--primary) 55%,#ff5252);border-radius:20px;color:#fff;padding:40px;margin-bottom:26px;position:relative;overflow:hidden}
 .hero::after{content:"⚡";position:absolute;right:-10px;bottom:-30px;font-size:180px;opacity:.12}
 .hero h1{font-size:30px;margin-bottom:8px}
-.hero p{opacity:.92;font-size:15px;max-width:640px}
+.hero p{opacity:.92;font-size:15px;max-width:660px}
 .hero .stats{display:flex;gap:34px;margin-top:20px}
 .hero .stats b{font-size:23px;display:block}
 .hero .stats span{font-size:13px;opacity:.85}
@@ -53,7 +59,8 @@ main{max-width:1120px;margin:0 auto;padding:24px 20px 80px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
 .card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;transition:transform .15s,box-shadow .15s}
 .card:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(31,35,41,.1)}
-.cover{height:110px;display:grid;place-items:center;font-size:44px;color:#fff}
+.cover{height:110px;display:grid;place-items:center;font-size:44px;color:#fff;position:relative}
+.fav{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.9);border-radius:50%;width:32px;height:32px;font-size:16px;display:grid;place-items:center}
 .card .body{padding:14px 16px 16px;flex:1;display:flex;flex-direction:column}
 .card h3{font-size:16px;margin-bottom:4px}
 .card .desc{font-size:13px;color:var(--ink-2);flex:1;margin-bottom:10px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -83,8 +90,12 @@ main{max-width:1120px;margin:0 auto;padding:24px 20px 80px}
 .st.open{background:#dcfce7;color:var(--green)}
 .st.taken{background:#fef3c7;color:var(--amber)}
 .st.closed{background:#f1f5f9;color:var(--ink-2)}
+.st.pending{background:#fef3c7;color:var(--amber)}
+.st.accepted{background:#dbeafe;color:var(--blue)}
+.st.done{background:#dcfce7;color:var(--green)}
+.st.cancelled{background:#fee2e2;color:var(--red)}
 
-/* ===== Forms ===== */
+/* ===== Forms & panels ===== */
 .panel{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:28px;max-width:660px;margin:0 auto}
 .panel h2{font-size:20px;margin-bottom:4px}
 .panel .sub{color:var(--ink-2);font-size:14px;margin-bottom:22px}
@@ -98,28 +109,41 @@ main{max-width:1120px;margin:0 auto;padding:24px 20px 80px}
 .submit{width:100%;background:var(--primary);color:#fff;padding:13px;border-radius:10px;font-size:16px;font-weight:700;margin-top:8px}
 .submit.purple{background:var(--purple)}.submit.purple:hover{background:#6d28d9}
 
-/* ===== Orders ===== */
-.order{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:14px}
-.order .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;flex-wrap:wrap}
-.order h3{font-size:16px}
-.order .meta{font-size:13px;color:var(--ink-2);display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 16px;margin-bottom:12px}
-.order .acts{display:flex;gap:10px;justify-content:flex-end}
+/* ===== Orders & mine rows ===== */
+.order,.mrow{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px;margin-bottom:14px}
+.order .top,.mrow .top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:10px;flex-wrap:wrap}
+.order h3,.mrow h3{font-size:16px}
+.order .meta,.mrow .meta{font-size:13px;color:var(--ink-2);display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:4px 16px;margin-bottom:12px}
+.order .acts,.mrow .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .obtn{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:600}
 .obtn.pri{background:var(--primary);color:#fff}
+.obtn.purple{background:var(--purple);color:#fff}
 .obtn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink-2)}
 .obtn.danger{background:#fff;border:1px solid #fecaca;color:var(--red)}
-.tabs{display:flex;gap:8px;margin-bottom:20px}
+.tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
 .tabs button{padding:9px 20px;border-radius:10px;background:#fff;border:1px solid var(--line);font-size:14px;color:var(--ink-2)}
 .tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+
+/* ===== App list & reviews ===== */
+.app{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.app .who{font-weight:700}
+.app .q{color:var(--purple);font-weight:800}
+.app small{display:block;color:var(--ink-2);font-weight:400;font-size:12px}
+.review{border-top:1px dashed var(--line);padding:10px 0;font-size:13px}
+.review b{font-size:13px}
+.review .stars{color:#f59e0b;letter-spacing:2px}
 
 /* ===== Modal & toast ===== */
 .mask{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;place-items:center;z-index:100;padding:20px}
 .mask.show{display:grid}
-.modal{background:#fff;border-radius:16px;max-width:520px;width:100%;padding:26px;max-height:88vh;overflow:auto}
+.modal{background:#fff;border-radius:16px;max-width:540px;width:100%;padding:26px;max-height:88vh;overflow:auto}
 .modal h3{font-size:18px;margin-bottom:16px}
+.star-pick{display:flex;gap:6px;font-size:30px}
+.star-pick span{cursor:pointer;color:#d1d5db;transition:color .1s}
+.star-pick span.on{color:#f59e0b}
 .toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 22px;border-radius:10px;font-size:14px;z-index:200;display:none;max-width:90vw}
 footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
-@media(max-width:640px){.hero{padding:28px 20px}.hero h1{font-size:23px}.row2{grid-template-columns:1fr}.hwrap{gap:10px}nav button{padding:8px 9px;font-size:14px}}
+@media(max-width:640px){.hero{padding:28px 20px}.hero h1{font-size:23px}.row2{grid-template-columns:1fr}.hwrap{gap:8px}nav button{padding:8px 8px;font-size:14px}.uname{display:none}}
 </style>
 </head>
 <body>
@@ -129,11 +153,13 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
     <div class="logo"><div class="mark">到</div>到家帮</div>
     <nav id="nav">
       <button data-v="home" class="active">找服务</button>
-      <button data-v="demands">找需求 · 接单</button>
+      <button data-v="demands">找需求 · 报价</button>
       <button data-v="publish">发布服务</button>
       <button data-v="pdemand">发布需求</button>
+      <button data-v="mine">我的空间</button>
       <button data-v="orders">我的订单<span id="ordBadge"></span></button>
     </nav>
+    <div class="userbox" id="userBox"></div>
   </div>
 </header>
 
@@ -142,7 +168,7 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
   <section class="view show" id="v-home">
     <div class="hero">
       <h1>专业师傅，随叫随到</h1>
-      <p>搬家 · 做家务 · 打扫卫生 · 做饭 · 按摩 · 遛狗 · 洗衣 · 维修电器家具 · 跑腿…… 卖家发布服务定价，买家一键下单；没有想要的服务？发布需求，等师傅来接单。</p>
+      <p>搬家 · 做家务 · 打扫卫生 · 做饭 · 按摩 · 遛狗 · 洗衣 · 维修电器家具 · 跑腿…… 卖家定价发布服务，买家下单并评价；没有想要的服务？发布需求，等师傅报价接单。</p>
       <div class="stats">
         <div><b id="s-count">0</b><span>在售服务</span></div>
         <div><b id="s-dm">0</b><span>悬赏需求</span></div>
@@ -157,16 +183,17 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
         <option value="priceAsc">金额从低到高</option>
         <option value="priceDesc">金额从高到低</option>
         <option value="sales">销量优先</option>
+        <option value="rating">评分优先</option>
       </select>
     </div>
     <div class="grid" id="gridSvc"></div>
   </section>
 
-  <!-- 找需求（接单） -->
+  <!-- 找需求 -->
   <section class="view" id="v-demands">
     <div class="hero" style="background:linear-gradient(120deg,#8b5cf6,var(--purple) 55%,#4f46e5)">
-      <h1>有人悬赏求服务，你去接</h1>
-      <p>用户发布需求和金额，师傅看到合适的直接接单，联系对方上门完成服务。</p>
+      <h1>有人悬赏求服务，报价接单</h1>
+      <p>用户发布需求和预算，师傅按预算或更优价格报名，发布人择优确认，完成后互相评价。</p>
       <div class="stats"><div><b id="s-open">0</b><span>接单中需求</span></div></div>
     </div>
     <div class="cats" id="catsDm"></div>
@@ -185,7 +212,7 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
   <section class="view" id="v-publish">
     <div class="panel">
       <h2>发布上门服务（出售）</h2>
-      <p class="sub">填写服务信息与金额，发布后买家即可浏览并下单。</p>
+      <p class="sub">填写服务信息与金额，发布后买家即可浏览、下单并评价。</p>
       <form id="pubForm" onsubmit="publishService(event)">
         <div class="field"><label>服务名称 <span class="req">*</span></label>
           <input name="title" required maxlength="30" placeholder="例：搬家小面 · 含2名搬运"></div>
@@ -203,15 +230,9 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
         </div>
         <div class="field"><label>服务区域 <span class="req">*</span></label>
           <input name="area" required placeholder="例：朝阳区 · 海淀区 / 全城"></div>
-        <div class="row2">
-          <div class="field"><label>卖家名称 <span class="req">*</span></label>
-            <input name="seller" required maxlength="20" placeholder="例：王师傅家政"></div>
-          <div class="field"><label>联系电话 <span class="req">*</span></label>
-            <input name="phone" required pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
-        </div>
         <div class="field"><label>服务描述 <span class="req">*</span></label>
           <textarea name="desc" required maxlength="200" placeholder="服务内容、时长、携带工具、售后保障等"></textarea></div>
-        <button class="submit" type="submit">立即发布上架</button>
+        <button class="submit" type="submit">登录并发布上架</button>
       </form>
     </div>
   </section>
@@ -220,7 +241,7 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
   <section class="view" id="v-pdemand">
     <div class="panel">
       <h2>发布上门需求（悬赏）</h2>
-      <p class="sub">说出你要什么服务、愿意出多少钱，师傅在线接单与您联系。</p>
+      <p class="sub">说出你要什么服务、预算多少，师傅报价报名，你择优确认。</p>
       <form id="pdForm" onsubmit="publishDemand(event)">
         <div class="field"><label>需求标题 <span class="req">*</span></label>
           <input name="title" required maxlength="30" placeholder="例：周六上午找 2 人帮忙搬钢琴"></div>
@@ -238,25 +259,29 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
         </div>
         <div class="field"><label>服务区域 / 地址 <span class="req">*</span></label>
           <input name="area" required placeholder="例：朝阳区望京 · 某小区"></div>
-        <div class="row2">
-          <div class="field"><label>联系人 <span class="req">*</span></label>
-            <input name="contact" required maxlength="20" placeholder="您的称呼"></div>
-          <div class="field"><label>联系电话 <span class="req">*</span></label>
-            <input name="phone" required pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
-        </div>
         <div class="field"><label>需求描述 <span class="req">*</span></label>
           <textarea name="desc" required maxlength="200" placeholder="具体要做什么、物品情况、特殊要求等"></textarea></div>
-        <button class="submit purple" type="submit">发布需求，等待接单</button>
+        <button class="submit purple" type="submit">登录并发布需求</button>
       </form>
     </div>
+  </section>
+
+  <!-- 我的空间 -->
+  <section class="view" id="v-mine">
+    <div class="tabs" id="mineTabs">
+      <button class="on" data-f="svc" onclick="switchMine('svc',this)">我的服务</button>
+      <button data-f="dm" onclick="switchMine('dm',this)">我的需求</button>
+      <button data-f="fav" onclick="switchMine('fav',this)">我的收藏</button>
+    </div>
+    <div id="mineBody"></div>
   </section>
 
   <!-- 我的订单 -->
   <section class="view" id="v-orders">
     <div class="tabs">
       <button class="on" data-f="all" onclick="switchTab('all',this)">全部订单</button>
-      <button data-f="service" onclick="switchTab('service',this)">我买的服务</button>
-      <button data-f="demand" onclick="switchTab('demand',this)">我接的需求单</button>
+      <button data-f="asBuyer" onclick="switchTab('asBuyer',this)">我作为需求方</button>
+      <button data-f="asSeller" onclick="switchTab('asSeller',this)">我作为服务方</button>
     </div>
     <div id="orderList"></div>
   </section>
@@ -264,7 +289,23 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
 
 <footer>到家帮 DaoJiaBang · 让好服务到家 · © 2026</footer>
 
-<!-- 下单弹窗（买家买服务） -->
+<!-- 登录弹窗 -->
+<div class="mask" id="loginMask">
+  <div class="modal" style="max-width:420px">
+    <h3>登录 / 注册 到家帮</h3>
+    <p style="font-size:13px;color:var(--ink-2);margin-bottom:16px">演示环境：手机号即账号，数据保存在本浏览器。</p>
+    <form id="loginForm" onsubmit="doLogin(event)">
+      <div class="field"><label>昵称 <span class="req">*</span></label><input name="name" required maxlength="20" placeholder="例：李师傅 / 小赵"></div>
+      <div class="field"><label>手机号 <span class="req">*</span></label><input name="phone" required pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
+      <div style="display:flex;gap:12px">
+        <button type="button" class="obtn ghost" style="flex:1;padding:12px" onclick="hide('loginMask')">取消</button>
+        <button type="submit" class="submit" style="margin-top:0">进入平台</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 下单弹窗（买服务） -->
 <div class="mask" id="buyMask">
   <div class="modal">
     <h3 id="buyTitle">确认下单</h3>
@@ -285,22 +326,45 @@ footer{text-align:center;color:var(--ink-2);font-size:13px;padding:30px 20px}
   </div>
 </div>
 
-<!-- 接单弹窗（师傅接需求） -->
-<div class="mask" id="takeMask">
+<!-- 报价报名弹窗 -->
+<div class="mask" id="applyMask">
   <div class="modal">
-    <h3 id="takeTitle">我要接单</h3>
-    <form id="takeForm" onsubmit="takeDemand(event)">
-      <div class="field"><label>需求</label><input id="tDm" disabled></div>
-      <div class="row2">
-        <div class="field"><label>师傅/团队名称 <span class="req">*</span></label><input name="name" required maxlength="20" placeholder="例：李师傅搬运"></div>
-        <div class="field"><label>联系电话 <span class="req">*</span></label><input name="phone" required pattern="1[0-9]{10}" placeholder="11 位手机号"></div>
-      </div>
-      <div class="field"><label>接单留言</label><textarea name="note" placeholder="您的经验、可上门时间等（选填）"></textarea></div>
+    <h3 id="applyTitle">报价接单</h3>
+    <form id="applyForm" onsubmit="applyDemand(event)">
+      <div class="field"><label>需求</label><input id="aDm" disabled></div>
+      <div class="field"><label>我的报价（元） <span class="req">*</span></label>
+        <input name="quote" type="number" min="1" required></div>
+      <div class="field"><label>接单留言</label>
+        <textarea name="note" placeholder="您的经验、可上门时间、包含服务等（选填）"></textarea></div>
       <div style="display:flex;gap:12px">
-        <button type="button" class="obtn ghost" style="flex:1;padding:12px" onclick="hide('takeMask')">取消</button>
-        <button type="submit" class="submit purple" style="margin-top:0">确认接单</button>
+        <button type="button" class="obtn ghost" style="flex:1;padding:12px" onclick="hide('applyMask')">取消</button>
+        <button type="submit" class="submit purple" style="margin-top:0">提交报名</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- 查看报名弹窗 -->
+<div class="mask" id="appsMask">
+  <div class="modal">
+    <h3 id="appsTitle">报名师傅</h3>
+    <div id="appsList"></div>
+    <button class="obtn ghost" style="width:100%;padding:11px;margin-top:6px" onclick="hide('appsMask')">关闭</button>
+  </div>
+</div>
+
+<!-- 评价弹窗 -->
+<div class="mask" id="rateMask">
+  <div class="modal" style="max-width:440px">
+    <h3 id="rateTitle">评价服务</h3>
+    <div class="field"><label>评分</label>
+      <div class="star-pick" id="starPick"></div></div>
+    <div class="field"><label>评价内容</label>
+      <textarea id="rateText" maxlength="100" placeholder="师傅准时吗？服务满意吗？（选填）"></textarea></div>
+    <div style="display:flex;gap:12px">
+      <button type="button" class="obtn ghost" style="flex:1;padding:12px" onclick="hide('rateMask')">取消</button>
+      <button class="submit" style="margin-top:0" onclick="submitRate()">发布评价</button>
+    </div>
   </div>
 </div>
 
@@ -318,27 +382,30 @@ const CATS = {
 };
 const DEFAULT_ICON = ["✏️","#64748b"];
 const SVC_SEED = [
-  {id:1,title:"日常保洁 3 小时",cat:"打扫卫生",price:120,unit:"次",area:"朝阳区 · 海淀区",seller:"洁净到家工作室",phone:"13800000001",desc:"两人小组上门，含厨房卫生间深度清洁，自带工具与环保清洁剂。",sales:326,rating:4.9},
-  {id:2,title:"小型搬家 · 面包车+2 搬运",cat:"搬家搬运",price:180,unit:"单",area:"全城",seller:"快搬达",phone:"13800000002",desc:"含司机搬运协助，适合学生、单身公寓小件搬运，可开票。",sales:263,rating:4.7},
-  {id:3,title:"家常做饭 · 4 菜 1 汤",cat:"做饭",price:98,unit:"次",area:"西城区 · 东城区",seller:"张阿姨家宴",phone:"13800000003",desc:"买菜或带菜上门均可，擅长家常菜、老人餐、儿童餐，餐后清理厨房。",sales:142,rating:4.9},
-  {id:4,title:"中式推拿 60 分钟",cat:"按摩推拿",price:158,unit:"次",area:"朝阳区",seller:"正骨堂上门推拿",phone:"13800000004",desc:"持证推拿师上门，自带一次性床单精油，肩颈腰背放松。",sales:187,rating:4.8},
-  {id:5,title:"遛狗 + 喂食看护（2 次/日）",cat:"遛狗宠物",price:60,unit:"天",area:"海淀区 · 西城区",seller:"毛孩子驿站",phone:"13800000005",desc:"出差旅行好帮手，每次服务拍照视频反馈，持证宠物护理师。",sales:97,rating:5.0},
-  {id:6,title:"洗衣洗鞋 · 取送上门 5 件",cat:"洗衣洗鞋",price:75,unit:"单",area:"全城",seller:"净洗洗衣管家",phone:"13800000006",desc:"专业设备清洗烘干，48 小时送回，羽绒服球鞋特殊护理。",sales:121,rating:4.7},
-  {id:7,title:"空调清洗（挂机/柜机）",cat:"家电深洗",price:99,unit:"台",area:"全城",seller:"老兵家电维修",phone:"13800000007",desc:"高压蒸汽深度清洗，除菌除味，清洗后制冷效果显著提升。",sales:214,rating:4.8},
-  {id:8,title:"电器检修 · 冰箱/洗衣机/热水器",cat:"电器维修",price:80,unit:"次",area:"朝阳 · 海淀 · 丰台",seller:"老兵家电维修",phone:"13800000007",desc:"上门检测，配件成本价，修不好不收费（80 元含基础检测费）。",sales:166,rating:4.8},
-  {id:9,title:"家具维修组装 · 宜家类",cat:"家具维修组装",price:100,unit:"件",area:"全城",seller:"木匠小刘",phone:"13800000008",desc:"床、柜、桌组装与修补，自带电动工具，两件套起上门。",sales:88,rating:4.9},
-  {id:10,title:"跑腿代取送 · 5 公里内",cat:"跑腿代办",price:30,unit:"单",area:"全城",seller:"飞毛腿跑腿",phone:"13800000009",desc:"文件、钥匙、餐食代取送，30 分钟响应，全程保价。",sales:402,rating:4.8}
+  {id:1,title:"日常保洁 3 小时",cat:"打扫卫生",price:120,unit:"次",area:"朝阳区 · 海淀区",seller:"洁净到家工作室",phone:"13800000001",desc:"两人小组上门，含厨房卫生间深度清洁，自带工具与环保清洁剂。",sales:326,rating:4.9,reviews:[{stars:5,by:"陈女士",text:"打扫得非常干净，准时到位！",at:"2026-12-15"},{stars:5,by:"周先生",text:"厨房油污都处理了，推荐。",at:"2026-12-10"}]},
+  {id:2,title:"小型搬家 · 面包车+2 搬运",cat:"搬家搬运",price:180,unit:"单",area:"全城",seller:"快搬达",phone:"13800000002",desc:"含司机搬运协助，适合学生、单身公寓小件搬运，可开票。",sales:263,rating:4.7,reviews:[{stars:4,by:"小林",text:"速度快，箱子没有磕碰。",at:"2026-12-12"}]},
+  {id:3,title:"家常做饭 · 4 菜 1 汤",cat:"做饭",price:98,unit:"次",area:"西城区 · 东城区",seller:"张阿姨家宴",phone:"13800000003",desc:"买菜或带菜上门均可，擅长家常菜、老人餐、儿童餐，餐后清理厨房。",sales:142,rating:4.9,reviews:[{stars:5,by:"王女士",text:"红烧肉一绝，老人孩子都爱吃。",at:"2026-12-14"}]},
+  {id:4,title:"中式推拿 60 分钟",cat:"按摩推拿",price:158,unit:"次",area:"朝阳区",seller:"正骨堂上门推拿",phone:"13800000004",desc:"持证推拿师上门，自带一次性床单精油，肩颈腰背放松。",sales:187,rating:4.8,reviews:[]},
+  {id:5,title:"遛狗 + 喂食看护（2 次/日）",cat:"遛狗宠物",price:60,unit:"天",area:"海淀区 · 西城区",seller:"毛孩子驿站",phone:"13800000005",desc:"出差旅行好帮手，每次服务拍照视频反馈，持证宠物护理师。",sales:97,rating:5.0,reviews:[]},
+  {id:6,title:"洗衣洗鞋 · 取送上门 5 件",cat:"洗衣洗鞋",price:75,unit:"单",area:"全城",seller:"净洗洗衣管家",phone:"13800000006",desc:"专业设备清洗烘干，48 小时送回，羽绒服球鞋特殊护理。",sales:121,rating:4.7,reviews:[]},
+  {id:7,title:"空调清洗（挂机/柜机）",cat:"家电深洗",price:99,unit:"台",area:"全城",seller:"老兵家电维修",phone:"13800000007",desc:"高压蒸汽深度清洗，除菌除味，清洗后制冷效果显著提升。",sales:214,rating:4.8,reviews:[]},
+  {id:8,title:"电器检修 · 冰箱/洗衣机/热水器",cat:"电器维修",price:80,unit:"次",area:"朝阳 · 海淀 · 丰台",seller:"老兵家电维修",phone:"13800000007",desc:"上门检测，配件成本价，修不好不收维修费。",sales:166,rating:4.8,reviews:[]},
+  {id:9,title:"家具维修组装 · 宜家类",cat:"家具维修组装",price:100,unit:"件",area:"全城",seller:"木匠小刘",phone:"13800000008",desc:"床、柜、桌组装与修补，自带电动工具，两件套起上门。",sales:88,rating:4.9,reviews:[]},
+  {id:10,title:"跑腿代取送 · 5 公里内",cat:"跑腿代办",price:30,unit:"单",area:"全城",seller:"飞毛腿跑腿",phone:"13800000009",desc:"文件、钥匙、餐食代取送，30 分钟响应，全程保价。",sales:402,rating:4.8,reviews:[]}
 ];
 const DM_SEED = [
-  {id:1,title:"周六上午 2 人帮忙搬钢琴",cat:"搬家搬运",budget:400,area:"朝阳区望京 · 果林园小区",time:"2026-12-26 09:00",contact:"赵先生",phone:"13900000001",desc:"立式钢琴从 3 楼（无电梯）搬到楼下货车，另需送到 5 公里内新家，有琴套。",status:"open",createdAt:"2026-12-19 21:32"},
-  {id:2,title:"找会做东北菜的阿姨做 2 天午饭",cat:"做饭",budget:260,area:"海淀区万柳",time:"2026-12-24 10:30",contact:"王女士",phone:"13900000002",desc:"家里老人来访，想做两天东北家常菜，每天午餐 4 菜，食材家里已有。",status:"open",createdAt:"2026-12-20 08:15"},
-  {id:3,title:"卫生间地漏疏通 + 换软管",cat:"管道疏通",budget:150,area:"丰台区方庄",time:"2026-12-21 14:00",contact:"刘先生",phone:"13900000003",desc:"洗手池下水慢，需专业疏通并更换下方软管，软管已自购。",status:"taken",createdAt:"2026-12-18 19:40"}
+  {id:1,title:"周六上午 2 人帮忙搬钢琴",cat:"搬家搬运",budget:400,area:"朝阳区望京 · 果林园小区",time:"2026-12-26 09:00",contact:"赵先生",phone:"13900000001",desc:"立式钢琴从 3 楼（无电梯）搬到楼下货车，另需送到 5 公里内新家，有琴套。",status:"open",createdAt:"2026-12-19 21:32",apps:[{name:"快搬达",phone:"13800000002",quote:380,note:"有搬钢琴经验，含琴毯和绑带，可加急。",at:"2026-12-19 22:10",status:"pending"}]},
+  {id:2,title:"找会做东北菜的阿姨做 2 天午饭",cat:"做饭",budget:260,area:"海淀区万柳",time:"2026-12-24 10:30",contact:"王女士",phone:"13900000002",desc:"家里老人来访，想做两天东北家常菜，每天午餐 4 菜，食材家里已有。",status:"open",createdAt:"2026-12-20 08:15",apps:[]},
+  {id:3,title:"卫生间地漏疏通 + 换软管",cat:"管道疏通",budget:150,area:"丰台区方庄",time:"2026-12-21 14:00",contact:"刘先生",phone:"13900000003",desc:"洗手池下水慢，需专业疏通并更换下方软管，软管已自购。",status:"taken",createdAt:"2026-12-18 19:40",apps:[{name:"老兵家电维修",phone:"13800000007",quote:150,note:"今天下午和明天都有空，带专业疏通机。",at:"2026-12-18 20:05",status:"accepted"}]}
 ];
 
 let services = JSON.parse(localStorage.getItem("djb_services") || "null") || SVC_SEED.slice();
 let demands  = JSON.parse(localStorage.getItem("djb_demands")  || "null") || DM_SEED.slice();
 let orders   = JSON.parse(localStorage.getItem("djb_orders")   || "[]");
-let curCatSvc = "", curCatDm = "", curBuyId = null, curTakeId = null, orderTab = "all";
+let user     = JSON.parse(localStorage.getItem("djb_user")     || "null");
+let favs     = JSON.parse(localStorage.getItem("djb_favs")     || "[]");
+let curCatSvc = "", curCatDm = "", curBuyId = null, curApplyId = null, curAppsId = null, curRateOrd = null, rateStars = 5;
+let orderTab = "all", mineTab = "svc";
 let nextSvc = Math.max(0,...services.map(s=>s.id)) + 1;
 let nextDm  = Math.max(0,...demands.map(d=>d.id)) + 1;
 let nextOrd = orders.length ? Math.max(...orders.map(o=>o.id)) + 1 : 1;
@@ -347,18 +414,38 @@ const save = () => {
   localStorage.setItem("djb_services", JSON.stringify(services));
   localStorage.setItem("djb_demands", JSON.stringify(demands));
   localStorage.setItem("djb_orders", JSON.stringify(orders));
+  localStorage.setItem("djb_user", JSON.stringify(user));
+  localStorage.setItem("djb_favs", JSON.stringify(favs));
 };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const iconOf = c => CATS[c] || DEFAULT_ICON;
 const hide = id => document.getElementById(id).classList.remove("show");
+const show = id => document.getElementById(id).classList.add("show");
+const liveServices = () => services.filter(s=>!s.offline);
+const ratingOf = s => s.reviews && s.reviews.length
+  ? (s.reviews.reduce((a,r)=>a+r.stars,0)/s.reviews.length).toFixed(1)
+  : (s.rating ?? "5.0");
 
-/* 自定义分类：所有服务+需求里用到的非预设分类 */
-function customCats(){
-  const set = new Set();
-  [...services.map(s=>s.cat), ...demands.map(d=>d.cat)].forEach(c=>{ if(!CATS[c]) set.add(c); });
-  return [...set];
+/* ===== 账号 ===== */
+function requireLogin(){
+  if(user) return true;
+  toast("请先登录后再操作");
+  show("loginMask");
+  return false;
 }
-function allCats(){ return Object.keys(CATS).concat(customCats()); }
+function doLogin(e){
+  e.preventDefault();
+  const f = new FormData(e.target);
+  user = {name:f.get("name").trim(), phone:f.get("phone").trim()};
+  save(); hide("loginMask"); e.target.reset(); renderUserBox(); renderAll();
+  toast("👋 欢迎，" + user.name + "！");
+}
+function logout(){ user = null; save(); renderUserBox(); renderAll(); toast("已退出登录"); switchView("home"); }
+function renderUserBox(){
+  document.getElementById("userBox").innerHTML = user
+    ? `<div class="avatar">${esc(user.name[0])}</div><span class="uname">${esc(user.name)}</span><button class="logoutbtn" onclick="logout()">退出</button>`
+    : `<button class="loginbtn" onclick="show('loginMask')">登录 / 注册</button>`;
+}
 
 /* ===== 导航 ===== */
 function switchView(v){
@@ -367,11 +454,12 @@ function switchView(v){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("active", b.dataset.v===v));
   if(v==="orders") renderOrders();
   if(v==="demands") renderDemands();
+  if(v==="mine") renderMine();
   window.scrollTo({top:0});
 }
 document.getElementById("nav").addEventListener("click", e=>{ if(e.target.dataset.v) switchView(e.target.dataset.v); });
 
-/* ===== 分类选择框（表单） ===== */
+/* ===== 分类 ===== */
 function fillCatSelects(){
   const opts = Object.keys(CATS).map(c=>`<option>${c}</option>`).join("") +
     customCats().map(c=>`<option>${c}</option>`).join("") +
@@ -382,14 +470,15 @@ function toggleCustom(sel, boxId){
   document.getElementById(boxId).style.display = sel.value==="__custom" ? "block" : "none";
   if(sel.value!=="__custom") document.querySelector("#"+boxId).querySelector("input").value = "";
 }
-function resolveCat(f){
-  return f.get("cat")==="__custom" ? f.get("customCat").trim() : f.get("cat");
+function resolveCat(f){ return f.get("cat")==="__custom" ? f.get("customCat").trim() : f.get("cat"); }
+function customCats(){
+  const set = new Set();
+  [...services.map(s=>s.cat), ...demands.map(d=>d.cat)].forEach(c=>{ if(!CATS[c]) set.add(c); });
+  return [...set];
 }
-
-/* ===== 分类筛选条 ===== */
+function allCats(){ return Object.keys(CATS).concat(customCats()); }
 function renderCatBar(boxId, cur, setter){
-  const box = document.getElementById(boxId);
-  box.innerHTML = `<button class="cat ${cur===""?"on":""}" onclick="${setter}('')">全部</button>` +
+  document.getElementById(boxId).innerHTML = `<button class="cat ${cur===""?"on":""}" onclick="${setter}('')">全部</button>` +
     allCats().map(c=>`<button class="cat ${cur===c?"on":""}" onclick="${setter}('${esc(c)}')">${iconOf(c)[0]} ${esc(c)}</button>`).join("");
 }
 function setCatSvc(c){ curCatSvc=c; renderAll(); }
@@ -399,35 +488,50 @@ function setCatDm(c){ curCatDm=c; renderAll(); }
 function renderServices(){
   const q = document.getElementById("qSvc").value.trim().toLowerCase();
   const sort = document.getElementById("sortSvc").value;
-  let list = services.filter(s =>
+  let list = liveServices().filter(s =>
     (!curCatSvc || s.cat===curCatSvc) &&
     (!q || (s.title+s.seller+s.area+s.desc+s.cat).toLowerCase().includes(q)));
   if(sort==="priceAsc") list.sort((a,b)=>a.price-b.price);
   else if(sort==="priceDesc") list.sort((a,b)=>b.price-a.price);
   else if(sort==="sales") list.sort((a,b)=>b.sales-a.sales);
+  else if(sort==="rating") list.sort((a,b)=>ratingOf(b)-ratingOf(a));
 
   document.getElementById("gridSvc").innerHTML = list.length ? list.map(s=>{
     const [icon,color]=iconOf(s.cat);
+    const isFav = favs.includes(s.id);
     return `<div class="card">
-      <div class="cover" style="background:linear-gradient(135deg,${color},${color}bb)">${icon}</div>
+      <div class="cover" style="background:linear-gradient(135deg,${color},${color}bb)">${icon}
+        <button class="fav" title="收藏" onclick="toggleFav(${s.id})">${isFav?"⭐":"☆"}</button></div>
       <div class="body">
         <div class="tagline"><span class="tag">${esc(s.cat)}</span><span class="tag">${esc(s.area)}</span></div>
         <h3>${esc(s.title)}</h3>
         <p class="desc">${esc(s.desc)}</p>
-        <div class="meta">👤 ${esc(s.seller)} · 评分 ${s.rating ?? "5.0"} · 已售 ${s.sales}</div>
+        <div class="meta">👤 ${esc(s.seller)} · ⭐ ${ratingOf(s)}${s.reviews&&s.reviews.length?`（${s.reviews.length}条评价）`:""} · 已售 ${s.sales}</div>
         <div class="foot">
           <div class="price">¥${s.price}<small>/${esc(s.unit)}</small></div>
           <button class="buy" onclick="openBuy(${s.id})">立即下单</button>
         </div>
+        ${renderReviews(s)}
       </div></div>`;
-  }).join("") : `<div class="empty" style="grid-column:1/-1"><div class="big">🔍</div>没有找到相关服务<br>可以去「发布需求」，让师傅来接单</div>`;
+  }).join("") : `<div class="empty" style="grid-column:1/-1"><div class="big">🔍</div>没有找到相关服务<br>可以去「发布需求」，让师傅来报价接单</div>`;
+}
+function renderReviews(s){
+  if(!s.reviews || !s.reviews.length) return "";
+  return `<details style="margin-top:10px;font-size:13px"><summary style="cursor:pointer;color:var(--blue)">查看 ${s.reviews.length} 条评价</summary>` +
+    s.reviews.map(r=>`<div class="review"><span class="stars">${"★".repeat(r.stars)}${"☆".repeat(5-r.stars)}</span> <b>${esc(r.by)}</b> · ${esc(r.at)}<br>${esc(r.text||"（未填写内容）")}</div>`).join("") + `</details>`;
+}
+function toggleFav(id){
+  if(!requireLogin()) return;
+  favs = favs.includes(id) ? favs.filter(x=>x!==id) : favs.concat(id);
+  save(); renderServices(); renderMine();
+  toast(favs.includes(id)?"⭐ 已收藏":"已取消收藏");
 }
 
 /* ===== 找需求 ===== */
 function renderDemands(){
   const q = document.getElementById("qDm").value.trim().toLowerCase();
   const sort = document.getElementById("sortDm").value;
-  let list = demands.filter(d =>
+  let list = demands.filter(d => d.status!=="closed" &&
     (!curCatDm || d.cat===curCatDm) &&
     (!q || (d.title+d.area+d.desc+d.cat).toLowerCase().includes(q)));
   if(sort==="budgetDesc") list.sort((a,b)=>b.budget-a.budget);
@@ -436,64 +540,67 @@ function renderDemands(){
 
   document.getElementById("listDm").innerHTML = list.length ? list.map(d=>{
     const [icon]=iconOf(d.cat);
-    const stTxt = {open:"悬赏中",taken:"已接单",closed:"已关闭"}[d.status];
-    const btn = d.status==="open"
-      ? `<button class="buy purple" onclick="openTake(${d.id})">✋ 我要接单</button>`
-      : `<span class="money">由发布者在「我的订单」确认/完成</span>`;
+    const stTxt = {open:"悬赏中",taken:"已确认接单"}[d.status] || d.status;
+    const mine = user && d.phone===user.phone;
+    const pending = (d.apps||[]).filter(a=>a.status==="pending").length;
+    let btn;
+    if(mine) btn = `<span class="money">是你发布的需求 · <button class="obtn ghost" onclick="openApps(${d.id})">查看报名(${(d.apps||[]).length})</button></span>`;
+    else if(d.status==="open") btn = `<button class="buy purple" onclick="openApply(${d.id})">✋ 报价接单${pending?`（已有 ${pending} 人报名）`:""}</button>`;
+    else btn = `<span class="money">已有人被确认接单</span>`;
     return `<div class="dcard">
-      <div class="top">
-        <h3>${icon} ${esc(d.title)}</h3>
-        <span class="st ${d.status}">${stTxt}</span>
-      </div>
+      <div class="top"><h3>${icon} ${esc(d.title)}</h3><span class="st ${d.status}">${stTxt}</span></div>
       <div class="tagline"><span class="tag">${esc(d.cat)}</span><span class="tag blue">📍 ${esc(d.area)}</span><span class="tag blue">🕐 ${esc(d.time)}</span></div>
       <p class="desc">${esc(d.desc)}</p>
       <div class="foot">
-        <div class="money">服务金额 <b>¥${d.budget}</b> · 发布人 ${esc(d.contact)} · ${esc(d.createdAt)}</div>
+        <div class="money">预算 <b>¥${d.budget}</b> · 发布人 ${esc(d.contact)} · ${esc(d.createdAt)}</div>
         ${btn}
       </div></div>`;
   }).join("") : `<div class="empty"><div class="big">📢</div>暂无符合条件的需求，去「发布需求」悬赏第一条吧</div>`;
 }
 
-/* ===== 发布服务 ===== */
+/* ===== 发布 ===== */
 function publishService(e){
   e.preventDefault();
+  if(!requireLogin()) return;
   const f = new FormData(e.target);
   const cat = resolveCat(f);
   if(!cat){ toast("请填写自定义服务名称"); return; }
   services.unshift({
     id: nextSvc++, title:f.get("title").trim(), cat, price:+f.get("price"),
-    unit:f.get("unit"), area:f.get("area").trim(), seller:f.get("seller").trim(),
-    phone:f.get("phone").trim(), desc:f.get("desc").trim(), sales:0, rating:5.0
+    unit:f.get("unit"), area:f.get("area").trim(), seller:user.name,
+    phone:user.phone, desc:f.get("desc").trim(), sales:0, rating:5.0, reviews:[], owner:user.phone
   });
   save(); e.target.reset(); fillCatSelects(); renderAll();
   toast("✅ 服务发布成功，已上架！");
   switchView("home");
 }
-
-/* ===== 发布需求 ===== */
 function publishDemand(e){
   e.preventDefault();
+  if(!requireLogin()) return;
   const f = new FormData(e.target);
   const cat = resolveCat(f);
   if(!cat){ toast("请填写自定义服务名称"); return; }
   demands.unshift({
     id: nextDm++, title:f.get("title").trim(), cat, budget:+f.get("budget"),
-    area:f.get("area").trim(), time:f.get("time").replace("T"," "), contact:f.get("contact").trim(),
-    phone:f.get("phone").trim(), desc:f.get("desc").trim(), status:"open",
-    createdAt:new Date().toLocaleString("zh-CN")
+    area:f.get("area").trim(), time:f.get("time").replace("T"," "), contact:user.name,
+    phone:user.phone, desc:f.get("desc").trim(), status:"open",
+    createdAt:new Date().toLocaleString("zh-CN"), apps:[]
   });
   save(); e.target.reset(); fillCatSelects(); renderAll();
-  toast("🎉 需求发布成功，等待师傅接单！");
+  toast("🎉 需求发布成功，等待师傅报价！");
   switchView("demands");
 }
 
 /* ===== 下单（买服务） ===== */
 function openBuy(id){
+  if(!requireLogin()) return;
   curBuyId = id;
   const s = services.find(x=>x.id===id);
   document.getElementById("buyTitle").textContent = "下单：" + s.title;
   document.getElementById("bSvc").value = `¥${s.price}/${s.unit} · ${s.seller} · ${s.area}`;
-  document.getElementById("buyMask").classList.add("show");
+  const form = document.getElementById("buyForm");
+  form.name.value = user.name; form.phone.value = user.phone;
+  show("buyMask");
 }
 function placeOrder(e){
   e.preventDefault();
@@ -503,57 +610,109 @@ function placeOrder(e){
     id: nextOrd++, type:"service", svcId:s.id, svcTitle:s.title, svcSeller:s.seller, svcPhone:s.phone,
     price:s.price, unit:s.unit, buyer:f.get("name").trim(), buyerPhone:f.get("phone").trim(),
     addr:f.get("addr").trim(), time:f.get("time").replace("T"," "), note:f.get("note").trim(),
-    status:"pending", createdAt:new Date().toLocaleString("zh-CN")
+    status:"pending", rated:false, createdAt:new Date().toLocaleString("zh-CN")
   });
   save(); hide("buyMask"); e.target.reset();
   toast("🎉 下单成功！等待卖家接单");
   switchView("orders");
 }
 
-/* ===== 接单（接需求） ===== */
-function openTake(id){
-  curTakeId = id;
+/* ===== 报价接单（需求） ===== */
+function openApply(id){
+  if(!requireLogin()) return;
   const d = demands.find(x=>x.id===id);
-  document.getElementById("takeTitle").textContent = `接单：${d.title}（¥${d.budget}）`;
-  document.getElementById("tDm").value = `${d.cat} · ${d.area} · 期望 ${d.time} · 发布人 ${d.contact}`;
-  document.getElementById("takeMask").classList.add("show");
+  if(d.phone===user.phone){ toast("不能接自己发布的需求"); return; }
+  if((d.apps||[]).some(a=>a.phone===user.phone && a.status==="pending")){ toast("你已报名，等待发布人择优确认"); return; }
+  curApplyId = id;
+  document.getElementById("applyTitle").textContent = `报价接单：${d.title}（预算 ¥${d.budget}）`;
+  document.getElementById("aDm").value = `${d.cat} · ${d.area} · 期望 ${d.time} · 发布人 ${d.contact}`;
+  const form = document.getElementById("applyForm");
+  form.quote.value = d.budget; form.note.value = "";
+  show("applyMask");
 }
-function takeDemand(e){
+function applyDemand(e){
   e.preventDefault();
-  const d = demands.find(x=>x.id===curTakeId);
+  const d = demands.find(x=>x.id===curApplyId);
   const f = new FormData(e.target);
+  d.apps = d.apps || [];
+  d.apps.unshift({name:user.name, phone:user.phone, quote:+f.get("quote"), note:f.get("note").trim(), at:new Date().toLocaleString("zh-CN"), status:"pending"});
+  save(); hide("applyMask"); renderDemands();
+  toast("📨 报名成功！发布人确认后即可开工");
+}
+function openApps(id){
+  curAppsId = id;
+  const d = demands.find(x=>x.id===id);
+  document.getElementById("appsTitle").textContent = `「${d.title}」的报名师傅`;
+  const apps = d.apps || [];
+  document.getElementById("appsList").innerHTML = apps.length ? apps.map((a,i)=>{
+    const stTag = a.status==="accepted" ? `<span class="st accepted">已确认</span>`
+      : a.status==="rejected" ? `<span class="st cancelled">未选</span>`
+      : d.status!=="open" ? `<span class="st closed">已截止</span>`
+      : `<button class="obtn purple" onclick="confirmApp(${i})">✔ 确认 TA 接单</button>
+         <button class="obtn danger" onclick="rejectApp(${i})">婉拒</button>`;
+    return `<div class="app"><div>
+      <span class="who">${esc(a.name)}</span> <small>📞 ${esc(a.phone)} · 报名于 ${esc(a.at)}</small><br>
+      <small>${esc(a.note||"（无留言）")}</small></div>
+      <div style="text-align:right"><div class="q">¥${a.quote}</div>${stTag}</div></div>`;
+  }).join("") : `<div class="empty" style="padding:30px 0">还没有师傅报名</div>`;
+  show("appsMask");
+}
+function confirmApp(i){
+  const d = demands.find(x=>x.id===curAppsId);
+  const a = d.apps[i];
+  d.apps.forEach((x,j)=>{ x.status = j===i ? "accepted" : (x.status==="pending" ? "rejected" : x.status); });
   d.status = "taken";
   orders.unshift({
-    id: nextOrd++, type:"demand", dmId:d.id, svcTitle:d.title, svcSeller:f.get("name").trim(), svcPhone:f.get("phone").trim(),
-    price:d.budget, unit:"单", buyer:d.contact, buyerPhone:d.phone,
-    addr:d.area, time:d.time, note:f.get("note").trim(),
-    status:"pending", createdAt:new Date().toLocaleString("zh-CN")
+    id: nextOrd++, type:"demand", dmId:d.id, svcTitle:d.title, svcSeller:a.name, svcPhone:a.phone,
+    price:a.quote, unit:"单", buyer:d.contact, buyerPhone:d.phone,
+    addr:d.area, time:d.time, note:a.note, status:"accepted", rated:false,
+    createdAt:new Date().toLocaleString("zh-CN")
   });
-  save(); hide("takeMask"); e.target.reset(); renderAll();
-  toast("✅ 接单成功！等待发布人确认，请保持电话畅通");
+  save(); hide("appsMask"); renderAll();
+  toast("✅ 已确认 " + a.name + " 接单，其余报名已婉拒");
   switchView("orders");
+}
+function rejectApp(i){
+  const d = demands.find(x=>x.id===curAppsId);
+  d.apps[i].status = "rejected";
+  save(); openApps(d.id); renderDemands();
+  toast("已婉拒该报名");
 }
 
 /* ===== 订单 ===== */
-const ST = {pending:["待确认/待接单","pending"],accepted:["已接单","accepted"],done:["已完成","done"],cancelled:["已取消","cancelled"]};
-function switchTab(f,btn){ orderTab=f; document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b===btn)); renderOrders(); }
+const ST = {pending:["待卖家接单","pending"],accepted:["服务中","accepted"],done:["已完成","done"],cancelled:["已取消","cancelled"]};
+function switchTab(f,btn){ orderTab=f; document.querySelectorAll("#v-orders .tabs button").forEach(b=>b.classList.toggle("on",b===btn)); renderOrders(); }
+function myOrders(){
+  if(!user) return [];
+  return orders.filter(o => o.buyerPhone===user.phone || o.svcPhone===user.phone);
+}
 function renderOrders(){
-  const list = orders.filter(o => orderTab==="all" ? true : o.type===orderTab);
+  if(!user){
+    document.getElementById("orderList").innerHTML = `<div class="empty"><div class="big">🔑</div>登录后查看你的订单<br><button class="loginbtn" style="margin-top:14px" onclick="show('loginMask')">立即登录</button></div>`;
+    updateBadge(); return;
+  }
+  let list = myOrders();
+  if(orderTab==="asBuyer") list = list.filter(o=>o.buyerPhone===user.phone);
+  if(orderTab==="asSeller") list = list.filter(o=>o.svcPhone===user.phone);
   document.getElementById("orderList").innerHTML = list.length ? list.map(o=>{
     const [txt,cls]=ST[o.status];
+    const isBuyer = o.buyerPhone===user.phone, isSeller = o.svcPhone===user.phone;
     let acts = "";
-    if(o.status==="pending")
-      acts = o.type==="service"
-        ? `<button class="obtn pri" onclick="setOrd(${o.id},'accepted')">卖家接单</button>
-           <button class="obtn danger" onclick="setOrd(${o.id},'cancelled')">取消订单</button>`
-        : `<button class="obtn pri" onclick="setOrd(${o.id},'accepted')">发布人确认接单</button>
-           <button class="obtn danger" onclick="setOrd(${o.id},'cancelled')">婉拒</button>`;
-    else if(o.status==="accepted")
-      acts = `<button class="obtn pri" onclick="setOrd(${o.id},'done')">完成服务</button>
-              <button class="obtn ghost" onclick="setOrd(${o.id},'cancelled')">取消订单</button>`;
+    if(o.status==="pending"){
+      if(isSeller) acts += `<button class="obtn pri" onclick="setOrd(${o.id},'accepted')">接单</button>
+        <button class="obtn danger" onclick="setOrd(${o.id},'cancelled')">婉拒</button>`;
+      if(isBuyer && !isSeller) acts += `<button class="obtn ghost" onclick="setOrd(${o.id},'cancelled')">取消订单</button>`;
+    } else if(o.status==="accepted"){
+      if(isSeller) acts += `<button class="obtn pri" onclick="setOrd(${o.id},'done')">完成服务</button>`;
+      if(isBuyer) acts += `<button class="obtn pri" onclick="setOrd(${o.id},'done')">确认完成</button>
+        <button class="obtn ghost" onclick="setOrd(${o.id},'cancelled')">取消订单</button>`;
+    } else if(o.status==="done" && o.type==="service" && isBuyer && !o.rated){
+      acts += `<button class="obtn purple" onclick="openRate(${o.id})">⭐ 评价服务</button>`;
+    }
+    const role = isBuyer ? (isSeller?"双方":"需求方") : "服务方";
     return `<div class="order">
-      <div class="top"><h3>#${o.id} ${o.type==="demand"?"📢":"🛒"} ${esc(o.svcTitle)} <span style="color:var(--primary)">¥${o.price}/${esc(o.unit)}</span></h3>
-        <span class="st ${cls}">${txt}</span></div>
+      <div class="top"><h3>#${o.id} ${o.type==="demand"?"📢":"🛒"} ${esc(o.svcTitle)} <span style="color:var(--primary)">¥${o.price}/${esc(o.unit)}</span> <span class="tag">${role}</span></h3>
+        <span class="st ${cls}">${txt}${o.rated?" · 已评价":""}</span></div>
       <div class="meta">
         <span>🧑 需求方：${esc(o.buyer)}（${esc(o.buyerPhone)}）</span>
         <span>🛠 服务方：${esc(o.svcSeller)}（${esc(o.svcPhone)}）</span>
@@ -563,7 +722,7 @@ function renderOrders(){
         ${o.note?`<span>📝 留言：${esc(o.note)}</span>`:""}
       </div>
       <div class="acts">${acts}</div></div>`;
-  }).join("") : `<div class="empty"><div class="big">📭</div>暂无订单，去「找服务」下单或到「找需求」接单吧</div>`;
+  }).join("") : `<div class="empty"><div class="big">📭</div>暂无属于你的订单，去「找服务」下单或到「找需求」报价接单吧</div>`;
   updateBadge();
 }
 function setOrd(id, st){
@@ -573,13 +732,101 @@ function setOrd(id, st){
     if(o.type==="service"){ const s=services.find(x=>x.id===o.svcId); if(s) s.sales++; }
     else { const d=demands.find(x=>x.id===o.dmId); if(d) d.status="closed"; }
   }
-  if(st==="cancelled" && o.type==="demand"){ const d=demands.find(x=>x.id===o.dmId); if(d) d.status="open"; }
+  if(st==="cancelled"){
+    if(o.type==="demand"){ const d=demands.find(x=>x.id===o.dmId); if(d){ d.status="open"; d.apps.forEach(a=>{ if(a.status==="accepted") a.status="pending"; }); } }
+    else if(o.svcPhone!==user.phone){ /* 买家取消：直接取消 */ }
+  }
   save(); renderAll();
-  toast(st==="accepted"?"✅ 已确认接单，请按时上门":st==="done"?"🎉 服务完成，感谢使用到家帮！":"订单已取消");
+  toast(st==="accepted"?"✅ 已接单，请按时上门":st==="done"?"🎉 服务完成！买家可以评价了":"订单已取消");
 }
 function updateBadge(){
-  const n = orders.filter(o=>o.status==="pending"||o.status==="accepted").length;
+  const n = user ? orders.filter(o=>(o.buyerPhone===user.phone||o.svcPhone===user.phone)&&(o.status==="pending"||o.status==="accepted")).length : 0;
   document.getElementById("ordBadge").innerHTML = n?`<span class="badge">${n}</span>`:"";
+}
+
+/* ===== 评价 ===== */
+function openRate(ordId){
+  curRateOrd = ordId; rateStars = 5;
+  const o = orders.find(x=>x.id===ordId);
+  document.getElementById("rateTitle").textContent = "评价：" + o.svcTitle;
+  renderStars(); show("rateMask");
+}
+function renderStars(){
+  document.getElementById("starPick").innerHTML = [1,2,3,4,5].map(i=>
+    `<span class="${i<=rateStars?"on":""}" onclick="rateStars=${i};renderStars()">★</span>`).join("");
+}
+function submitRate(){
+  const o = orders.find(x=>x.id===curRateOrd);
+  const s = services.find(x=>x.id===o.svcId);
+  if(s){
+    s.reviews = s.reviews || [];
+    s.reviews.unshift({stars:rateStars, by:user.name, text:document.getElementById("rateText").value.trim(), at:new Date().toLocaleDateString("zh-CN")});
+    if(s.reviews.length>10) s.reviews.length = 10;
+  }
+  o.rated = true;
+  save(); hide("rateMask"); document.getElementById("rateText").value=""; renderAll();
+  toast("⭐ 感谢你的评价！");
+}
+
+/* ===== 我的空间 ===== */
+function switchMine(f,btn){ mineTab=f; document.querySelectorAll("#mineTabs button").forEach(b=>b.classList.toggle("on",b===btn)); renderMine(); }
+function renderMine(){
+  const box = document.getElementById("mineBody");
+  if(!user){
+    box.innerHTML = `<div class="empty"><div class="big">🔑</div>登录后查看与管理你的服务、需求与收藏<br><button class="loginbtn" style="margin-top:14px" onclick="show('loginMask')">立即登录</button></div>`;
+    return;
+  }
+  if(mineTab==="svc"){
+    const list = services.filter(s=>s.owner===user.phone);
+    box.innerHTML = list.length ? list.map(s=>`<div class="mrow">
+      <div class="top"><h3>${iconOf(s.cat)[0]} ${esc(s.title)} <span style="color:var(--primary)">¥${s.price}/${esc(s.unit)}</span></h3>
+        <span class="st ${s.offline?"closed":"open"}">${s.offline?"已下架":"在售中"}</span></div>
+      <div class="meta"><span>⭐ ${ratingOf(s)} · 已售 ${s.sales} · 收藏 ${favCount(s.id)}</span><span>📍 ${esc(s.area)}</span></div>
+      <div class="acts">${s.offline
+        ? `<button class="obtn pri" onclick="setOffline(${s.id},false)">重新上架</button><button class="obtn danger" onclick="delService(${s.id})">删除</button>`
+        : `<button class="obtn ghost" onclick="setOffline(${s.id},true)">下架</button>`}</div></div>`).join("")
+      : `<div class="empty"><div class="big">🧰</div>你还没有发布过服务<br><button class="loginbtn" style="margin-top:14px" onclick="switchView('publish')">去发布服务</button></div>`;
+  } else if(mineTab==="dm"){
+    const list = demands.filter(d=>d.phone===user.phone);
+    box.innerHTML = list.length ? list.map(d=>{
+      const stTxt = {open:"悬赏中",taken:"已确认接单",closed:"已结束"}[d.status];
+      return `<div class="mrow">
+      <div class="top"><h3>${iconOf(d.cat)[0]} ${esc(d.title)} <span style="color:var(--primary)">预算 ¥${d.budget}</span></h3>
+        <span class="st ${d.status}">${stTxt}</span></div>
+      <div class="meta"><span>📍 ${esc(d.area)}</span><span>🕐 ${esc(d.time)}</span><span>📨 ${(d.apps||[]).length} 人报名</span></div>
+      <div class="acts"><button class="obtn purple" onclick="openApps(${d.id})">查看报名</button>
+        ${d.status!=="closed"?`<button class="obtn ghost" onclick="closeDemand(${d.id})">关闭需求</button>`:""}</div></div>`;
+    }).join("")
+      : `<div class="empty"><div class="big">📢</div>你还没有发布过需求<br><button class="loginbtn" style="margin-top:14px" onclick="switchView('pdemand')">去发布需求</button></div>`;
+  } else {
+    const list = liveServices().filter(s=>favs.includes(s.id));
+    box.innerHTML = list.length ? `<div class="grid">` + list.map(s=>{
+      const [icon,color]=iconOf(s.cat);
+      return `<div class="card"><div class="cover" style="background:linear-gradient(135deg,${color},${color}bb)">${icon}
+        <button class="fav" onclick="toggleFav(${s.id})">⭐</button></div>
+        <div class="body"><div class="tagline"><span class="tag">${esc(s.cat)}</span></div>
+        <h3>${esc(s.title)}</h3><p class="desc">${esc(s.desc)}</p>
+        <div class="meta">👤 ${esc(s.seller)} · ⭐ ${ratingOf(s)} · 已售 ${s.sales}</div>
+        <div class="foot"><div class="price">¥${s.price}<small>/${esc(s.unit)}</small></div>
+        <button class="buy" onclick="openBuy(${s.id})">立即下单</button></div></div></div>`;
+    }).join("") + `</div>`
+      : `<div class="empty"><div class="big">⭐</div>还没有收藏，去「找服务」点亮星星吧</div>`;
+  }
+}
+function favCount(id){ return favs.includes(id)?1:0; }
+function setOffline(id, v){
+  const s = services.find(x=>x.id===id);
+  s.offline = v; save(); renderAll();
+  toast(v?"已下架，买家不再可见":"已重新上架");
+}
+function delService(id){
+  services = services.filter(x=>x.id!==id);
+  favs = favs.filter(x=>x!==id);
+  save(); renderAll(); toast("服务已删除");
+}
+function closeDemand(id){
+  const d = demands.find(x=>x.id===id);
+  d.status = "closed"; save(); renderAll(); toast("需求已关闭");
 }
 
 /* ===== 弹窗关闭 ===== */
@@ -590,7 +837,9 @@ function renderAll(){
   renderCatBar("catsSvc", curCatSvc, "setCatSvc");
   renderCatBar("catsDm", curCatDm, "setCatDm");
   renderServices(); renderDemands(); updateBadge();
-  document.getElementById("s-count").textContent = services.length;
+  if(document.getElementById("v-mine").classList.contains("show")) renderMine();
+  if(document.getElementById("v-orders").classList.contains("show")) renderOrders();
+  document.getElementById("s-count").textContent = liveServices().length;
   document.getElementById("s-dm").textContent = demands.filter(d=>d.status==="open").length;
   document.getElementById("s-open").textContent = demands.filter(d=>d.status==="open").length;
   document.getElementById("s-orders").textContent = orders.filter(o=>o.status==="done").length + services.reduce((a,s)=>a+(s.sales||0),0);
@@ -602,7 +851,7 @@ function toast(msg){
   t._timer = setTimeout(()=>{ t.style.display = "none"; }, 2500);
 }
 
-fillCatSelects(); renderAll();
+renderUserBox(); fillCatSelects(); renderAll();
 </script>
 </body>
 </html>
